@@ -2,9 +2,9 @@
 
 ## Unreleased: figure-size report (camera standard, phase 1)
 - New `test/figuresize.test.js`: lists every shot in `src/director.js` and prints the tallest a player appears (px at 1080p, 16:9 and portrait) against cricket's Broadcast figure (110 to 130 px). Report only; it does not fail on size yet (`CAP` is `Infinity` until set by eye). **No game change, no shot edited.**
-- Uses engine 0.9.0 (`camera/figuresize.js`). On the current v0.8.0 pin the test is skipped; bump the pin once engine v0.9.0 is tagged and it runs.
+- Pinned to engine v0.9.0 (`camera/figuresize.js`); the test now runs.
 - Subject is the nearest of 16 sample figures (batter, catcher, umpire, pitcher, infield, outfield, runners) that is in frame, so `tv` reports the pitcher (about 430 px), not the batter the plan quotes (about 310 px).
-- **Not verified:** the table was produced against the local engine 0.9.0 checkout (`npm install ../prime-time-engine`, since reverted); numbers are maths from the shot definitions, not measured from a rendered frame; figure positions are my sample, not the live stage.
+- **Not verified:** the table was produced against the tagged engine v0.9.0; numbers are maths from the shot definitions, not measured from a rendered frame; figure positions are my sample, not the live stage.
 
 ## 0.8.0: own repo
 - Baseball moved out of the monorepo into this repo. It depends on `@prime-time/engine` v0.8.0 (git tag) and publishes alone to GitHub Pages. **No game change.**
