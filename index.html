@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>Prime Time Baseball</title>
+  <style>
+    :root{--ink:#f4f6fa;--dim:#9fb0c4;--glass:rgba(10,16,26,.82);--gold:#ffd04a;--red:#ff5a46;--blue:#4cc3ff}
+    html,body{margin:0;height:100%;background:#05080d;overflow:hidden;font:15px/1.35 "Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none}
+    canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+    canvas#ov{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+    .hud{position:fixed;pointer-events:none}
+    /* ---- the score bug */
+    #bug{top:max(12px,env(safe-area-inset-top));left:14px;display:flex;align-items:stretch;background:var(--glass);border-radius:6px;overflow:hidden;box-shadow:0 4px 18px #0008;font-variant-numeric:tabular-nums}
+    #bug>.tm{display:flex;flex-direction:column;justify-content:center}
+    #bug .tm{display:grid;grid-template-columns:8px 46px 34px;align-items:center;gap:6px;padding:4px 10px 4px 0;font-weight:700;letter-spacing:.04em;position:relative}
+    #bug .tm i{height:100%;width:8px;border-right:3px solid;display:block}
+    #bug .tm span{text-align:right;font-size:22px;color:var(--gold)}
+    #bug .tm.at b::after{content:"•";color:var(--gold);margin-left:4px}
+    #bug{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto}
+    #bug .mid{grid-row:1/3;grid-column:2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 12px;border-left:1px solid #fff2;min-width:96px;gap:2px}
+    #bug .inn{font-weight:800;font-size:15px;color:var(--ink)}
+    #bug .dia{width:44px;height:32px}
+    #bug .bs{fill:#fff3;stroke:#fff8;stroke-width:1}
+    #bug .bs.on{fill:var(--gold);stroke:#fff}
+    #bug .cnt{display:flex;gap:8px;align-items:center;font-weight:700}
+    #bug .outs{display:flex;gap:4px}
+    #bug u.o{width:9px;height:9px;border-radius:50%;border:1.5px solid #fff9;display:block}
+    #bug u.o.on{background:var(--red);border-color:var(--red)}
+    #wp{top:calc(max(12px,env(safe-area-inset-top)) + 84px);left:14px;width:200px;background:var(--glass);padding:5px 8px;border-radius:6px;font-size:11px}
+    #wp small{color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+    .wpbar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:3px 0;background:#fff2}.wpbar i{display:block;height:100%}
+    .wpt{display:flex;justify-content:space-between;font-weight:600}
+    /* ---- the pitch tracker */
+    #tracker{right:14px;top:max(12px,env(safe-area-inset-top));width:118px;height:150px;border-radius:6px;box-shadow:0 4px 18px #0008}
+    #pinfo{right:14px;top:calc(max(12px,env(safe-area-inset-top)) + 156px);width:118px;box-sizing:border-box;background:var(--glass);border-radius:6px;padding:4px 8px;text-align:center;opacity:0;transition:opacity .2s}
+    #pinfo.show{opacity:1}#pinfo b{font-size:28px;color:var(--gold)}#pinfo small{margin-left:3px;color:var(--dim)}#pinfo span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+    /* ---- lower third and caption */
+    #lower{left:0;bottom:84px;display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#0b1220f0,#0b1220c0 80%,#0b122000);padding:8px 60px 8px 14px;transform:translateX(-110%);transition:transform .35s cubic-bezier(.2,.9,.2,1);border-left:6px solid var(--gold);min-width:300px}
+    #lower.show{transform:none}
+    #lower .chip{font-weight:800;padding:6px 8px;border-radius:4px;letter-spacing:.06em}
+    #lower b{display:block;font-size:20px}#lower span{color:var(--dim);font-size:13px}#lower em{color:var(--gold);font-style:normal;font-size:12px;margin-left:12px}
+    #cap{left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--glass);padding:7px 18px;border-radius:30px;font-size:16px;opacity:0;transition:.25s;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+    #cap.show{opacity:1;transform:translateX(-50%)}
+    #banner{position:fixed;pointer-events:none;left:0;right:0;top:30%;text-align:center;opacity:0;transform:scale(.9);transition:.2s}
+    #banner.show{opacity:1;transform:none}
+    #banner span{display:inline-block;font-size:clamp(28px,6vw,64px);font-weight:900;letter-spacing:.04em;text-transform:uppercase;padding:2px 28px;background:linear-gradient(90deg,#0000,#0b1220e8 20%,#0b1220e8 80%,#0000);text-shadow:0 3px 10px #000a}
+    #banner.good span{color:var(--gold)}#banner.bad span{color:#ff8a78}#banner.big span{color:#fff;background:linear-gradient(90deg,#0000,#b0182ee8 20%,#b0182ee8 80%,#0000)}
+    #rtag{position:fixed;pointer-events:none;right:18px;bottom:18px;font-weight:900;letter-spacing:.2em;background:#b0182e;padding:4px 12px;border-radius:4px;opacity:0}#rtag.show{opacity:1;animation:blink 1.2s infinite}
+    @keyframes blink{50%{opacity:.55}}
+    #wipe{position:fixed;pointer-events:none;inset:0;background:linear-gradient(100deg,#0000 30%,#ffffffc0 50%,#0000 70%);transform:translateX(-120%);opacity:0}
+    #wipe.go{animation:wipe .5s ease-out}@keyframes wipe{0%{transform:translateX(-120%);opacity:1}100%{transform:translateX(120%);opacity:1}}
+    #flash{inset:0;background:#fff;opacity:0}
+    /* ---- the bumper card (opening, between innings, the final) */
+    #bumper{position:fixed;pointer-events:none;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at center,#0b122099,#0b1220d8);pointer-events:none}
+    #bumper.show{opacity:1}#bumper.clear{background:linear-gradient(0deg,#0b1220e8,#0b122000 55%)}
+    #bumper h1{margin:0;font-size:clamp(30px,6vw,64px);letter-spacing:.06em;text-transform:uppercase}
+    #bumper h2{margin:0;font-weight:500;color:var(--dim);font-size:clamp(14px,2.2vw,24px);letter-spacing:.12em;text-transform:uppercase}
+    #bumper .vs{display:flex;gap:26px;align-items:center;font-size:clamp(22px,4vw,44px);font-weight:800}
+    #bumper .vs i{width:14px;height:44px;border-radius:3px;display:inline-block;vertical-align:middle;margin-right:10px}
+    #bumper .live{background:#b0182e;padding:2px 12px;border-radius:4px;font-weight:900;letter-spacing:.2em;font-size:14px}
+    #bumper table.line{border-collapse:collapse;font-size:clamp(14px,2.4vw,24px);font-variant-numeric:tabular-nums;margin:6px 0}
+    #bumper .line td,#bumper .line th{padding:4px 12px;border-bottom:1px solid #fff3}#bumper .line .rhe{color:var(--gold);font-weight:800}
+    #skip{right:18px;bottom:18px;color:var(--dim);font-size:12px;opacity:0}#skip.show{opacity:1}
+    /* ---- controls */
+    #meter{left:50%;bottom:90px;transform:translateX(-50%);width:min(360px,70vw);height:16px;border-radius:9px;background:#0009;border:1px solid #fff5;display:none;overflow:visible}
+    #meter i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#4cc3ff,#ffd04a 75%,#ff5a46)}
+    #meter u{position:absolute;left:80%;top:-5px;width:4px;height:24px;background:#fff;border-radius:2px;box-shadow:0 0 6px #fff}
+    #picker{left:50%;bottom:22px;transform:translateX(-50%);display:none;gap:8px;pointer-events:auto}
+    button,select{font:600 14px "Segoe UI",system-ui,sans-serif;border:0;border-radius:8px;padding:9px 14px;background:#ffffff22;color:#fff;cursor:pointer}
+    button:hover{background:#ffffff38}button.on{background:var(--gold);color:#2a2000}
+    #act{position:fixed;right:16px;bottom:16px;padding:20px 26px;background:var(--gold);color:#2a2000;font-size:17px;display:none}
+    #hint{left:14px;top:calc(max(12px,env(safe-area-inset-top)) + 150px);color:var(--dim);font-size:12px;max-width:260px;text-shadow:0 1px 3px #000}
+    #tools{right:14px;bottom:14px;display:flex;gap:8px;pointer-events:auto;opacity:.9}
+    #tools button{padding:6px 10px;font-size:12px}
+    /* ---- menu */
+    .panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;overflow:auto;padding:18px;box-sizing:border-box;background:linear-gradient(100deg,#05080dee 0,#05080dcc 45%,#05080d55 100%)}
+    .card{width:min(760px,100%);display:flex;flex-direction:column;gap:12px}
+    .card h1{margin:0;font-size:clamp(34px,6vw,58px);letter-spacing:.04em;text-transform:uppercase;line-height:1}
+    .card h1 small{display:block;font-size:.3em;letter-spacing:.4em;color:var(--gold);margin-bottom:6px}
+    .card .row{display:flex;flex-wrap:wrap;gap:10px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+    .grid label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em}
+    .grid select{width:100%;text-transform:none;letter-spacing:0;background:#1b2535;font-size:14px}
+    button.big{font-size:17px;padding:13px 22px;background:var(--gold);color:#2a2000}button.big.alt{background:#ffffff22;color:#fff}
+    #venue{background:var(--glass);border-left:5px solid var(--gold);padding:8px 12px;border-radius:4px}
+    #venue b{font-size:19px}#venue span{display:block;color:var(--dim);font-size:13px}
+    .note{color:var(--dim);font-size:12px}
+    #pause .card,#over .card{align-items:center;text-align:center}
+    @media (max-width:640px){#bug .tm{grid-template-columns:6px 38px 28px}#wp{display:none}#tracker{width:92px;height:116px}#pinfo{top:calc(max(12px,env(safe-area-inset-top)) + 122px);width:92px}#hint{display:none}#lower{bottom:96px}#lower b{font-size:16px}}
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <canvas id="ov"></canvas>
+  <div class="hud" id="bug"></div>
+  <div class="hud" id="wp"></div>
+  <canvas class="hud" id="tracker" width="236" height="300"></canvas>
+  <div class="hud" id="pinfo"></div>
+  <div class="hud" id="lower"></div>
+  <div class="hud" id="cap"></div>
+  <div class="hud" id="banner"></div>
+  <div class="hud" id="rtag">REPLAY</div>
+  <div class="hud" id="hint"></div>
+  <div class="hud" id="meter"><i></i><u></u></div>
+  <div class="hud" id="picker"></div>
+  <div class="hud" id="wipe"></div>
+  <div class="hud" id="flash"></div>
+  <div class="hud" id="bumper"></div>
+  <div class="hud" id="skip">Space to skip</div>
+  <button id="act" type="button">SWING</button>
+  <div class="hud" id="tools"><button id="bCam" type="button">Camera</button><button id="bRep" type="button">Replay</button><button id="bMute" type="button">Sound</button><button id="bPause" type="button">Menu</button></div>
+  <div class="panel" id="menu"><div class="card">
+    <h1><small>Broadcast edition</small>Prime Time Baseball</h1>
+    <div id="venue"></div>
+    <div class="grid" id="opts"></div>
+    <div class="row"><button class="big" id="play" type="button">Play ball</button><button class="big alt" id="daily" type="button">Daily game</button><button class="big alt" id="watch" type="button">Watch a game</button><button class="big alt" id="random" type="button">Surprise me</button></div>
+    <div class="note" id="menuNote">Pitch with Space (press to start the meter, press again near the white mark to release), aim with the mouse or arrow keys, pick a pitch with 1–4. Bat by moving the ring over the ball and pressing Space at the plate. Touch: drag to aim and use the big button.</div>
+  </div></div>
+  <div class="panel" id="pause"><div class="card"><h1>Paused</h1><div class="row"><button class="big" id="resume" type="button">Resume</button><button class="big alt" id="quit" type="button">Back to menu</button></div></div></div>
+  <div class="panel" id="over"><div class="card" id="overCard"></div></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

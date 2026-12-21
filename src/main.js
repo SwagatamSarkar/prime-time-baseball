@@ -1,0 +1,481 @@
+// Prime Time Baseball: the browser side. The rules and the physics are in game.js and its neighbours (pure and tested); this file
+// reads the keys, runs the TV broadcast (cameras, graphics, cutscenes, replays), the crowd and the sound, and calls the engine for the
+// things any game needs (seeds, share links, screens, sound, the crowd model, replays, hit-stop, quality, the WebGL guard).
+import * as THREE from 'three';
+import { seedRandom, forkRng, randomSeed } from '@prime-time/engine/core/rng.js';
+import { pixelRatioFor, normalizeTier, startsLowUa } from '@prime-time/engine/render/quality.js';
+import { showNoWebGL, createGlGuard } from '@prime-time/engine/render/glguard.js';
+import { FxClock } from '@prime-time/engine/render/fxclock.js';
+import { CrowdMood, noiseBase } from '@prime-time/engine/stadium/crowd.js';
+import { FrameRing, BallRecorder, createReplayTiming, bracket, blend } from '@prime-time/engine/camera/replay.js';
+import { collectNodes, frameSize, capture, apply } from '@prime-time/engine/camera/replayrig.js';
+import { esc } from '@prime-time/engine/core/esc.js';
+import { Match, METER_T, METER_SWEET } from './game.js';
+import { snapshot } from './play.js';
+import { TEAMS, teamById, teamName, DIFFICULTY } from './teams.js';
+import { PARKS, parkById, LEVELS, TIMES, WEATHERS, weatherFor } from './field.js';
+import { TIME_LABEL, WEATHER_LABEL, lookFor, timeFor } from './look.js';
+import { PITCH_TYPES } from './pitch.js';
+import { isStrike } from './pitch.js';
+import { AIM_RADIUS } from './bat.js';
+import { HIT_Z, PLATE_Z, ZONE } from './field.js';
+import * as R from './rules.js';
+import { buildPark, buildSky } from './view.js';
+import { Stage } from './stage.js';
+import { Broadcast, say, pitchName } from './broadcast.js';
+import { Director, chooseShot } from './director.js';
+import { SoundFX } from './audio.js';
+import { canChange } from './states.js';
+import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
+
+const BUILD = '0.5.0';
+const $ = (id) => document.getElementById(id);
+const canvas = $('c'), ov = $('ov'), octx = ov.getContext('2d');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { showNoWebGL(); throw new Error('no WebGL'); }
+const params = new URLSearchParams(location.search);
+const tier = normalizeTier(params.get('quality') || (startsLowUa(navigator.userAgent) ? 'low' : 'standard'));
+renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio, startsLowUa(navigator.userAgent)));
+const guard = createGlGuard(canvas, { onRestored() { /* the park is rebuilt on the next game */ } });
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 2400);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); scene.add(sun); scene.add(sun.target);
+const stage = new Stage(scene);
+const sound = new SoundFX();
+const bc = new Broadcast($);
+const director = new Director();
+const fx = new FxClock();
+const timing = createReplayTiming({ startFlag: 1, impactFlag: 2, leadIn: 0.5, slowRate: 0.35, slowAfterImpact: 1.1 });
+const rec = new BallRecorder((size) => new FrameRing(1000, size));
+let nodes = null;
+
+// ------------------------------------------------------------ settings
+const DEFAULTS = { away: 'coyotes', home: 'gulls', park: 'home', time: 'auto', weather: 'auto', innings: 3, difficulty: 'pro', human: 'home', assist: 'full', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80 };
+let cfg = { ...DEFAULTS };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('baseball-cfg') || '{}')); } catch { /* storage may be off */ }
+const saveCfg = () => { try { localStorage.setItem('baseball-cfg', JSON.stringify(cfg)); } catch { /* storage may be off */ } };
+for (const k of Object.keys(DEFAULTS)) { const v = params.get(k); if (v !== null) cfg[k] = k === 'innings' || k === 'volume' ? Number(v) : v; }
+if (!teamById(cfg.away) || cfg.away === cfg.home) cfg.away = DEFAULTS.away;
+
+// ------------------------------------------------------------ state
+let state = 'menu', m = null, game = null, parkView = null, park = null, look = null, weather = 'clear', time = 'day';
+let acc = 0, last = performance.now(), simT = 0, paused = false, mood = null, waveT = -1, waveDur = 0, thunderAt = 0;
+const st = { camera: 'broadcast', cutscene: false, homer: false, fielded: false, hadPlay: false };
+let scenes = [], rplay = null, recEnd = -1, flags = 0, simAdvanced = 0, autoReplayAt = -1, lastSnap = null, overShown = false, previewT = 0, previewTimer = 0;
+const aim = { x: 0, y: 0.8 }, keys = new Set();
+const go = (next) => { if (state !== next && !canChange(state, next)) console.warn('baseball: state change not in the table', state, next); state = next; };
+
+// ------------------------------------------------------------ the park and the light
+function applyLook() {
+  scene.background = new THREE.Color(look.horizon); scene.fog = new THREE.Fog(look.fog, look.fogNear, look.fogFar);
+  hemi.color.set(look.hemiSky); hemi.groundColor.set(look.hemiGround); hemi.intensity = look.hemi;
+  sun.color.set(look.sunColor); sun.intensity = look.sun; sun.position.set(...look.sunDir); sun.target.position.set(0, 0, -30);
+  renderer.toneMappingExposure = look.exposure;
+}
+let skyView = null;
+function buildScene(parkObj, home, away, seed) {
+  if (parkView) { scene.remove(parkView.group); parkView.dispose(); }
+  if (skyView) { scene.remove(skyView.group); }
+  parkView = buildPark(parkObj, { tier, time, weather, home, away, seed }); scene.add(parkView.group);
+  skyView = buildSky(look); scene.add(skyView.group);
+  applyLook();
+}
+const pickPark = (c) => parkById(c.park === 'home' ? teamById(c.home).park : c.park);
+
+// ------------------------------------------------------------ cutscenes (timed steps; a blocking one pauses the match)
+function scene_(def) { scenes.push({ t: 0, fired: 0, block: false, skippable: true, ...def }); st.cutscene = scenes.some((s) => s.block); }
+function runScenes(raw) {
+  for (const s of scenes) { s.t += raw; while (s.fired < s.steps.length && s.t >= s.steps[s.fired].at) s.steps[s.fired++].fn(); }
+  const done = scenes.filter((s) => s.t >= s.dur);
+  if (done.length) { scenes = scenes.filter((s) => s.t < s.dur); for (const s of done) if (s.onEnd) s.onEnd(); }
+  st.cutscene = scenes.some((s) => s.block);
+  $('skip').classList.toggle('show', scenes.some((s) => s.block && s.skippable));
+  $('picker').style.visibility = st.cutscene ? 'hidden' : 'visible'; $('hint').style.opacity = st.cutscene ? 0 : 1;
+}
+function skipScene() { const s = scenes.find((x) => x.block && x.skippable); if (s) { s.t = s.dur; } }
+const dur = (x) => (cfg.cuts === 'short' ? x * 0.55 : x);
+
+function introScene() {
+  const away = m.teams.away, home = m.teams.home, a = (t) => '#' + t.colors.primary.toString(16).padStart(6, '0');
+  const venue = `${esc(park.name)}`, wx = `${esc(TIME_LABEL[time])} · ${esc(WEATHER_LABEL[weather])}`;
+  if (cfg.cuts === 'off') { director.cut('tv'); bc.pitcherCard(m, 3500); return; }
+  const D = dur(7.5);
+  director.cut('flyover');
+  sound.sting('open'); sound.setPressure(0.2);
+  scene_({
+    block: true, dur: D,
+    steps: [
+      { at: 0.1, fn: () => bc.bumper(`<span class="live">LIVE</span><h2>${esc(LEVELS[park.level])} · ${esc(park.city)}, ${esc(park.st)}</h2><h1>${venue}</h1><h2>${wx}</h2>`, 0, 'clear') },
+      { at: dur(2.6), fn: () => { sound.chime(); bc.bumper(`<h2>${esc(R.halfLabel(m.g) && m.opts.innings + '-inning game')}</h2><div class="vs"><span><i style="background:${a(away)}"></i>${esc(teamName(away))}</span><span>@</span><span><i style="background:${a(home)}"></i>${esc(teamName(home))}</span></div><h2>${esc(m.rosters.away.pitcher.name)} vs ${esc(m.rosters.home.pitcher.name)}</h2>`, 0); } },
+      { at: dur(5.4), fn: () => { bc.bumper('<h1>Play ball!</h1>', 0, 'clear'); sound.cheer(0.5); sound.organTune('walkup'); } },
+    ],
+    onEnd: () => { bc.hideBumper(); if (!st.lock) director.cut(cfg.camera === 'gameplay' ? 'batter' : 'tv'); bc.pitcherCard(m, 4000); afterScene(); },
+  });
+}
+function afterScene() { /* the sim resumes by itself once no blocking scene is left */ }
+
+function halfScene(e) {
+  if (cfg.cuts === 'off') { bc.pitcherCard(m, 3000); return; }
+  const g = m.g, ended = g.half === 'bot' ? `Middle of the ${R.ordinal(g.inning)}` : `End of the ${R.ordinal(g.inning - (g.half === 'top' ? 1 : 0))}`;
+  const line = bc.linescore(m);
+  director.cut('orbit'); sound.sting('close');
+  scene_({
+    block: true, dur: dur(3.4),
+    steps: [{ at: 0.05, fn: () => bc.bumper(`<h2>${esc(g.half === 'top' ? 'Heading to the top of the ' + R.ordinal(g.inning) : 'Heading to the bottom of the ' + R.ordinal(g.inning))}</h2><h1>${esc(m.teams.away.abbr)} ${g.score.away} — ${g.score.home} ${esc(m.teams.home.abbr)}</h1>${line}`, 0) },
+      { at: dur(2.4), fn: () => { if (g.inning === 7 && g.half === 'bot') sound.organTune('stretch'); } }],
+    onEnd: () => { bc.hideBumper(); if (!st.lock) director.cut('tv'); bc.pitcherCard(m, 3600); },
+  });
+  void ended; void e;
+}
+
+function homerScene() {
+  st.homer = true; const b = stage.ballPos, phi = Math.atan2(b.x, -b.z) * 180 / Math.PI;
+  director.cut('bleachers'); bc.banner('HOME RUN!', 'big', 2600); sound.horn(); sound.cheer(1); sound.organ();
+  const crowd = (s) => mood.hit(s);
+  crowd(m.batting === 'home' ? 'bigA' : 'bigB');
+  fx.trigger({ flash: 0.5, shake: 0.5, shakeDur: 0.4, punch: 0.04, punchDur: 0.3 });
+  scene_({ block: false, dur: dur(4.2), steps: [{ at: dur(1.9), fn: () => director.cut('crowd', { phi: clampPhi(phi) }) }, { at: dur(3.3), fn: () => { if (m.phase === 'play') director.cut('field'); } }], onEnd: () => { st.homer = false; } });
+}
+const clampPhi = (p) => Math.max(-70, Math.min(70, p));
+
+// ------------------------------------------------------------ starting a game
+async function startGame(setup) {
+  sound.init(); sound.setVolume(cfg.volume);
+  const seed = setup.seed ?? randomSeed();
+  seedRandom(seed);
+  const hp = parkById(setup.park || (cfg.park === 'home' ? teamById(setup.home).park : cfg.park));
+  park = hp; const wxRnd = forkRng(seed, 'weather');
+  weather = WEATHERS.includes(setup.weather) ? setup.weather : cfg.weather !== 'auto' && WEATHERS.includes(cfg.weather) ? cfg.weather : weatherFor(hp, wxRnd);
+  time = TIMES.includes(setup.time) ? setup.time : timeFor(hp, cfg.time);
+  look = lookFor(time, weather);
+  game = { ...setup, seed, park: hp.id, time, weather };
+  m = new Match({ away: setup.away, home: setup.home, innings: setup.innings, difficulty: cfg.difficulty, human: setup.human ?? cfg.human, assist: cfg.assist, park: hp.id });
+  buildScene(hp, m.teams.home, m.teams.away, seed);
+  mood = new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {
+    goodA: { a: 0.8, b: -0.5, neutral: 0.5, hold: 2 }, goodB: { a: -0.5, b: 0.8, neutral: 0.5, hold: 2 },
+    bigA: { a: 1, b: -0.8, neutral: 0.9, hold: 4 }, bigB: { a: -0.8, b: 1, neutral: 0.9, hold: 4 },
+    tense: { a: 0.3, b: 0.3, neutral: 0.35, hold: 1.4 }, groan: { a: -0.4, b: -0.4, neutral: -0.2, hold: 1.2 } } });
+  sound.rain(weather === 'rain' ? 1 : weather === 'fog' ? 0.1 : 0); thunderAt = weather === 'rain' && time === 'night' ? 8 + Math.random() * 20 : 1e9;
+  stage.group.visible = true; stage.t = 0; stage.dressAll(m); rec.reset(); nodes = collectNodes(stage.roots);
+  st.camera = cfg.camera; st.homer = false; st.fielded = false; st.hadPlay = false; scenes = []; rplay = null; overShown = false; paused = false;
+  acc = 0; simT = 0; bc.clearDots(); bc.hidePitchInfo(); bc.setSpeech(cfg.speech === 'on');
+  $('menu').style.display = 'none'; $('over').style.display = 'none'; $('pause').style.display = 'none'; $('bumper').className = '';
+  go('game');
+  for (const e of m.drain()) onEvent(e);
+  refreshBug(); buildPicker(); renderHint();
+  introScene();
+}
+
+// ------------------------------------------------------------ match events -> sound, crowd, graphics
+const homeSide = () => m.batting === 'home';
+const refreshBug = () => { bc.bug(m); parkView.board.draw({ home: m.g.score.home, away: m.g.score.away, text: `${R.halfLabel(m.g)} · ${m.g.outs} out · ${m.g.balls}-${m.g.strikes}` }); };
+function goodFor(side, big) { mood.hit((big ? 'big' : 'good') + (side === 'home' ? 'A' : 'B')); }
+function cheerLevel(kind) { return { homer: 1, triple: 0.8, double: 0.65, single: 0.45, walk: 0.3, strikeout: 0.45, dp: 0.7, out: 0.2 }[kind] ?? 0.25; }
+
+function onEvent(e) {
+  stage.onEvent(e, m);
+  switch (e.type) {
+    case 'half':
+      if (!e.first) halfScene(e);
+      refreshBug(); break;
+    case 'batter':
+      st.fielded = false; st.hadPlay = false; st.homer = false; recEnd = -1;
+      refreshBug(); buildPicker(); renderHint();
+      if (state === 'game') setTimeout(() => { if (m && m.phase !== 'over' && !st.cutscene) bc.batterCard(m); }, 350);
+      sound.setPressure(noiseBase(R.leverage(m.g)));
+      if (!st.cutscene && !st.homer && !st.lock) director.cut(preShot());
+      bc.hidePitchInfo();
+      break;
+    case 'windup': sound.whoosh(); break;
+    case 'release': {
+      nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags |= 1; recEnd = -1;
+      bc.pitchInfo(e.mph, pitchName(e.ptype)); sound.whoosh(); break;
+    }
+    case 'swing': sound.whoosh(); break;
+    case 'take': bc.addDot(e.x, e.y, e.strike); sound.pop(); sound.call(e.strike); break;
+    case 'whiff': { const l = m.lastLoc || [0, 0.8]; bc.addDot(l[0], l[1], isStrike(l[0], l[1])); sound.pop(0.8); mood.hit(m.fielding === 'home' ? 'goodA' : 'goodB'); break; }
+    case 'tip': sound.crack(0.15); break;
+    case 'hit': {
+      flags |= 2; st.hadPlay = true; st.fielded = false; st.homer = false;
+      const l = m.lastLoc || [0, 0.8]; bc.addDot(l[0], l[1], isStrike(l[0], l[1]));
+      sound.crack(e.q); fx.trigger({ hitStop: 0.03 + 0.05 * e.q, slowDur: 0.55, slowScale: 0.5, shake: 0.15 + 0.25 * e.q, shakeDur: 0.25 });
+      if (!st.lock) director.cut('track'); mood.hit('tense'); sound.ooh(0.4 + 0.5 * e.q);
+      bc.caption(`${Math.round(e.ev * 2.237)} mph off the bat · launch angle ${Math.round(e.la)}°`, 2400); break;
+    }
+    case 'play:catch': case 'play:field': st.fielded = true; sound.glove(); if (e.type === 'play:catch') sound.clap(3, 0.4); break;
+    case 'play:bobble': case 'play:drop': sound.gasp(); mood.hit('groan'); break;
+    case 'play:throw': sound.whoosh(); break;
+    case 'play:receive': sound.glove(0.9); break;
+    case 'play:wall': sound.thump(0.9); sound.ooh(0.7); break;
+    case 'play:landed': sound.thump(0.5); break;
+    case 'play:out': sound.glove(1); sound.call(true); break;
+    case 'play:homer': homerScene(); break;
+    case 'play:groundrule': bc.banner('Ground-rule double', '', 1800); break;
+    case 'play:foul': case 'play:foulout': break;
+    case 'play:score': sound.clap(6, 0.9); break;
+    case 'runs': { goodFor(e.side, e.runs > 1 || e.tied); sound.cheer(Math.min(1, 0.5 + e.runs * 0.2)); sound.organTune('walkup'); parkView.board.draw({ home: e.score.home, away: e.score.away, text: 'RUN SCORES' }); break; }
+    case 'result': onResult(e); break;
+    case 'over': onOver(e); break;
+    default: break;
+  }
+}
+
+function onResult(e) {
+  const k = e.kind, bat = m.batting, fld = m.fielding;
+  const small = k === 'strike' || k === 'ball' || k === 'foul';
+  refreshBug();
+  if (small) { bc.caption(`${say(k === 'strike' && m.swung ? 'whiff' : k)}  ${R.countText(m.g)}`, 1800); return; }
+  const hitKinds = ['single', 'double', 'triple', 'homer'], goodBat = hitKinds.includes(k) || k === 'walk' || k === 'hbp' || k === 'error';
+  const label = k === 'strikeout' ? 'STRIKEOUT' : e.text;
+  if (k !== 'homer') bc.banner(label, goodBat ? 'good' : 'bad', 1900);
+  bc.caption(say(k === 'foulout' ? 'foulout' : k), 2600);
+  if (goodBat) goodFor(bat, hitKinds.includes(k) && k !== 'single'); else goodFor(fld, k === 'dp');
+  if (k === 'strikeout') { sound.call(true); sound.clap(6, 0.8); }
+  sound[goodBat ? 'cheer' : 'clap'](...(goodBat ? [cheerLevel(k)] : [4, 0.7]));
+  if (k === 'homer' && cfg.cuts !== 'off') autoReplayAt = 1.3;
+  if (m.lastResult && m.lastResult.kind !== 'foul') recEnd = simT + 1.4;
+  if (k === 'strikeout' && !st.hadPlay) { /* the iso shot is chosen by chooseShot */ }
+}
+function onOver(e) {
+  go('over'); recEnd = simT + 0.5;
+  const w = e.winner, away = m.teams.away, home = m.teams.home;
+  const wt = m.teams[w];
+  bc.banner(`${wt.nick} win!`, 'big', 3000); sound.sting('close'); sound.cheer(1); sound.organ();
+  director.cut('final'); mood.hit(w === 'home' ? 'bigA' : 'bigB');
+  const link = location.origin + location.pathname + linkFor({ seed: game.seed, build: BUILD, away: m.opts.away, home: m.opts.home, innings: m.opts.innings, park: park.id, time, weather });
+  setTimeout(() => {
+    if (state !== 'over') return;
+    $('over').style.display = 'flex'; overShown = true;
+    $('overCard').innerHTML = `<span class="live" style="background:#b0182e;padding:2px 12px;border-radius:4px;font-weight:900;letter-spacing:.2em;font-size:14px">FINAL</span><h1>${esc(away.abbr)} ${m.g.score.away} — ${m.g.score.home} ${esc(home.abbr)}</h1><h2 style="margin:0;color:var(--dim);font-weight:500">${esc(teamName(wt))} win at ${esc(park.name)}, ${esc(park.city)}</h2>${bc.linescore(m)}
+      <div class="note">Strikeouts ${m.stats.strikeouts.away + m.stats.strikeouts.home} · Walks ${m.stats.walks.away + m.stats.walks.home} · Home runs ${m.g.hrs.away + m.g.hrs.home} · ${esc(TIME_LABEL[time])}, ${esc(WEATHER_LABEL[weather].toLowerCase())}</div>
+      <div class="row"><button class="big" id="again" type="button">Rematch</button><button class="big alt" id="newg" type="button">New game</button><button class="big alt" id="copy" type="button">Copy game link</button><button class="big alt" id="tomenu" type="button">Menu</button></div><div class="note" id="overNote"></div>`;
+    $('again').onclick = () => startGame({ ...game, seed: randomSeed(), kind: 'random' });
+    $('newg').onclick = () => startGame({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }) });
+    $('tomenu').onclick = toMenu;
+    $('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('overNote').textContent = 'Link copied. It opens this exact game: same teams, park, hour and weather, same seed.'; } catch { $('overNote').textContent = link; } };
+  }, dur(3200) * 1000);
+}
+
+function preShot() { return st.camera === 'gameplay' ? (m.humanBats && !m.humanPitches ? 'batter' : m.humanPitches && !m.humanBats ? 'pitcher' : 'tv') : 'tv'; }
+
+// ------------------------------------------------------------ replays
+function startReplay() {
+  if (state !== 'game' || rplay || st.cutscene) return false;
+  const ring = rec.recording ? null : rec.cur; if (!ring || ring.length < 3) return false;
+  nodes = collectNodes(stage.roots);
+  const saved = new Float32Array(frameSize(nodes)); capture(nodes, saved);
+  rplay = { ring, t: timing.replayStart(ring), tmp: new Float32Array(ring.size), saved, hitAt: null };
+  for (let i = 0; i < ring.length; i++) if (ring.flag(i) & 2) { rplay.hitAt = ring.time(i); break; }
+  go('replay'); bc.replayTag(true); sound.sting('open'); director.cut('replaySide'); bc.hidePitchInfo();
+  return true;
+}
+function stepReplay(raw) {
+  const r = rplay; r.t = timing.advance(r.ring, r.t, raw);
+  const b = bracket(r.ring, r.t); if (b) { blend(r.tmp, r.ring.frame(b.a), r.ring.frame(b.b), b.u); apply(nodes, r.tmp); }
+  if (r.hitAt !== null && r.t > r.hitAt + 0.9 && director.name === 'replaySide') { director.cut('replayHigh'); bc.replayTag(true); }
+  if (r.t >= r.ring.time(r.ring.length - 1) - 1e-3) endReplay();
+}
+function endReplay() {
+  if (!rplay) return; apply(nodes, rplay.saved); rplay = null; bc.replayTag(false);
+  const s = $('rtag'); s.className = ''; go(m.done ? 'over' : 'game'); director.cut(m.phase === 'play' ? 'field' : preShot());
+}
+
+// ------------------------------------------------------------ input
+const rayTmp = new THREE.Raycaster(), planeTmp = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hitTmp = new THREE.Vector3(), nd = new THREE.Vector2();
+function aimFromPointer(cx, cy) {
+  nd.set((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1); rayTmp.setFromCamera(nd, camera);
+  planeTmp.constant = -(m.humanPitches && !m.humanBats ? PLATE_Z : HIT_Z);
+  if (rayTmp.ray.intersectPlane(planeTmp, hitTmp)) { aim.x = Math.max(-0.75, Math.min(0.75, hitTmp.x)); aim.y = Math.max(0.1, Math.min(1.7, hitTmp.y)); }
+}
+const humanTurn = () => state === 'game' && m && !st.cutscene && !paused && (m.humanBats || m.humanPitches);
+function primary() {
+  sound.init();
+  if (scenes.some((s) => s.block && s.skippable)) { skipScene(); return; }
+  if (state === 'replay') { endReplay(); return; }
+  if (!humanTurn()) return;
+  if (m.phase === 'ready' && m.humanPitches) { m.sel.aim = [aim.x, aim.y]; if (m.pitchStart()) { sound.ui(); } }
+  else if (m.phase === 'meter') m.pitchRelease();
+  else if (m.phase === 'flight' && m.humanBats) { if (m.swing([aim.x, aim.y])) sound.whoosh(); }
+}
+function selectPitch(i) { if (!m || !m.humanPitches) return; const t = m.pitcher.types[i]; if (t) { m.sel.type = t; buildPicker(); sound.ui(); } }
+addEventListener('keydown', (e) => {
+  if (e.repeat && !/^Arrow|^[wasd]$/i.test(e.key)) return;
+  keys.add(e.key.toLowerCase()); if (guard.blocked) return;
+  if (e.key === ' ') { e.preventDefault(); primary(); }
+  else if (e.key >= '1' && e.key <= '4') selectPitch(Number(e.key) - 1);
+  else if (e.key === 'c' || e.key === 'C') cycleCamera();
+  else if (e.key === 'r' || e.key === 'R') { if (rplay) endReplay(); else startReplay(); }
+  else if (e.key === 'm' || e.key === 'M') { sound.init(); bMute(); }
+  else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') togglePause();
+});
+addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+canvas.addEventListener('pointerdown', (e) => { sound.init(); if (state === 'game' && m && (m.humanBats || m.humanPitches)) aimFromPointer(e.clientX, e.clientY); if (e.pointerType === 'mouse') primary(); else if (scenes.length) primary(); });
+canvas.addEventListener('pointermove', (e) => { if (state === 'game' && m && !st.cutscene && (m.humanBats || m.humanPitches) && (e.pointerType === 'mouse' || e.buttons)) aimFromPointer(e.clientX, e.clientY); });
+$('act').addEventListener('pointerdown', (e) => { e.preventDefault(); primary(); });
+function cycleCamera() { st.camera = st.camera === 'broadcast' ? 'gameplay' : 'broadcast'; cfg.camera = st.camera; saveCfg(); director.cut(preShot()); bc.caption(`Camera: ${st.camera === 'broadcast' ? 'broadcast (centre field)' : 'gameplay (close)'}`, 1500); }
+function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = mu ? 'Muted' : 'Sound'; }
+function togglePause() { if (state === 'menu' || state === 'over') return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; sound.hush(paused); }
+$('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
+$('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; toMenu(); };
+
+function buildPicker() {
+  const el = $('picker'); if (!m || !m.humanPitches || m.phase === 'over') { el.style.display = 'none'; return; }
+  el.style.display = 'flex'; el.innerHTML = m.pitcher.types.map((t, i) => `<button type="button" data-i="${i}" class="${m.sel.type === t ? 'on' : ''}">${i + 1} · ${esc(PITCH_TYPES[t].name)}</button>`).join('');
+  el.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) selectPitch(Number(b.dataset.i)); };
+}
+function renderHint() {
+  if (!m) return; let t = '';
+  if (m.humanBats && m.humanPitches) t = 'Two players: the batter aims with the mouse and swings with Space; the pitcher picks with 1–4.';
+  else if (m.humanBats) t = m.opts.assist === 'timing' ? 'Timing assist: press Space (or the button) when the ball reaches the plate.' : 'Move the ring over the pitch, press Space (or click) as it reaches the plate. Aim a little under the ball to lift it.';
+  else if (m.humanPitches) t = 'Pick a pitch (1–4), aim with the mouse, press Space to start the meter and again on the white mark.';
+  else t = 'Sit back and watch. C changes the camera, R replays the last play.';
+  $('hint').textContent = t;
+}
+
+// ------------------------------------------------------------ the overlay: strike zone, reticle, meter, buttons
+function proj(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x * 0.5 + 0.5) * ov.width, (-v.y * 0.5 + 0.5) * ov.height]; }
+function drawOverlay() {
+  const dpr = ov.width / innerWidth; octx.clearRect(0, 0, ov.width, ov.height);
+  const act = $('act'), meter = $('meter'); let label = '';
+  const pitching = m && m.humanPitches && !m.humanBats, batting = m && m.humanBats;
+  const active = humanTurn() && state === 'game';
+  meter.style.display = active && m.phase === 'meter' ? 'block' : 'none';
+  if (active && m.phase === 'meter') meter.firstElementChild.style.width = `${Math.min(100, (m.meterT / METER_T) * 100)}%`;
+  if (active && (pitching || (m.humanBats && m.humanPitches)) && (m.phase === 'ready' || m.phase === 'meter') && m.humanPitches) {
+    zone(octx, dpr, 'rgba(255,255,255,0.75)'); const [x, y] = proj(aim.x, aim.y, PLATE_Z); cross(octx, x, y, 12 * dpr);
+    label = m.phase === 'meter' ? 'RELEASE' : 'PITCH'; m.sel.aim = [aim.x, aim.y];
+  }
+  if (active && batting && ['ready', 'windup', 'flight'].includes(m.phase) && !(m.humanPitches && !m.humanBats)) {
+    zone(octx, dpr, 'rgba(255,255,255,0.55)');
+    if (m.opts.assist !== 'timing') {
+      const [cx, cy] = proj(aim.x, aim.y, HIT_Z), [rx] = proj(aim.x + AIM_RADIUS, aim.y, HIT_Z);
+      const rad = Math.max(10 * dpr, Math.abs(rx - cx)); octx.lineWidth = 3 * dpr; octx.strokeStyle = m.swung ? 'rgba(255,208,74,0.35)' : '#ffd04a'; octx.beginPath(); octx.arc(cx, cy, rad, 0, 7); octx.stroke();
+      octx.lineWidth = 1.5 * dpr; octx.beginPath(); octx.moveTo(cx - rad * 0.4, cy); octx.lineTo(cx + rad * 0.4, cy); octx.moveTo(cx, cy - rad * 0.4); octx.lineTo(cx, cy + rad * 0.4); octx.stroke();
+      m.reticle = [aim.x, aim.y];
+    }
+    label = m.swung ? '' : 'SWING';
+  }
+  act.style.display = label ? 'block' : 'none'; if (label) act.textContent = label;
+  if (batting && !pitching) { const lx = keys; void lx; }
+  if (m && state === 'game' && m.humanPitches && !m.humanBats && m.phase === 'flight' && m.pitch) { /* the tracker shows where it went */ }
+}
+function zone(g, dpr, color) {
+  const c = [[ZONE.x0, ZONE.y0], [ZONE.x1, ZONE.y0], [ZONE.x1, ZONE.y1], [ZONE.x0, ZONE.y1]].map(([x, y]) => proj(x, y, PLATE_Z));
+  g.lineWidth = 2 * dpr; g.strokeStyle = color; g.beginPath(); c.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.stroke();
+}
+function cross(g, x, y, r) { g.lineWidth = 2.5; g.strokeStyle = '#4cc3ff'; g.beginPath(); g.arc(x, y, r, 0, 7); g.moveTo(x - r * 1.6, y); g.lineTo(x + r * 1.6, y); g.moveTo(x, y - r * 1.6); g.lineTo(x, y + r * 1.6); g.stroke(); }
+
+// ------------------------------------------------------------ the menu
+const opt = (id, label, items, value) => `<label>${label}<select id="o_${id}">${items.map(([v, t, g]) => `<option value="${v}" ${String(v) === String(value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+function teamItems() { return TEAMS.map((t) => [t.id, `${t.city} ${t.nick} (${t.level === 'major' ? 'Major' : LEVELS[t.level]})`]); }
+function renderMenu() {
+  const parks = [['home', "Home team's park"], ...PARKS.map((p) => [p.id, `${p.name} — ${p.city}, ${p.st} (${LEVELS[p.level]})`])];
+  $('opts').innerHTML = [
+    opt('away', 'Away team', teamItems(), cfg.away), opt('home', 'Home team', teamItems(), cfg.home), opt('park', 'Ballpark', parks, cfg.park),
+    opt('time', 'Time of day', [['auto', "Park's usual"], ...TIMES.map((t) => [t, TIME_LABEL[t]])], cfg.time), opt('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((w) => [w, WEATHER_LABEL[w]])], cfg.weather),
+    opt('innings', 'Length', [[3, 'Quick: 3 innings'], [9, 'Full: 9 innings']], cfg.innings), opt('difficulty', 'Difficulty', Object.entries(DIFFICULTY).map(([k, v]) => [k, v.label]), cfg.difficulty),
+    opt('human', 'You play', [['home', 'Home team'], ['away', 'Away team'], ['both', 'Both (two players)']], cfg.human), opt('assist', 'Batting', [['full', 'Full aim (ring + timing)'], ['timing', 'Timing assist (easier)']], cfg.assist),
+    opt('camera', 'Camera', [['broadcast', 'Broadcast (centre field)'], ['gameplay', 'Gameplay (close)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
+    opt('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
+    `<label>Volume<select id="o_volume">${[0, 25, 50, 80, 100].map((v) => `<option value="${v}" ${v === Number(cfg.volume) ? 'selected' : ''}>${v}%</option>`).join('')}</select></label>`,
+  ].join('');
+  for (const k of Object.keys(DEFAULTS)) { const el = $('o_' + k); if (el) el.onchange = () => { cfg[k] = ['innings', 'volume'].includes(k) ? Number(el.value) : el.value; if (cfg.away === cfg.home) { cfg[k === 'home' ? 'away' : 'home'] = TEAMS.find((t) => t.id !== cfg[k]).id; renderMenu(); } saveCfg(); venueCard(); schedulePreview(); }; }
+  venueCard();
+}
+function venueCard() {
+  const p = pickPark(cfg), t = timeFor(p, cfg.time), w = cfg.weather === 'auto' ? Object.keys(p.climate).sort((a, b) => p.climate[b] - p.climate[a])[0] : cfg.weather;
+  $('venue').innerHTML = `<b>${esc(p.name)}</b><span>${esc(p.city)}, ${esc(p.st)} · ${esc(LEVELS[p.level])} · ${esc(TIME_LABEL[t])} · ${esc(cfg.weather === 'auto' ? 'usually ' + WEATHER_LABEL[w].toLowerCase() : WEATHER_LABEL[w])} · left line ${Math.round(p.fence.d[0] * 3.281)} ft, centre ${Math.round(p.fence.d[2] * 3.281)} ft, right line ${Math.round(p.fence.d[4] * 3.281)} ft</span>`;
+}
+function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(buildPreview, 180); }
+async function buildPreview() {
+  const p = pickPark(cfg), wx = cfg.weather === 'auto' ? Object.keys(p.climate).sort((a, b) => p.climate[b] - p.climate[a])[0] : cfg.weather;
+  park = p; time = timeFor(p, cfg.time); weather = wx; look = lookFor(time, weather);
+  stage.group.visible = false; buildScene(p, teamById(cfg.home), teamById(cfg.away), 1); mood = mood || new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {} });
+}
+function toMenu() {
+  go('menu'); m = null; scenes = []; rplay = null; $('over').style.display = 'none'; $('bumper').className = ''; bc.hidePitchInfo(); $('picker').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
+  ['bug', 'wp', 'tracker', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'hidden'; });
+  $('menu').style.display = 'flex'; renderMenu(); schedulePreview();
+}
+function showHud() { ['bug', 'wp', 'tracker', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'visible'; }); }
+const begin = (setup) => { showHud(); startGame(setup); };
+$('play').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }) });
+$('daily').onclick = () => { const d = dailyGame(dateKey(), BUILD); begin({ ...d, human: cfg.human }); };
+$('watch').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }), human: 'none' });
+$('random').onclick = () => { const a = TEAMS[(Math.random() * TEAMS.length) | 0]; let h = TEAMS[(Math.random() * TEAMS.length) | 0]; if (h === a) h = TEAMS[(TEAMS.indexOf(a) + 1) % TEAMS.length]; begin({ ...randomGame({ away: a.id, home: h.id, innings: cfg.innings }), park: undefined }); };
+
+// ------------------------------------------------------------ the frame
+function resize() { const dpr = Math.min(2, window.devicePixelRatio || 1); renderer.setSize(innerWidth, innerHeight, false); ov.width = Math.round(innerWidth * dpr); ov.height = Math.round(innerHeight * dpr); }
+addEventListener('resize', resize); resize();
+
+function simulate(dtSim) {
+  acc += dtSim; let n = 0;
+  while (acc >= 1 / 120 && n++ < 24) {
+    m.step(); simT += 1 / 120; acc -= 1 / 120; simAdvanced += 1 / 120;
+    for (const e of m.drain()) onEvent(e);
+    if (rec.recording && recEnd > 0 && simT > recEnd) { rec.end(); recEnd = -1; }
+    if (state !== 'game') break;
+  }
+}
+function updateAim(raw) {
+  if (!m || !humanTurn()) return; const v = 1.1 * raw;
+  if (keys.has('arrowleft') || keys.has('a')) aim.x -= v * (m.humanPitches && !m.humanBats ? -1 : 1); if (keys.has('arrowright') || keys.has('d')) aim.x += v * (m.humanPitches && !m.humanBats ? -1 : 1);
+  if (keys.has('arrowup') || keys.has('w')) aim.y += v; if (keys.has('arrowdown') || keys.has('s')) aim.y -= v;
+  aim.x = Math.max(-0.75, Math.min(0.75, aim.x)); aim.y = Math.max(0.1, Math.min(1.7, aim.y));
+}
+
+function frame(now) {
+  const raw = Math.min(0.1, (now - last) / 1000); last = now;
+  const f = fx.step(raw), tsec = now / 1000;
+  if (state === 'menu') {
+    previewT += raw; director.name !== 'orbit' && director.cut('orbit'); director.update(raw, { ball: { x: 0, y: 0, z: -30 }, park: park || PARKS[0], stage });
+    if (parkView) { mood && mood.step(raw, { pressure: 0.3 }); parkView.step(now, mood ? mood.v : { a: 0.2, b: 0.1, neutral: 0.15 }, -9); }
+  } else if (m && !paused) {
+    if (state === 'game') {
+      runScenes(raw);
+      if (!st.cutscene) { updateAim(raw); simulate(f.dt); }
+      const play = m.play && stage.activePlay ? snapshot(m.play) : null; lastSnap = play;
+      stage.update(m, play, st.cutscene ? raw : f.dt);
+      if (!st.cutscene) chooseShot(director, m, st);
+      if (rec.recording && simAdvanced > 0) { const slot = rec.frame(simAdvanced, flags); if (slot) capture(nodes, slot); flags = 0; simAdvanced = 0; } else { simAdvanced = 0; flags = 0; }
+      if (autoReplayAt > 0 && m.phase === 'result') { autoReplayAt -= raw; if (autoReplayAt <= 0) { autoReplayAt = -1; if (!st.homer) startReplay(); } }
+    } else if (state === 'replay' && rplay) { stepReplay(raw); stage.update(m, null, 0); apply(nodes, rplay.tmp); }
+    else if (state === 'over') { runScenes(raw); stage.update(m, lastSnap, raw); director.name !== 'final' && director.cut('final'); }
+    director.update(raw, { ball: stage.ballShown || true ? { x: stage.ballPos.x, y: stage.ballPos.y, z: stage.ballPos.z } : stage.ballPos, park, stage });
+    if (mood) { const wv = mood.step(raw, { pressure: R.leverage(m.g), allowWave: m.phase === 'ready' }); if (wv) { waveT = 0; waveDur = wv; } }
+    if (waveT >= 0) { waveT += raw; if (waveT > waveDur) waveT = -1; }
+    parkView.step(now, mood.v, waveT >= 0 ? -3.14 + (waveT / waveDur) * 6.28 : -9);
+    if (parkView.rain) parkView.rain.update(tsec, camera.position);
+    if (tsec > thunderAt && weather === 'rain') { $('flash').style.opacity = 0.8; setTimeout(() => { $('flash').style.opacity = 0; sound.thunder(); }, 140); thunderAt = tsec + 18 + Math.random() * 30; }
+    if (state === 'game') bc.drawZone(stage.ballKind === 'pitch' && m.pitch ? [stage.ballPos.x, stage.ballPos.y] : null);
+    $('meter'); drawOverlay();
+  }
+  if (skyView) { skyView.update(now); skyView.group.position.set(camera.position.x, 0, camera.position.z); }
+  // the camera, with the effects clock's shake and punch-in
+  const aspect = innerWidth / innerHeight;
+  director.apply(camera, aspect);
+  if (f.shake[0] || f.shake[1]) { camera.position.x += f.shake[0] * 0.08; camera.position.y += f.shake[1] * 0.08; }
+  if (f.zoom) { camera.fov *= 1 - f.zoom; camera.updateProjectionMatrix(); }
+  if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);
+  else if (weather !== 'rain') $('flash').style.opacity = 0;
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+// ------------------------------------------------------------ boot
+const linked = gameFromLink(location.hash);
+const note = $('menuNote');
+if (linked) {
+  if (linked.away) cfg.away = linked.away; if (linked.home) cfg.home = linked.home; cfg.innings = linked.innings;
+  note.textContent = shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD);
+  $('play').textContent = 'Play shared game'; $('play').onclick = () => begin({ ...linked, kind: 'shared' });
+}
+window.__baseball = {
+  get m() { return m; }, get state() { return state; }, stage, director, cfg, scenes: () => scenes, camera, scene,
+  lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), skip: () => skipScene(), replay: startReplay, step(n = 1) { if (m) { for (let i = 0; i < n; i++) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); } } },
+};
+renderMenu(); buildPreview(); toMenu();
+if (params.get('autostart')) setTimeout(() => $(params.get('autostart') === 'watch' ? 'watch' : 'play').click(), 400);
+requestAnimationFrame(frame);

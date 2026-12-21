@@ -1,0 +1,66 @@
+// Swinging: how timing and aim decide what happens to the ball, and how the AI batter decides to swing. Pure.
+//
+// The bat meets the pitch on one plane (z = HIT_Z). `tPress + SWING_LAG` is when the bat is there; the ball is there at `pitch.tHit`.
+//   timing  dt = bat time - ball time (negative = early)  -> how hard, and which way (early pulls, late goes the other way)
+//   aim     the reticle against the ball at that plane     -> lift: aim under the ball to lift it, over it to chop it
+import { HIT_Z, ZONE } from './field.js';
+import { zoneDistance } from './pitch.js';
+
+export const SWING_LAG = 0.15;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const gauss = (rnd) => { let u = 0; while (u < 1e-9) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd()); };
+
+export const TIMING = { perfect: 0.022, good: 0.048, ok: 0.085 };   // seconds, before the difficulty and the batter's contact
+export const AIM_RADIUS = 0.21;                                       // metres on the plate plane
+
+/** The label a swing earns, from its quality 0..1 (what the HUD calls it). */
+export const contactLabel = (q) => (q > 0.9 ? 'Perfect' : q > 0.72 ? 'Solid' : q > 0.45 ? 'Good' : 'Weak');
+
+/**
+ * Judge a swing. `batter` has contact, power and hand; `diff` has `win`. Returns
+ *   { result: 'miss' | 'tip' | 'hit', dt, bx, by, tq, lq, q, ball? }  with ball = { ev, la, phi, backspin } for a hit.
+ */
+export function judgeSwing({ pitch, tPress, rx, ry, batter, diff, rnd, win: winIn }) {
+  const tHit = pitch.tHit, [bx, by] = pitch.at(tHit);
+  const win = (winIn || diff.win || 1) * (0.9 + 0.2 * batter.contact);
+  const dt = tPress + SWING_LAG - tHit;
+  const adt = Math.abs(dt), d = Math.hypot(bx - rx, by - ry);
+  const tq = clamp(1 - Math.pow(adt / (TIMING.ok * 1.05 * win), 1.6), 0, 1);
+  const lq = clamp(1 - Math.pow(d / AIM_RADIUS, 1.3), 0, 1);
+  const base = { dt, bx, by, tq, lq, d };
+  if (adt > TIMING.ok * 1.3 * win || d > AIM_RADIUS * 1.25) return { ...base, result: 'miss', q: 0 };
+  if (adt > TIMING.ok * 1.05 * win || d > AIM_RADIUS) return { ...base, result: 'tip', q: 0.05 };
+  const q = Math.pow(tq, 0.55) * Math.pow(lq, 0.45);
+  const power = 0.8 + 0.55 * batter.power;
+  const ev = clamp(12 + 38 * Math.pow(q, 1.05) * power + 0.25 * (pitch.speed - 24) + (rnd() - 0.5) * 2, 8, 53);
+  const la = clamp(8 + ((by - ry) / AIM_RADIUS) * 38 + (rnd() - 0.5) * 6 + (rnd() - 0.5) * 30 * Math.pow(1 - q, 1.2), -40, 75);
+  const side = batter.hand === 'L' ? -1 : 1;
+  const ts = clamp(dt / (0.040 * win), -1.5, 1.5);
+  const phi = side * (ts - 0.28) * 38 + clamp((bx - rx) / AIM_RADIUS, -1, 1) * 10 + (rnd() - 0.5) * 8 * (1 - q);
+  const backspin = 0.25 + 0.75 * clamp(la / 30, 0, 1);
+  return { ...base, result: 'hit', q, ball: { ev, la, phi, backspin, from: [bx, by, HIT_Z] } };
+}
+
+/** The AI batter. Decides whether to swing, and when and where. Returns { swing, tPress, rx, ry }. */
+export function aiSwing(rnd, { pitch, batter, balls, strikes, diff }) {
+  const [bx, by] = pitch.at(pitch.tHit);
+  const zd = zoneDistance(bx, by), skill = diff.aiSkill || 1;
+  let p;
+  if (zd <= 1) p = strikes === 2 ? 0.96 : 0.55 + 0.1 * strikes + (balls === 3 ? -0.3 : 0) + 0.12 * (batter.contact - 0.5);
+  else p = (1.08 - batter.eye) * 0.62 * clamp(1.9 - zd, 0, 1) * (strikes === 2 ? 1.5 : 1) * (pitch.T.hard > 0.9 ? 1.2 : 1) / skill;
+  if (rnd() >= p) return { swing: false };
+  const hard = 0.8 + pitch.T.hard * 0.5;
+  // most swings are decent; some are late, early or under the ball (more against good pitches, fewer for good contact hitters)
+  const bad = rnd() < clamp(0.75 * hard * (1.3 - batter.contact) / skill, 0.1, 0.8);
+  const st = 0.050 * (1.15 - 0.4 * batter.contact) / skill * (bad ? 2.9 : 0.85);
+  const sl = 0.072 * (1.2 - 0.5 * batter.contact) / skill * (bad ? 2.0 : 0.9);
+  const lift = 0.012 + 0.04 * batter.power + (rnd() < 0.2 + 0.4 * batter.power ? 0.06 : 0);
+  return { swing: true, tPress: pitch.tHit - SWING_LAG + gauss(rnd) * st, rx: bx + gauss(rnd) * sl, ry: by - lift + gauss(rnd) * sl * 0.8 };
+}
+
+/** For the assist setting where the reticle follows the ball: where it sits (a little off, worse against breaking pitches). */
+export function assistedAim(rnd, pitch, batter) {
+  const [bx, by] = pitch.at(pitch.tHit), e = 0.035 + 0.05 * pitch.T.hard * (1.1 - batter.contact * 0.6);
+  return { rx: bx + gauss(rnd) * e, ry: by + gauss(rnd) * e * 0.8 };
+}
+export { ZONE };

@@ -1,0 +1,52 @@
+// The view needs a browser to draw, but building it must not throw: this stubs the canvas with a recorder.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const calls = [];
+const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : (...a) => { calls.push(String(k)); }), set: (t, k, v) => { t[k] = v; return true; } });
+globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
+const V = await import('../src/view.js');
+const P = await import('../src/players.js');
+const { PARKS, TIMES, WEATHERS } = await import('../src/field.js');
+const { TEAMS } = await import('../src/teams.js');
+const { lookFor } = await import('../src/look.js');
+
+test('every park builds in every hour and weather without throwing, with a crowd, a wall and a skyline', () => {
+  for (const park of PARKS) for (const time of TIMES) for (const weather of WEATHERS) {
+    if (time !== park.time && weather !== 'rain') continue;               // all hours in the rain, the park's own hour in the rest (keeps the test quick)
+    const v = V.buildPark(park, { tier: 'low', time, weather, home: TEAMS[0], away: TEAMS[1], seed: 3 });
+    assert.ok(v.group.children.length >= 8, park.id);
+    assert.ok(v.crowd.count >= 240);
+    assert.equal(!!v.rain, weather === 'rain');
+    v.step(1000, { a: 0.5, b: -0.2, neutral: 0.1 }, 1);
+    v.board.draw({ home: 3, away: 2, text: 'T7' });
+    v.dispose();
+  }
+  assert.ok(calls.includes('fill') && calls.includes('stroke'));
+});
+
+test('bigger parks seat more people than smaller ones', () => {
+  const big = V.buildPark(PARKS.find((p) => p.level === 'major'), { tier: 'standard', home: TEAMS[0], away: TEAMS[1] }), small = V.buildPark(PARKS.find((p) => p.level === 'a'), { tier: 'standard', home: TEAMS[0], away: TEAMS[1] });
+  assert.ok(big.crowd.count > small.crowd.count * 2);
+});
+
+test('the wall is closed all the way round and follows the fence in fair territory', () => {
+  for (const park of PARKS) {
+    for (let p = -180; p <= 180; p += 5) assert.ok(V.wallR(park, p) > 20 && V.wallH(park, p) >= 1.2);
+    assert.ok(Math.abs(V.wallR(park, 0) - park.fence.d[2]) < 1e-6);
+    assert.ok(Math.abs(V.wallR(park, 45) - park.fence.d[4]) < 1e-6);
+  }
+});
+
+test('the weather darkens and shortens the view; night is darker than day', () => {
+  assert.ok(lookFor('day', 'fog').fogFar < lookFor('day', 'clear').fogFar / 3);
+  assert.ok(lookFor('day', 'overcast').sun < lookFor('day', 'clear').sun);
+  assert.equal(lookFor('night', 'clear').stars, 1); assert.equal(lookFor('day', 'rain').rain, 1); assert.equal(lookFor('night', 'clear').lights, 1);
+});
+
+test('figures pose in every mode and the ball rig takes a trail', () => {
+  const f = P.buildFigure({ skin: 2 });
+  P.dress(f, TEAMS[0], { batting: true }); P.dress(f, TEAMS[1], { away: true });
+  for (const m of ['idle', 'ready', 'run', 'crouch', 'stance', 'swing', 'set', 'windup', 'throw', 'dive', 'catch', 'cheer']) { P.pose(f, m, { p: 0.5, v: 6, dt: 1 / 60, t: 1 }); assert.ok(Number.isFinite(f.armR.rotation.x), m); }
+  const b = P.buildBall(); b.set(1, 2, -3); for (let i = 0; i < 30; i++) b.pushTrail(i, 1, -i); assert.equal(b.trail.geometry.drawRange.count, b.N);
+});

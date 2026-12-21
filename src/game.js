@@ -1,0 +1,259 @@
+// The match: who pitches, who bats, what happens next. A state machine stepped at a fixed rate; the screen only reads it.
+//
+//   ready   -> waiting for the pitcher (a person presses a key; the AI starts by itself)
+//   meter   -> a person's release meter is running
+//   windup  -> the pitcher's delivery, up to the release
+//   flight  -> the ball is on its way; the batter may swing (a person) or has decided already (the AI)
+//   play    -> the ball is in play: fielders, throws and runners (play.js)
+//   result  -> the call or the result is on the screen
+//   between -> a half-inning ends
+//   over    -> the game is decided
+//
+// Everything random goes through `rand` (engine core/rng.js), so the same seed and the same inputs give the same game.
+import { rand } from '@prime-time/engine/core/rng.js';
+import { STEP, launch } from './physics.js';
+import { PITCH_TYPES, makePitch, isStrike, chooseAiPitch, errorRadius, scatter } from './pitch.js';
+import { judgeSwing, aiSwing, gauss, SWING_LAG, assistedAim } from './bat.js';
+import { startPlay, stepPlay } from './play.js';
+import { parkById } from './field.js';
+import { teamById, rosterOf, fieldersOf, DIFFICULTY, normalizeDifficulty } from './teams.js';
+import * as R from './rules.js';
+
+export const METER_T = 1.05, METER_SWEET = 0.8, WINDUP = 0.85, RELEASE_AFTER_PRESS = 0.28;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+export class Match {
+  /**
+   * opts: { away, home (team ids), innings, difficulty, human: 'away' | 'home' | 'both' | 'none', assist: 'full' | 'timing', park }
+   */
+  constructor(opts = {}) {
+    this.opts = { innings: 3, difficulty: 'pro', human: 'home', assist: 'full', ...opts };
+    this.diff = DIFFICULTY[normalizeDifficulty(this.opts.difficulty)];
+    this.teams = { away: teamById(this.opts.away || 'coyotes'), home: teamById(this.opts.home || 'gulls') };
+    this.rosters = { away: rosterOf(this.teams.away), home: rosterOf(this.teams.home) };
+    this.park = parkById(this.opts.park || this.teams.home.park);
+    this.players = {};
+    for (const s of R.SIDES) for (const p of [...this.rosters[s].lineup, this.rosters[s].pitcher]) this.players[p.id] = p;
+    this.g = R.newGame({ innings: this.opts.innings });
+    this.t = 0; this.events = []; this.phase = 'ready'; this.timer = 0.9; this.pitch = null; this.play = null; this.swung = null; this.aiPlan = null;
+    this.banner = null; this.pitchCount = 0; this.stats = { pitches: { away: 0, home: 0 }, strikeouts: { away: 0, home: 0 }, walks: { away: 0, home: 0 } };
+    this.sel = { type: 'FB', aim: [0, 0.8] };            // what a person has chosen to throw
+    this.reticle = [0, 0.8];                              // where a person is aiming the bat
+    this.meterT = 0; this.release = 0.3; this.lastBatter = null; this.lastPitchInfo = null; this.history = [];
+    this.begin();
+  }
+
+  // ------------------------------------------------------------------ who is who
+  get batting() { return R.battingSide(this.g); }
+  get fielding() { return R.fieldingSide(this.g); }
+  get batter() { return this.rosters[this.batting].lineup[R.batterIndex(this.g)]; }
+  get pitcher() { return this.rosters[this.fielding].pitcher; }
+  get humanBats() { return this.opts.human === 'both' || this.opts.human === this.batting; }
+  get humanPitches() { return this.opts.human === 'both' || this.opts.human === this.fielding; }
+  emit(type, data = {}) { this.events.push({ type, t: this.t, ...data }); }
+  drain() { const e = this.events; this.events = []; return e; }
+
+  begin() {
+    R.startHalf(this.g, null);
+    this.emit('half', { text: R.halfLabel(this.g), first: true });
+    this.newBatter();
+  }
+  newBatter() {
+    this.sel.type = this.pitcher.types[0];
+    this.swung = null; this.aiPlan = null; this.pitch = null;
+    this.phase = 'ready'; this.timer = this.humanPitches ? 0.2 : 0.9;
+    this.emit('batter', { batter: this.batter, side: this.batting });
+  }
+
+  // ------------------------------------------------------------------ the pitcher
+  /** A person starts the delivery (Space): the meter begins. */
+  pitchStart() {
+    if (this.phase !== 'ready' || !this.humanPitches) return false;
+    this.phase = 'meter'; this.meterT = 0; this.emit('windup', { human: true }); return true;
+  }
+  /** A person releases at the current meter value. */
+  pitchRelease() {
+    if (this.phase !== 'meter') return false;
+    const err = Math.abs(this.meterT / METER_T - METER_SWEET);
+    this.release = this.meterT / METER_T > 1 ? 1 : clamp((err - 0.025) / 0.3, 0, 1);
+    this.lastRelease = { value: this.meterT / METER_T, quality: 1 - this.release };
+    this.launchPitch(this.sel.type, this.sel.aim, this.release, RELEASE_AFTER_PRESS);
+    return true;
+  }
+  aiStartPitch() {
+    const p = this.pitcher, bats = this.batter.hand;
+    const c = chooseAiPitch(rand, { pitcher: p, balls: this.g.balls, strikes: this.g.strikes, bats });
+    const rel = clamp(Math.abs(gauss(rand)) * 0.22 * (1.25 - p.control * 0.6) / this.diff.aiControl, 0, 1);
+    this.launchPitch(c.type, c.aim, rel, WINDUP);
+  }
+  launchPitch(type, aim, release, delay) {
+    const p = this.pitcher;
+    const rad = errorRadius(p.control, release, this.humanPitches ? 1 : this.diff.aiControl);
+    const target = scatter(rand, aim, rad);
+    this.pendingPitch = { type, aim, target, release };
+    this.phase = 'windup'; this.timer = delay; this.emit('windup', { human: this.humanPitches, release });
+  }
+  releaseNow() {
+    const { type, target, release } = this.pendingPitch, p = this.pitcher;
+    this.pitch = makePitch({ type, pitcher: p, aim: target, difficulty: this.diff });
+    this.pitch.aim = this.pendingPitch.aim; this.pitch.release = release;
+    this.tFlight = 0; this.swung = null; this.aiPlan = null; this.phase = 'flight'; this.pitchCount++; this.stats.pitches[this.fielding]++;
+    this.lastPitchInfo = { type, mph: this.pitch.mph, name: PITCH_TYPES[type].name };
+    this.emit('release', { ptype: type, mph: this.pitch.mph, pitch: this.pitch });
+    if (!this.humanBats || this.opts.assist === 'auto') {
+      const plan = aiSwing(rand, { pitch: this.pitch, batter: this.batter, balls: this.g.balls, strikes: this.g.strikes, diff: this.diff });
+      this.aiPlan = plan.swing ? { ...plan, tPress: Math.max(0.1, plan.tPress) } : { swing: false };
+    }
+  }
+
+  // ------------------------------------------------------------------ the batter
+  /** A person swings. `aim` is [x, y] on the plate plane (ignored when the assist follows the ball). */
+  swing(aim) {
+    if (this.phase !== 'flight' || this.swung || !this.humanBats || this.tFlight < 0.04) return false;
+    let rx, ry;
+    if (this.opts.assist === 'timing') ({ rx, ry } = assistedAim(rand, this.pitch, this.batter));
+    else [rx, ry] = aim || this.reticle;
+    this.doSwing(rx, ry);
+    return true;
+  }
+  doSwing(rx, ry) {
+    const j = judgeSwing({ pitch: this.pitch, tPress: this.tFlight, rx, ry, batter: this.batter, diff: this.diff, rnd: rand, win: this.humanBats && !this.aiPlan ? this.diff.win : 1.1 });
+    this.swung = { tPress: this.tFlight, rx, ry, j, tc: this.tFlight + SWING_LAG };
+    this.emit('swing', { early: j.dt < -0.03, late: j.dt > 0.03, dt: j.dt, human: this.humanBats });
+  }
+
+  // ------------------------------------------------------------------ one step
+  step() {
+    const dt = STEP; this.t += dt;
+    switch (this.phase) {
+      case 'ready': this.timer -= dt; if (this.timer <= 0 && !this.humanPitches) this.aiStartPitch(); break;
+      case 'meter': this.meterT += dt; if (this.meterT / METER_T > 1.04) this.pitchRelease(); break;
+      case 'windup': this.timer -= dt; if (this.timer <= 0) this.releaseNow(); break;
+      case 'flight': this.stepFlight(dt); break;
+      case 'play': this.stepPlayPhase(); break;
+      case 'result': case 'between': this.timer -= dt; if (this.timer <= 0) this.afterResult(); break;
+      default: break;
+    }
+  }
+
+  stepFlight(dt) {
+    this.tFlight += dt;
+    if (this.aiPlan && this.aiPlan.swing && !this.swung && this.tFlight >= this.aiPlan.tPress) this.doSwing(this.aiPlan.rx, this.aiPlan.ry);
+    if (this.swung && this.tFlight >= this.swung.tc) { this.resolveContact(); return; }
+    if (!this.swung && this.tFlight >= this.pitch.flight + 0.06) this.takePitch();
+  }
+
+  takePitch() {
+    const [x, y] = this.pitch.at(this.pitch.flight);
+    this.lastLoc = [x, y];
+    const bx = this.batter.hand === 'L' ? 0.55 : -0.55;
+    if (Math.abs(x - bx) < 0.13 && y > 0.4 && y < 1.5 && rand() < 0.5) { this.pitchEnded(R.hitByPitch(this.g), 'Hit by pitch', 'hbp'); return; }
+    const strike = isStrike(x, y);
+    this.emit('take', { strike, x, y });
+    this.pitchEnded(R.recordPitch(this.g, strike ? 'strike' : 'ball'), strike ? 'Called strike' : 'Ball', strike ? 'strike' : 'ball');
+  }
+
+  resolveContact() {
+    const s = this.swung, j = s.j;
+    this.lastLoc = [j.bx, j.by];
+    if (j.result === 'miss') { this.emit('whiff', { dt: j.dt }); this.pitchEnded(R.recordPitch(this.g, 'strike'), 'Swing and miss', 'strike'); return; }
+    if (j.result === 'tip') { this.emit('tip', {}); this.pitchEnded(R.recordPitch(this.g, 'foul'), 'Foul tip', 'foul'); return; }
+    // a hit: launch from where the ball is when the bat arrives
+    const p = this.pitch.at(s.tc), from = [clamp(p[0], -0.7, 0.7), clamp(p[1], 0.25, 1.5), clamp(p[2], -1.1, -0.15)];
+    const b = j.ball, ball = launch(b.ev, b.la, b.phi, b.backspin, from);
+    const fielders = fieldersOf(this.teams[this.fielding]);
+    const runners = this.g.bases.map((id, i) => id && { id, base: i + 1, speed: (this.players[id] || { speed: 0.5 }).speed }).filter(Boolean);
+    this.play = startPlay({ ball, park: this.park, fielders, runners, batter: { id: this.batter.id, speed: this.batter.speed }, outsBefore: this.g.outs, rnd: rand, diff: this.diff });
+    this.play.la = b.la; this.play.ev = b.ev; this.play.q = j.q;
+    this.phase = 'play'; this.lastPlay = { ev: b.ev, la: b.la, phi: b.phi, q: j.q };
+    this.emit('hit', { ev: b.ev, la: b.la, phi: b.phi, q: j.q, dt: j.dt });
+  }
+
+  stepPlayPhase() {
+    const play = this.play;
+    stepPlay(play);
+    for (const e of play.events) this.events.push({ ...e, type: 'play:' + e.type, t: this.t });
+    play.events.length = 0;
+    if (play.over) this.finishPlay();
+  }
+
+  finishPlay() {
+    const res = this.play.result, g = this.g, side = this.batting;
+    this.lastResult = res;
+    if (res.kind === 'foul') { this.lastLoc = this.lastLoc || [0, 0.8]; this.pitchEnded(R.recordPitch(g, 'foul'), 'Foul ball', 'foul'); return; }
+    const batterId = this.batter.id, before = { ...g.score };
+    const r = R.applyPlay(g, res, batterId);
+    this.g.last = { text: res.label };
+    const text = res.label + (res.runs ? ` · ${res.runs} run${res.runs > 1 ? 's' : ''}` : '');
+    this.history.push({ inning: g.inning, half: g.half, batter: batterId, text: res.label, runs: res.runs });
+    this.result(text, res.kind, r, res);
+    if (res.runs) this.emit('runs', { runs: res.runs, side, score: { ...g.score }, tied: g.score.home === g.score.away });
+    void before;
+  }
+
+  /** The pitch ended without a ball in play (or the at-bat ended on it). `r` is rules' answer: null, or { kind, label, end, ... }. */
+  pitchEnded(r, text, kind) {
+    const g = this.g;
+    if (r && r.needsBatterId) R.fixBatterId(g, this.batter.id);
+    if (r && r.kind === 'strikeout') this.stats.strikeouts[this.fielding]++;
+    if (r && r.kind === 'walk') this.stats.walks[this.fielding]++;
+    if (r) this.result(r.kind === 'strikeout' ? (this.swung ? 'Strikeout swinging' : 'Strikeout looking') : r.label, r.kind, r, null);
+    else this.result(`${text} · ${R.countText(g)}`, kind, null, null);
+  }
+
+  result(text, kind, r, res) {
+    this.banner = { text, kind, end: r && r.end ? r.end : null, atBat: !!(r && (r.kind || r.end)) };
+    this.lastKind = kind;
+    this.phase = 'result';
+    const pa = !!(r && (r.outs || r.hit || r.kind === 'walk' || r.kind === 'hbp' || r.kind === 'strikeout' || r.kind === 'error' || r.kind === 'fc' || r.kind === 'dp' || r.end));
+    this.timer = r && r.end ? 2.0 : pa ? 1.9 : 1.0;
+    if (res && res.runs) this.timer += 0.6;
+    this.endKind = r ? r.end : null;
+    this.emit('result', { text, kind, end: this.endKind, pa });
+  }
+
+  afterResult() {
+    const g = this.g;
+    if (g.over) { this.phase = 'over'; this.emit('over', { winner: g.winner }); return; }
+    if (this.endKind === 'half' || this.endKind === 'inning') {
+      this.phase = 'between'; this.timer = 0; this.endKind = null;
+      const lastId = this.lastBatterBeforeHalf();
+      R.startHalf(g, lastId);
+      this.emit('half', { text: R.halfLabel(g), ghost: g.ghost });
+      this.newBatter();
+      return;
+    }
+    this.newBatter();
+  }
+  lastBatterBeforeHalf() {
+    const side = this.batting, lu = this.rosters[side].lineup;
+    return lu[(this.g.order[side] + 8) % 9].id;
+  }
+
+  get done() { return this.phase === 'over'; }
+}
+
+/** What a computer player does for the person's side (tests and demos): throws and swings like the AI. */
+export function autoInput(m) {
+  if (m.phase === 'ready' && m.humanPitches) {
+    const c = chooseAiPitch(rand, { pitcher: m.pitcher, balls: m.g.balls, strikes: m.g.strikes, bats: m.batter.hand });
+    m.sel.type = c.type; m.sel.aim = c.aim; m.pitchStart();
+  } else if (m.phase === 'meter' && m.meterT / METER_T >= METER_SWEET - 0.02 + (rand() - 0.5) * 0.06) m.pitchRelease();
+  else if (m.phase === 'flight' && m.humanBats && !m.swung) {
+    if (!m.botPlan || m.botPlan.pitch !== m.pitch) {
+      const plan = aiSwing(rand, { pitch: m.pitch, batter: m.batter, balls: m.g.balls, strikes: m.g.strikes, diff: m.diff });
+      m.botPlan = { pitch: m.pitch, ...plan, tPress: Math.max(0.1, plan.tPress || 0) };
+    }
+    const p = m.botPlan;
+    if (p.swing && m.tFlight >= p.tPress) m.doSwing(p.rx, p.ry);
+  }
+}
+
+/** Play a whole match with computers on both sides (human: 'none' ignores inputs; 'both' uses autoInput). Returns the match. */
+export function simulate(opts, { maxSteps = 4_000_000 } = {}) {
+  const m = new Match(opts);
+  let n = 0;
+  while (!m.done && n++ < maxSteps) { if (opts.human && opts.human !== 'none') autoInput(m); m.step(); m.events.length = 0; }
+  m.steps = n;
+  return m;
+}

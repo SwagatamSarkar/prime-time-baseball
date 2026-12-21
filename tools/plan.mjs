@@ -1,0 +1,12 @@
+import { seedRandom, rand } from '@prime-time/engine/core/rng.js';
+import { launch, predict } from '../src/physics.js';
+import { startPlay } from '../src/play.js';
+import { parkById } from '../src/field.js';
+import { fieldersOf, teamById } from '../src/teams.js';
+seedRandom(2);
+const park = parkById('harborview'), fl = fieldersOf(teamById('gulls'));
+const b = launch(28, 8, -14, 0.4, [0, 0.9, -0.35]);
+const play = startPlay({ ball: b, park, fielders: fl, runners: [], batter: { id: 'b', speed: 0.5 }, outsBefore: 0, rnd: rand, diff: { error: 1 } });
+console.log('plan', play.plan.f.pos, play.plan.tx.toFixed(1), play.plan.tz.toFixed(1), 'comp', play.plan.comp.toFixed(2), 'ts', play.plan.ts.toFixed(2), 'slack', play.plan.slack.toFixed(2));
+for (const p of play.pred.pts.filter((_, i) => i % 3 === 0).slice(0, 14)) console.log(p.t.toFixed(2), p.x.toFixed(1), p.y.toFixed(1), p.z.toFixed(1), p.s);
+for (const f of play.F) console.log(f.pos, f.x.toFixed(1), f.z.toFixed(1), 'speed', f.speed.toFixed(1), 'wait', f.wait.toFixed(2));
