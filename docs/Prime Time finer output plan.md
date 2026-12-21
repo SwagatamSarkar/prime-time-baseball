@@ -132,6 +132,17 @@ Diamond: the gate before the next phase. Accent: tennis, the first game to chang
 
 After each game’s phase, publish it with the Pages deployment already set up, so the old and new look can be compared on the live site. Gates that need a person (a full match played, the look approved by eye, frame rate on a real GPU) cannot be checked here and stay with you.
 
+## Status
+
+**Phase 1 (camera standard): built, one gate item open.** Updated Dec 21, 2026.
+
+- **Done:** engine v0.9.0 has `camera/figuresize.js` (`figureHeightPx`, with an optional cap), tested. Each game has a figure-size test that lists every shot and prints a table; all three pin v0.9.0 and run it. No shot and no game behavior was changed.
+- **Open:** the cap. The tests report only (`CAP` is `Infinity`) until it is set by eye; then they start to fail on shots over it. This is the gate's "cap agreed by eye".
+- **Measured (maths from the shot definitions, 1080p 16:9, not rendered frames):** tennis has 16 shots over twice cricket's main-view size (260 px), led by `isoServe` 2,719 px, `umpire` 1,696, `isoA` 1,171 and `isoB` 1,142; the planned Broadcast serve base `tv` is 185 px. Baseball has 6 over, led by `isoPitcher` 1,503 and `isoBatter` 1,322; `tv` is 434 px, not the 310 px quoted above, because the nearest figure in frame is the pitcher, not the batter. Golf has none over (about 90 to 170 px for a golfer, from the framings in `main.js`, as golf has no named shots).
+- **Golf's test copies its framings by hand** from `main.js` and goes stale if the camera code changes.
+
+**Phase 2 (shared figure rig): audit done, extraction not started.** The read-only audit of cricket's rig is in `docs/Figure rig audit.md` (engine repo). It finds `humanoid.js` about 80 percent generic, lists what stays in cricket, and names the risks (limbs live in the scene rather than under the figure root, no real low-node tier, module-level globals). Three decisions are open before the move: where it happens (a cricket branch, or copy-only into the engine), who runs the cricket browser tools before and after, and whether the low-node tier may change the look. Cricket's fingerprint tool hashes sim logs, so the gate also needs a scene-graph or pixel check of the figures.
+
 ## Risks and open questions
 
 The main risk is that moving cricket’s rig changes cricket’s behavior without anyone noticing.

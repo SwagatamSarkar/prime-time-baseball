@@ -16,6 +16,7 @@ URL options: `?quality=low|med|high`, `?park=<id>&time=day|dusk|night&weather=cl
 - `src/view.js players.js stage.js` ballpark, figures and per-frame staging
 - `src/broadcast.js director.js main.js index.html` TV graphics, cameras, orchestrator, menu
 - `src/audio.js shareplay.js states.js` sound, daily game and links, screens
+- `test/figuresize.test.js` prints how tall a player appears (px at 1080p, 16:9 and portrait) for each camera shot against cricket's Broadcast figure (110 to 130 px). Report only until the cap is set; needs engine 0.9.0.
 
 ## Scope
 Not included: steals, bunts, pitching changes, pinch hitters, Home Run Derby, player-controlled fielding or running.
