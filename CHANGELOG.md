@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: engine pin v0.9.0 to v0.11.0 (Dec 24, 2026)
+- `package.json` and the lock now pin engine v0.11.0 (v0.10.0 added the shared figure rig, v0.11.0 improved its face). Baseball imports neither the rig nor anything else that changed, so nothing should look different. `npm test` 20 pass. Not verified: the game in a browser (no smoke or look run here).
+
 ## Unreleased: figure-size report (camera standard, phase 1)
 - New `test/figuresize.test.js`: lists every shot in `src/director.js` and prints the tallest a player appears (px at 1080p, 16:9 and portrait) against cricket's Broadcast figure (110 to 130 px). Report only; it does not fail on size yet (`CAP` is `Infinity` until set by eye). **No game change, no shot edited.**
 - Pinned to engine v0.9.0 (`camera/figuresize.js`); the test now runs.
