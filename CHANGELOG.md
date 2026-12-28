@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.0: scoring a play by the rules (Dec 28, 2026)
+- A hit stays a hit when another runner is thrown out going for an extra base, or the batter is thrown out stretching ("Single, out at second"). It is a fielder's choice only when the defence forces a runner, or an infielder cuts one down.
+- Errors are recorded with runners on: a fumble or bad throw that saves an out, or gives away a base. Hard or stretching chances count as hits.
+- A game-ending hit that is not a home run counts only the winning run.
+- Plays are named: sacrifice fly, double play (catches included), triple play, inside-the-park home run.
+- A third-out strikeout is credited to the right team, and a run walked in gets the run sound and cheer.
+- Over 1,500 computer games of 3 innings: errors recorded on 910, reached on error 526 (395 before), fielder's choice 1,683. Balance baseline: runs per team 2.45 to 2.41, home runs 1.59% to 1.95% (inside-the-park homers now count as home runs).
+- Inside-the-park home runs turn up about once in 11 games, far more than real baseball. They happened before and were called triples; the running and fielding tuning is for step 5.
+- **Not verified:** the new captions on a real phone.
+
 ## 0.10.0: running the bases by the rules (Dec 28, 2026)
 - A forced runner stays forced until they reach the next base, even after the batter passes first.
 - Two runners can no longer end up on one base (one used to vanish), and nobody passes the runner in front.

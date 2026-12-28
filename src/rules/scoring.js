@@ -5,7 +5,7 @@ export function scorePlay(play) {
   const end = play.end;
   const batter = play.R[0];
   const outsAll = play.outsBefore + play.outs.length;
-  const res = { end, outs: play.outs.length, runs: 0, scorers: [], runners: [], batterBase: 0, kind: 'out', label: '', fielded: null, errors: play.errors };
+  const res = { end, outs: play.outs.length, runs: 0, scorers: [], runners: [], starts: [], batterBase: 0, kind: 'out', label: '', fielded: null, errors: play.errors };
   if (end === 'foul') {                                   // dead ball: runners go back
     res.kind = 'foul'; res.label = 'Foul ball'; res.foulReset = true;
     for (const r of play.R) res.runners.push({ id: r.id, to: r.isBatter ? 0 : r.start });
@@ -29,27 +29,58 @@ export function scorePlay(play) {
     const outOnPlay = r.state === 'out';
     let counts = to === 4 && !voidAll;
     if (counts && third && !outOnPlay) { const sc = play.scored.find((s) => s.id === r.id); if (end !== 'groundrule' && sc && sc.t > third.t + 1e-9) counts = false; }
-    res.runners.push({ id: r.id, to, scores: counts });
+    res.runners.push({ id: r.id, to, scores: counts }); res.starts.push(r.start ?? 0);
     if (counts) { res.runs++; res.scorers.push(r.id); }
   }
-  const bres = res.runners[0];
-  res.batterBase = bres.to;
-  const la = play.la;
-  if (play.foulCatch) { res.kind = 'foulout'; res.label = 'Foul out'; }
-  else if (end === 'groundrule') { res.kind = 'double'; res.label = 'Ground-rule double'; }
-  else if (batter.state === 'out') {
-    res.kind = 'out';
-    const how = play.outs.find((o) => o.id === batter.id);
-    const type = la === null ? 'groundout' : la > 50 ? 'popout' : la > 22 ? 'flyout' : la > 8 ? 'lineout' : 'groundout';
-    const dp = play.outs.length >= 2 && how && how.how !== 'flyout';
-    res.label = dp ? 'Double play' : how && how.how === 'flyout' ? ({ popout: 'Pop out', flyout: 'Fly out', lineout: 'Line out', groundout: 'Fly out' }[type]) : 'Ground out';
-    res.double = !!dp;
-    if (dp) res.kind = 'dp';
-  } else if (play.outs.length) { res.kind = 'fc'; res.label = play.outs.length >= 2 ? 'Double play' : "Fielder's choice"; res.double = play.outs.length >= 2; if (res.double) res.kind = 'dp'; }
-  else if (bres.to >= 1) {
-    res.kind = ['', 'single', 'double', 'triple'][Math.min(3, bres.to)];
-    res.label = ['', 'Single', 'Double', 'Triple'][Math.min(3, bres.to)];
-    if (play.errors && bres.to === 1 && play.R.length === 1 && play.firstTouchT !== null && la !== null && la < 22) { res.kind = 'error'; res.label = 'Reached on an error'; }
-  }
+  scoreBatter(play, res);
   return res;
+}
+
+const OUTFIELD = ['LF', 'CF', 'RF'];
+/**
+ * The scorer's judgement: should a fielder have handled this with ordinary effort? `reach` is how far the ball was from the
+ * glove (metres) and `speed` how hard it was coming (metres a second). A hard or stretching chance is a hit, not an error.
+ */
+export const ordinaryEffort = (air, reach, speed) => (air ? reach <= 0.25 && speed < 25 : reach <= 0.6 && speed < 20);
+const BASE_NAME = ['', 'Single', 'Double', 'Triple', 'Home run'];
+const PLACE = ['', 'first', 'second', 'third', 'home'];
+const KIND = ['', 'single', 'double', 'triple', 'homer'];
+export const hitKind = (bases) => ({ kind: KIND[bases], label: bases === 4 ? 'Inside-the-park home run!' : BASE_NAME[bases] });
+
+/** The batter's line: a hit and how long, an error, a fielder's choice or an out; and how many errors to charge. */
+function scoreBatter(play, res) {
+  const batter = play.R[0], mine = res.runners[0], misplays = play.misplays || [];
+  res.batterBase = mine.to;
+  // an error: the misplay saved an out; or a bad throw gave a runner, or a fumble gave the batter, a base they were not heading for
+  const past = (m, r, i) => r.state !== 'out' && res.runners[i].to > (m.heading[r.id] ?? 4);
+  const extra = (m) => (m.thrown ? play.R.some((r, i) => past(m, r, i)) : m.ordinary && past(m, batter, 0));
+  const charged = misplays.filter((m) => m.savedBatter || m.savedRunner || extra(m));
+  res.errorCount = charged.length;
+  const outs = play.outs.length, third = outs >= 3 ? 'Triple play' : 'Double play';
+  const mineOut = play.outs.find((o) => o.id === batter.id);
+
+  if (res.end === 'groundrule') { res.kind = 'double'; res.label = 'Ground-rule double'; return; }
+  if (mineOut && (mineOut.how === 'flyout' || mineOut.beforeFirst || batter.base < 1)) {          // out before reaching
+    const la = play.la, air = la === null || la === undefined ? 'Fly out' : la > 50 ? 'Pop out' : la > 22 ? 'Fly out' : la > 8 ? 'Line out' : 'Fly out';
+    res.kind = outs >= 2 ? 'dp' : 'out';
+    res.label = outs >= 2 ? third : play.foulCatch ? 'Foul out' : mineOut.how === 'flyout' ? air : 'Ground out';
+    if (outs === 1 && mineOut.how === 'flyout' && res.runs > 0) res.label = 'Sacrifice fly';
+    res.double = outs >= 2;
+    if (play.foulCatch && outs < 2) res.kind = 'foulout';
+    return;
+  }
+  if (misplays.some((m) => m.savedBatter)) { res.kind = 'error'; res.label = 'Reached on an error'; return; }
+  // the defence went for another runner: a force, or an infielder cutting down the man advancing
+  const forced = play.outs.some((o) => o.id !== batter.id && o.force);
+  const cutDown = !OUTFIELD.includes(play.firstFielder) && play.outs.some((o) => o.id !== batter.id);
+  if (forced || cutDown) {
+    res.kind = outs >= 2 ? 'dp' : 'fc'; res.label = outs >= 2 ? third : "Fielder's choice"; res.double = outs >= 2;
+    return;
+  }
+  // a hit, as far as he got on his own: not the bases a misplay gave him, and the last one he held if thrown out after it
+  let bases = mineOut ? batter.base : mine.to;
+  for (const m of charged) bases = Math.min(bases, Math.max(1, m.heading[batter.id]));
+  bases = Math.max(1, Math.min(4, bases));
+  Object.assign(res, hitKind(bases));
+  if (mineOut) res.label += `, out at ${PLACE[Math.min(4, batter.base + 1)]}`;
 }

@@ -4,7 +4,7 @@
 import { BASE_DIST, baseXZ, pathXZ, FIELD_POS, POSITIONS, isFair, fenceAt } from './field.js';
 import { stepBall, predict, STEP, R_BALL } from './physics.js';
 import { isForced, runnerAhead, nextBaseTaken, retreatTaken, mustGiveBack, mustRetouch } from './rules/running.js';
-import { scorePlay } from './rules/scoring.js';
+import { scorePlay, ordinaryEffort } from './rules/scoring.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -37,7 +37,7 @@ export function startPlay({ ball, park, fielders, runners = [], batter, outsBefo
   for (const r of runners) R.push({ id: r.id, base: r.base, s: r.base, speed: (6.1 + 2.4 * r.speed) / BASE_DIST, state: 'hold', start: r.base, delay: 0, target: r.base + 1 });
   const play = {
     t: 0, ball, park, F, R, rnd, diff, outsBefore, outs: [], scored: [], events: [], over: false, endT: null, end: null,
-    fair: null, caught: false, expectCatch: false, plan: null, replan: true, holder: -1, thrown: null, errors: 0, firstTouchT: null,
+    fair: null, misplays: [], firstFielder: null, caught: false, expectCatch: false, plan: null, replan: true, holder: -1, thrown: null, errors: 0, firstTouchT: null,
     startBases: runners.map((r) => ({ id: r.id, base: r.base })), decideT: 0, quietT: 0, lastThrowT: -9, la: null,
   };
   const pred = predict(ball, park, { maxT: 14 });
@@ -127,6 +127,16 @@ function moveFielders(play, dt) {
   }
 }
 
+// ------------------------------------------------------------------------------------------------ misplays
+/** Record a fumble or bad throw for the scorer: did it keep the batter from being out, and where was everyone heading? */
+function noteMisplay(play, savedBatter, savedRunner = false, thrown = false, ordinary = true) {
+  const batterFree = play.R[0].base === 0 && play.R[0].state === 'run';
+  play.misplays.push({
+    savedBatter: savedBatter && batterFree, savedRunner, thrown, ordinary,
+    heading: Object.fromEntries(play.R.map((r) => [r.id, r.state === 'run' ? Math.min(4, r.base + 1) : r.base])),
+  });
+}
+
 // ------------------------------------------------------------------------------------------------ catching and fielding
 const ballSpeed = (b) => Math.hypot(b.vx, b.vy, b.vz);
 
@@ -150,7 +160,7 @@ function tryField(play) {
   let p;
   if (air) p = 0.995 - (1 - f.hands) * 0.12 * e - Math.max(0, dh - 0.5) * 0.55 * e - (ball.y > 2.5 ? 0.06 : 0) - clamp((sp - 38) / 120, 0, 0.06) * e;
   else p = 1 - (1 - f.hands) * 0.22 * e - clamp((sp - 26) / 120, 0, 0.05) * e - Math.max(0, dh - 0.6) * 0.15 * e;
-  if (play.firstTouchT === null) play.firstTouchT = play.t;
+  if (play.firstTouchT === null) { play.firstTouchT = play.t; play.firstFielder = f.pos; }
   if (play.rnd() < clamp(p, 0.3, 0.995)) {
     f.dive = dh > 0.8 ? 0.7 : 0; ball.state = 'held'; ball.vx = ball.vy = ball.vz = 0;
     play.holder = play.F.indexOf(f); f.has = true; f.v = 0; f.throwing = 0; f.release = play.t + (f.pos === 'LF' || f.pos === 'CF' || f.pos === 'RF' ? 0.75 : 0.45) + (1 - f.hands) * 0.4 + (dh > 0.8 ? 0.25 : 0);
@@ -160,6 +170,10 @@ function tryField(play) {
   } else {
     // dropped or bobbled: the ball squirts away and the man needs a moment
     f.fumble = 0.55; f.dive = dh > 0.8 ? 0.6 : 0; play.errors++;
+    // a dropped fly that took no special effort, or a bobble that let the batter beat the throw to first
+    const b0 = play.R[0], toFirst = b0.delay + (1 - b0.s) / b0.speed, throwT = 0.45 + dist(f.x, f.z, ...baseXZ(1)) / f.arm;
+    const easy = ordinaryEffort(air, dh, sp);
+    noteMisplay(play, easy && (air || (b0.base === 0 && b0.state === 'run' && throwT < toFirst)), false, false, easy);
     const a = Math.atan2(ball.vx, ball.vz) + (play.rnd() - 0.5) * 2.4, s = Math.max(2.5, sp * 0.35);
     ball.vx = Math.sin(a) * s; ball.vz = Math.cos(a) * s; ball.vy = air ? -1 : 0.8; ball.state = 'air';
     play.events.push({ t: play.t, type: air ? 'drop' : 'bobble', pos: f.pos });
@@ -306,7 +320,10 @@ function throwBall(play, f, X) {
   const wild = play.rnd() < chanceErr;
   const off = wild ? [(play.rnd() - 0.5) * 9, (play.rnd() - 0.5) * 9] : [0, 0];
   const ball = play.ball;
-  play.thrown = { t0: play.t, dur, from: [f.x, 1.7, f.z], to: [bp[0] + off[0], bp[1] + off[1]], base: X, rcv: play.F.indexOf(rcv), wild, arc: clamp(d * 0.05, 0.1, 5) };
+  // would a good throw have had the man going to this base?
+  const target = play.R.find((r) => r.state === 'run' && r.base + 1 === X);
+  const beats = !!target && d / f.arm < target.delay + (X - target.s) / target.speed;
+  play.thrown = { beats, t0: play.t, dur, from: [f.x, 1.7, f.z], to: [bp[0] + off[0], bp[1] + off[1]], base: X, rcv: play.F.indexOf(rcv), wild, arc: clamp(d * 0.05, 0.1, 5) };
   ball.state = 'thrown'; f.has = false; f.throwing = 0.35; play.holder = -1;
   play.events.push({ t: play.t, type: 'throw', from: f.pos, base: X, wild });
   rcv.cover = X;
@@ -323,6 +340,7 @@ function stepThrown(play) {
     // sails past: the ball skips away along the line of the throw and somebody has to run it down
     const dx = th.to[0] - th.from[0], dz = th.to[1] - th.from[2], d = Math.hypot(dx, dz) || 1;
     ball.state = 'air'; ball.vx = dx / d * 12; ball.vz = dz / d * 12; ball.vy = -2; ball.bounces = 1; play.thrown = null; play.errors++;
+    noteMisplay(play, th.beats && th.base === 1, th.beats, true);
     play.events.push({ t: play.t, type: 'wildthrow' }); play.replan = true; play.plan = null; return;
   }
   const arrived = dist(rcv.x, rcv.z, bp[0], bp[1]) < 1.6;
@@ -331,6 +349,7 @@ function stepThrown(play) {
     play.events.push({ t: play.t, type: 'receive', pos: rcv.pos, base: th.base });
   } else {
     ball.state = 'air'; ball.vx = 0; ball.vz = 0; ball.vy = -1; ball.bounces = 1; ball.x = bp[0]; ball.z = bp[1]; play.thrown = null;
+    if (arrived) { play.errors++; noteMisplay(play, th.beats && th.base === 1, th.beats, true); }   // dropped; a throw to an empty base is nobody's error
     play.events.push({ t: play.t, type: 'missedthrow' }); play.replan = true; play.plan = null;
   }
 }

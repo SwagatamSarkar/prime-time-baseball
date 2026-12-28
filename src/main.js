@@ -28,7 +28,7 @@ import { SoundFX } from './audio.js';
 import { canChange } from './states.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
-const BUILD = '0.10.0';
+const BUILD = '0.11.0';
 const $ = (id) => document.getElementById(id);
 const canvas = $('c'), ov = $('ov'), octx = ov.getContext('2d');
 let renderer;
@@ -229,7 +229,7 @@ function onResult(e) {
   if (small) { bc.caption(`${say(k === 'strike' && m.swung ? 'whiff' : k)}  ${R.countText(m.g)}`, 1800); return; }
   const hitKinds = ['single', 'double', 'triple', 'homer'], goodBat = hitKinds.includes(k) || k === 'walk' || k === 'hbp' || k === 'error';
   const label = k === 'strikeout' ? 'STRIKEOUT' : e.text;
-  if (k !== 'homer') bc.banner(label, goodBat ? 'good' : 'bad', 1900);
+  if (m.lastResult?.end !== 'homer') bc.banner(label, goodBat ? 'good' : 'bad', 1900);
   bc.caption(say(k === 'foulout' ? 'foulout' : k), 2600);
   if (goodBat) goodFor(bat, hitKinds.includes(k) && k !== 'single'); else goodFor(fld, k === 'dp');
   if (k === 'strikeout') { sound.call(true); sound.clap(6, 0.8); }
