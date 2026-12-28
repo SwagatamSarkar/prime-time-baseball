@@ -20,5 +20,5 @@ If the step 3 sample fails, stop and choose between more engine rig work and ten
 
 ## Noted for later steps
 - Step 2: adding a club changes daily games, which pick teams by the length of the team list. Keep the daily pool to the original 14.
-- Step 4: fix the blocked side replay camera and the REPLAY tag over the buttons.
+- Step 4: fix the blocked side replay camera, the REPLAY tag over the buttons and the phone faults in `tools/mobile.known.json`.
 - Step 8: recorded CC0 sounds need the no third-party assets rule in `CLAUDE.md` changed, with every file credited.

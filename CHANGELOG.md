@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1: test tools (Dec 28, 2026)
+- New checks: determinism, sim fingerprints, balance against a baseline (`tools/balance.mjs --check`), a browser smoke run and a phone layout check. **No game change.**
+- Baselines are today's numbers, untuned: 2.87 runs per team per 9 innings, strikeouts 17.11%, walks 5.81%, home runs 2.1%.
+- The phone check records today's faults in `tools/mobile.known.json`: in a game on a phone the controls overlap each other and several are under 44 px; menu selects are under 44 px.
+- **Not verified:** a real phone or GPU, audio, touch.
+
 ## 0.9.0: engine v0.22.0 and the flagship plan (Dec 28, 2026)
 - Engine pin v0.11.0 to v0.22.0. **No game change:** baseball imports nothing that changed, and the built bundle is byte for byte the same as before the bump. Replays and the crowd checked in headless Chromium.
 - New: `HANDOFF.md`, `PROJECT_STATE.md`, `docs/Baseball roadmap.md`, and the flagship plan, session prompts and rig upgrade guide. The old finer output plan is removed.

@@ -1,0 +1,66 @@
+// Smoke run: the menu opens, a game starts, a pitch is thrown, a swing is taken, a replay opens and closes, pause and resume work,
+// and no page error or console error shows up on the way. Exit code 1 on any problem.
+// Usage: npm run build && node tools/smoke.cjs   (env: see tools/lib/browser.cjs)
+const { open, outDir, SLOW } = require('./lib/browser.cjs');
+const OUT = outDir('smoke'), problems = [];
+
+(async () => {
+  const { base, browser, close } = await open();
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  page.setDefaultTimeout(SLOW);
+  const bad = (m) => { problems.push(m); console.log('  PROBLEM', m); };
+  page.on('pageerror', (e) => bad('page error: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') bad('console error: ' + m.text()); });
+  const step = async (name, fn) => {
+    console.log('•', name);
+    try { await fn(); } catch (e) { bad(`${name}: ${e.message.split('\n')[0]}`); }
+    await page.screenshot({ path: `${OUT}/${name.replace(/ /g, '-')}.png` }).catch(() => {});
+  };
+  const until = (fn, arg) => page.waitForFunction(fn, arg, { timeout: SLOW, polling: 100 });
+  const start = (o) => page.evaluate((opts) => window.__baseball.start(opts), { away: 'coyotes', home: 'gulls', innings: 3, seed: 7, ...o });
+
+  await step('menu', async () => {
+    await page.goto(base + '?quality=low&time=day&weather=clear&cuts=off');
+    await page.locator('#play').waitFor({ state: 'visible' });
+  });
+  await step('start a game', async () => {
+    await page.click('#play');
+    await until(() => window.__baseball.state === 'game' && window.__baseball.m);
+  });
+  await step('pitch', async () => {
+    await start({ human: 'home' });   // the home side pitches first
+    await until(() => window.__baseball.m.phase === 'ready' && getComputedStyle(document.getElementById('act')).display !== 'none');
+    await page.keyboard.press(' ');
+    await until(() => window.__baseball.m.phase !== 'ready');
+    await page.keyboard.press(' ');
+    await until(() => window.__baseball.m.pitchCount > 0);
+  });
+  await step('swing', async () => {
+    await start({ human: 'away' });   // the away side bats first
+    // step the sim to the middle of a pitch and swing there, in one go, so a slow frame rate cannot miss the moment
+    const swung = await page.evaluate(() => {
+      const api = window.__baseball;
+      for (let i = 0; i < 2400 && !(api.m.phase === 'flight' && api.m.tFlight > 0.2); i++) api.step(1);
+      dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })); dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
+      return !!api.m.swung;
+    });
+    if (!swung) throw new Error('Space did not swing');
+  });
+  await step('replay', async () => {
+    await start({ human: 'none' });
+    // R does nothing until a ball has been put in play and that recording has ended
+    await until(() => window.__baseball.state === 'replay' || (window.__baseball.replay(), false));
+    await page.keyboard.press('r');
+    await until(() => window.__baseball.state === 'game');
+  });
+  await step('pause', async () => {
+    await page.keyboard.press('p');
+    await page.locator('#pause').waitFor({ state: 'visible' });
+    await page.click('#resume');
+    await page.locator('#pause').waitFor({ state: 'hidden' });
+  });
+
+  await close();
+  console.log(problems.length ? `SMOKE FAILED: ${problems.length} problems. Screenshots in ${OUT}` : 'Smoke run passed.');
+  process.exit(problems.length ? 1 : 0);
+})().catch((e) => { console.error(e.message); process.exit(1); });

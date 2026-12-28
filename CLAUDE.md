@@ -14,7 +14,10 @@ A game on the shared engine (`@prime-time/engine`, repo prime-time-engine, pinne
 ## Commands
 ```
 npm install   npm run dev   npm test   npm run build
+node tools/determinism.mjs   node tools/fingerprints.mjs   node tools/balance.mjs --check
+node tools/smoke.cjs   node tools/mobile.cjs      (browser checks: build first; see tools/lib/browser.cjs for Playwright)
 ```
+A visual change must not move the fingerprints. A change to play needs `--update` on the fingerprint and balance baselines, and the reason in the commit.
 
 ## Working style
 - Run `npm test` and `npm run build` before finishing. Say plainly what could not be verified (audio, real-GPU speed, touch, how motion looks). Add a CHANGELOG entry per change with a "Not verified" line.
