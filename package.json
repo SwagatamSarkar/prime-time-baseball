@@ -1,6 +1,6 @@
 {
   "name": "prime-time-baseball",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -11,7 +11,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test \"test/*.test.js\"",
+    "check": "npm test && npm run build && node tools/determinism.mjs && node tools/fingerprints.mjs && node tools/balance.mjs --check && node tools/smoke.cjs && node tools/mobile.cjs"
   },
   "description": "Prime Time Baseball: 14 ballparks, day, dusk and night, weather, TV broadcast presentation.",
   "repository": {

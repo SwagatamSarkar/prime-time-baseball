@@ -13,7 +13,7 @@ A game on the shared engine (`@prime-time/engine`, repo prime-time-engine, pinne
 
 ## Commands
 ```
-npm install   npm run dev   npm test   npm run build
+npm install   npm run dev   npm test   npm run build   npm run check (everything CI runs)
 node tools/determinism.mjs   node tools/fingerprints.mjs   node tools/balance.mjs --check
 node tools/smoke.cjs   node tools/mobile.cjs      (browser checks: build first; see tools/lib/browser.cjs for Playwright)
 ```

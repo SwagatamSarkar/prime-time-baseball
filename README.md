@@ -8,7 +8,9 @@ npm test
 npm run build
 ```
 
-URL options: `?quality=low|med|high`, `?park=<id>&time=day|dusk|night&weather=clear|overcast|rain|fog`, `?autostart=play|watch`, `?cuts=off`.
+URL options: `?quality=low|med|high`, `?park=<id>&time=day|dusk|night&weather=clear|overcast|rain|fog`, `?autostart=play|watch`, `?cuts=off`, `?fps=1` (frame-rate readout).
+
+Checks: `npm run check` runs what CI runs (the browser parts need Playwright: see `tools/lib/browser.cjs`).
 
 ## Layout
 - `src/field.js` geometry and the 14 parks; `teams.js` 14 clubs; `look.js` light and weather

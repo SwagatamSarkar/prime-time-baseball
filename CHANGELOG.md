@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.2: CI and a frame-rate readout (Dec 28, 2026)
+- CI runs its jobs side by side, with one `gate` check over all of them. Docs-only changes skip the browser jobs. `npm run check` runs the same locally.
+- `?fps=1` shows frames a second, the longest frame, the graphics tier and draw calls. Off by default; no other change to the game.
+- **Not verified:** the readout on a real phone.
+
 ## 0.9.1: test tools (Dec 28, 2026)
 - New checks: determinism, sim fingerprints, balance against a baseline (`tools/balance.mjs --check`), a browser smoke run and a phone layout check. **No game change.**
 - Baselines are today's numbers, untuned: 2.87 runs per team per 9 innings, strikeouts 17.11%, walks 5.81%, home runs 2.1%.

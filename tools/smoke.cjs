@@ -60,6 +60,11 @@ const OUT = outDir('smoke'), problems = [];
     await page.locator('#pause').waitFor({ state: 'hidden' });
   });
 
+  await step('frame rate readout', async () => {
+    await page.goto(base + '?quality=low&fps=1');
+    await until(() => /\d+ fps/.test((document.getElementById('fps') || {}).textContent || ''));
+  });
+
   await close();
   console.log(problems.length ? `SMOKE FAILED: ${problems.length} problems. Screenshots in ${OUT}` : 'Smoke run passed.');
   process.exit(problems.length ? 1 : 0);
