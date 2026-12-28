@@ -111,10 +111,11 @@ jobs:
       - if: steps.browser.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - run: npm run build
-      - run: node tools/smoke.cjs
+      - run: mkdir -p test-output/smoke && node tools/smoke.cjs 2>&1 | tee test-output/smoke/run.log
+        shell: bash   # with pipefail, so tee does not hide a failure
         env: { SLOW: 90000 }
       - if: failure()
-        run: echo 'Smoke run failed. Reproduce with `npm run build && node tools/smoke.cjs`. Screenshots are in the smoke artifact.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Smoke run failed. Reproduce with `npm run build && node tools/smoke.cjs`. Screenshots and logs are in the smoke artifact.' >> "$GITHUB_STEP_SUMMARY"
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
@@ -144,10 +145,11 @@ jobs:
       - if: steps.browser.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - run: npm run build
-      - run: node tools/mobile.cjs
+      - run: mkdir -p test-output/mobile && node tools/mobile.cjs 2>&1 | tee test-output/mobile/run.log
+        shell: bash   # with pipefail, so tee does not hide a failure
         env: { SLOW: 90000 }
       - if: failure()
-        run: echo 'Phone layout has new faults. Reproduce with `npm run build && node tools/mobile.cjs`. Screenshots are in the phone artifact.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Phone layout has new faults. Reproduce with `npm run build && node tools/mobile.cjs`. Screenshots and logs are in the phone artifact.' >> "$GITHUB_STEP_SUMMARY"
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

@@ -1,13 +1,16 @@
 // Smoke run: the menu opens, a game starts, a pitch is thrown, a swing is taken, a replay opens and closes, pause and resume work,
 // and no page error or console error shows up on the way. Exit code 1 on any problem.
 // Usage: npm run build && node tools/smoke.cjs   (env: see tools/lib/browser.cjs)
-const { open, outDir, SLOW } = require('./lib/browser.cjs');
+const { open, outDir, logPage, SLOW } = require('./lib/browser.cjs');
+const fs = require('fs');
 const OUT = outDir('smoke'), problems = [];
 
 (async () => {
-  const { base, browser, close } = await open();
+  const { base, browser, close } = await open('smoke');
+  fs.rmSync(`${OUT}/browser.log`, { force: true });
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   page.setDefaultTimeout(SLOW);
+  logPage(page, 'smoke');
   const bad = (m) => { problems.push(m); console.log('  PROBLEM', m); };
   page.on('pageerror', (e) => bad('page error: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') bad('console error: ' + m.text()); });

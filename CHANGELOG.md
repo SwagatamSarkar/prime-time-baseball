@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3: logs from failed browser checks (Dec 28, 2026)
+- A failed browser job now uploads logs with its screenshots: the check's own output, the page's console and failed requests, and the preview server's output. **No game change.**
+- **Not verified:** nothing further on a real phone or GPU.
+
 ## 0.9.2: CI and a frame-rate readout (Dec 28, 2026)
 - CI runs its jobs side by side, with one `gate` check over all of them. Docs-only changes skip the browser jobs. `npm run check` runs the same locally.
 - `?fps=1` shows frames a second, the longest frame, the graphics tier and draw calls. Off by default; no other change to the game.
