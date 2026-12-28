@@ -5,7 +5,8 @@ Last updated Dec 28, 2026, at 0.16.0. Read this, then `CLAUDE.md`, `docs/Basebal
 ## Start here
 Step 4 (cameras and phone controls) is built. Owed by the owner:
 - A full inning pitched and batted on phone and laptop (step 4's gate).
-- The phone frame rate (step 1's gate): https://swagatamsarkar.github.io/prime-time-baseball/?fps=1 , play a half-inning, note the line at the left. `?rig=old&fps=1` compares with the earlier figures.
+
+Phone frame rate (owner, Dec 28, 0.16.0): 30 fps, worst 34 ms, `low` quality, 68 draws. It looks like a 30 fps cap (power saving?), not a struggling phone: unconfirmed. Compare against this before and after step 6.
 
 Next in the roadmap is step 5 (depth). The owner may choose to bring the Charlotte park (step 7, prompt 4) forward: ask.
 
