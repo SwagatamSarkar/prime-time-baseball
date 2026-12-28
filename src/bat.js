@@ -20,23 +20,23 @@ export const contactLabel = (q) => (q > 0.9 ? 'Perfect' : q > 0.72 ? 'Solid' : q
  * Judge a swing. `batter` has contact, power and hand; `diff` has `win`. Returns
  *   { result: 'miss' | 'tip' | 'hit', dt, bx, by, tq, lq, q, ball? }  with ball = { ev, la, phi, backspin } for a hit.
  */
-export function judgeSwing({ pitch, tPress, rx, ry, batter, diff, rnd, win: winIn }) {
+export function judgeSwing({ pitch, tPress, rx, ry, batter, diff, rnd, win: winIn, reach = 1 }) {
   const tHit = pitch.tHit, [bx, by] = pitch.at(tHit);
   const win = (winIn || diff.win || 1) * (0.9 + 0.2 * batter.contact);
-  const dt = tPress + SWING_LAG - tHit;
+  const dt = tPress + SWING_LAG - tHit, radius = AIM_RADIUS * reach;   // how far off the aim may be: wider on the easier levels, for a person
   const adt = Math.abs(dt), d = Math.hypot(bx - rx, by - ry);
   const tq = clamp(1 - Math.pow(adt / (TIMING.ok * 1.05 * win), 1.6), 0, 1);
-  const lq = clamp(1 - Math.pow(d / AIM_RADIUS, 1.3), 0, 1);
+  const lq = clamp(1 - Math.pow(d / radius, 1.3), 0, 1);
   const base = { dt, bx, by, tq, lq, d };
-  if (adt > TIMING.ok * 1.3 * win || d > AIM_RADIUS * 1.25) return { ...base, result: 'miss', q: 0 };
-  if (adt > TIMING.ok * 1.05 * win || d > AIM_RADIUS) return { ...base, result: 'tip', q: 0.05 };
+  if (adt > TIMING.ok * 1.3 * win || d > radius * 1.25) return { ...base, result: 'miss', q: 0 };
+  if (adt > TIMING.ok * 1.05 * win || d > radius) return { ...base, result: 'tip', q: 0.05 };
   const q = Math.pow(tq, 0.55) * Math.pow(lq, 0.45);
   const power = 0.8 + 0.55 * batter.power;
   const ev = clamp(12 + 38 * Math.pow(q, 1.05) * power + 0.25 * (pitch.speed - 24) + (rnd() - 0.5) * 2, 8, 53);
-  const la = clamp(8 + ((by - ry) / AIM_RADIUS) * 38 + (rnd() - 0.5) * 6 + (rnd() - 0.5) * 30 * Math.pow(1 - q, 1.2), -40, 75);
+  const la = clamp(8 + ((by - ry) / radius) * 38 + (rnd() - 0.5) * 6 + (rnd() - 0.5) * 30 * Math.pow(1 - q, 1.2), -40, 75);
   const side = batter.hand === 'L' ? -1 : 1;
   const ts = clamp(dt / (0.040 * win), -1.5, 1.5);
-  const phi = side * (ts - 0.28) * 38 + clamp((bx - rx) / AIM_RADIUS, -1, 1) * 10 + (rnd() - 0.5) * 8 * (1 - q);
+  const phi = side * (ts - 0.28) * 38 + clamp((bx - rx) / radius, -1, 1) * 10 + (rnd() - 0.5) * 8 * (1 - q);
   const backspin = 0.25 + 0.75 * clamp(la / 30, 0, 1);
   return { ...base, result: 'hit', q, ball: { ev, la, phi, backspin, from: [bx, by, HIT_Z] } };
 }

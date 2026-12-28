@@ -119,7 +119,8 @@ export class Match {
     return true;
   }
   doSwing(rx, ry) {
-    const j = judgeSwing({ pitch: this.pitch, tPress: this.tFlight, rx, ry, batter: this.batter, diff: this.diff, rnd: rand, win: this.humanBats && !this.aiPlan ? this.diff.win : 1.1 });
+    const person = this.humanBats && !this.aiPlan;
+    const j = judgeSwing({ pitch: this.pitch, tPress: this.tFlight, rx, ry, batter: this.batter, diff: this.diff, rnd: rand, win: person ? this.diff.win : 1.1, reach: person ? this.diff.reach : 1 });
     this.swung = { tPress: this.tFlight, rx, ry, j, tc: this.tFlight + SWING_LAG };
     this.emit('swing', { early: j.dt < -0.03, late: j.dt > 0.03, dt: j.dt, human: this.humanBats });
   }

@@ -1,6 +1,6 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 28, 2026, at 0.20.0 on `main`. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 28, 2026, at 0.21.0 on `main`. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
 1. **Fielders and runners on the new body** (rest of step 6). Not started. Use a lighter level of detail (`rig.setLod`), measure with `tools/figurecost.cjs`, watch the phone frame rate. Show frames before merging.
@@ -37,7 +37,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 
 ## Carried into later steps
 - Inside-the-park home runs turn up about once in 11 games and errors at roughly twice the real rate: running and fielding tuning (step 5).
-- Scoring is low: see `PROJECT_STATE.md`.
+- Strikeouts are low since 0.21.0 (difficulty tuning on the owner's play test): see `PROJECT_STATE.md` and `tools/difficulty.mjs`.
 - Computer runners rarely leave early or tag up on a foul fly. A dropped third strike has no animation.
 - Triple-A's extra-inning, three-batter and pickoff rules are unverified.
 

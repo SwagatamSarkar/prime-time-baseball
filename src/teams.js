@@ -68,10 +68,10 @@ export function fieldersOf(team) {
 }
 
 export const DIFFICULTY = {
-  rookie:   { label: 'Rookie',   win: 1.55, aiSkill: 0.78, pitchSpeed: 0.90, aiControl: 0.80, error: 0.7 },
-  pro:      { label: 'Pro',      win: 1.20, aiSkill: 0.95, pitchSpeed: 0.96, aiControl: 0.95, error: 1.0 },
-  allstar:  { label: 'All-Star', win: 1.00, aiSkill: 1.05, pitchSpeed: 1.00, aiControl: 1.05, error: 1.1 },
-  legend:   { label: 'Legend',   win: 0.82, aiSkill: 1.15, pitchSpeed: 1.06, aiControl: 1.15, error: 1.2 },
+  rookie:   { label: 'Rookie',   win: 1.70, reach: 1.60, aiSkill: 1.00, pitchSpeed: 0.90, aiControl: 0.80, error: 0.7 },
+  pro:      { label: 'Pro',      win: 1.25, reach: 1.25, aiSkill: 1.10, pitchSpeed: 0.96, aiControl: 0.95, error: 1.0 },
+  allstar:  { label: 'All-Star', win: 1.00, reach: 1.00, aiSkill: 1.18, pitchSpeed: 1.00, aiControl: 1.05, error: 1.1 },
+  legend:   { label: 'Legend',   win: 0.82, reach: 1.00, aiSkill: 1.28, pitchSpeed: 1.06, aiControl: 1.15, error: 1.2 },
 };
 export const DIFFICULTIES = Object.keys(DIFFICULTY);
 export const normalizeDifficulty = (v) => (DIFFICULTIES.includes(v) ? v : 'pro');
