@@ -3,14 +3,17 @@
 Last updated Dec 28, 2026, at 0.17.0. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-Step 4 (cameras and phone controls) is built. Owed by the owner:
+0.17.0 is live: step 4 (cameras and phone controls) plus the catcher, brought forward from step 6.
+
+**Owed by the owner (ask at the start):**
+- Does 0.17.0 play well? Batting distance, the follow camera after a hit, upright phone, the catcher.
+- A new phone reading from `?fps=1`. At 0.16.0: 30 fps, worst 34 ms, `low` quality, 68 draws. It looks like a 30 fps cap (power saving?): unconfirmed.
 - A full inning pitched and batted on phone and laptop (step 4's gate).
 
-Phone frame rate (owner, Dec 28, 0.16.0): 30 fps, worst 34 ms, `low` quality, 68 draws. It looks like a 30 fps cap (power saving?), not a struggling phone: unconfirmed. Compare against this before and after step 6.
-
-The catcher was brought forward from step 6 at 0.17.0: ask for a new phone reading. Fielders, runners and the umpire are still to do.
-
-Next in the roadmap is step 5 (depth). The owner may choose to bring the Charlotte park (step 7, prompt 4) forward: ask.
+**Open choice (ask):** what comes next.
+- Fielders and runners on the new body (rest of step 6). The owner has said they look blocky. Use a lighter level of detail for them (`rig.setLod`), measure with `tools/figurecost.cjs`, and watch the phone frame rate. Players are also small in the after-hit view.
+- Step 5 (depth): steals, bunts, pinch hitters, pitching changes. Next in roadmap order.
+- The Charlotte park (step 7, prompt 4), if the owner wants it forward.
 
 ## How the work is done
 - A feature branch and a pull request for each change. Never push to `main`. Merge when `gate` is green.
