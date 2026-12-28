@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0: foul tips, dropped third strikes, infield flies and intentional walks (Dec 28, 2026)
+- A foul tip (the catcher holds a nicked ball) is a strike, so it can be strike three.
+- A third strike the catcher does not hold lets the batter run, if first base is empty or there are two out.
+- Infield fly: with runners on first and second and fewer than two out, an easy infield pop-up puts the batter out at once.
+- Intentional walk: the Walk button (or I) when you pitch. The computer uses it late in close games.
+- The rules engine also handles a foul bunt with two strikes; bunting itself arrives in a later step.
+- Balance baseline (30 games of 9 innings): strikeouts 16.9% to 21.93%, walks 5.95% to 5.33%, runs per team 2.41 to 2.32, home runs 1.95% to 2.23%.
+- **Not verified:** the Walk button and the new banners on a real phone. A dropped third strike is shown as a result, with no animation of the throw.
+
 ## 0.11.0: scoring a play by the rules (Dec 28, 2026)
 - A hit stays a hit when another runner is thrown out going for an extra base, or the batter is thrown out stretching ("Single, out at second"). It is a fielder's choice only when the defence forces a runner, or an infielder cuts one down.
 - Errors are recorded with runners on: a fumble or bad throw that saves an out, or gives away a base. Hard or stretching chances count as hits.

@@ -28,7 +28,7 @@ import { SoundFX } from './audio.js';
 import { canChange } from './states.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
-const BUILD = '0.11.0';
+const BUILD = '0.12.0';
 const $ = (id) => document.getElementById(id);
 const canvas = $('c'), ov = $('ov'), octx = ov.getContext('2d');
 let renderer;
@@ -212,6 +212,7 @@ function onEvent(e) {
     case 'play:landed': sound.thump(0.5); break;
     case 'play:out': sound.glove(1); sound.call(true); break;
     case 'play:homer': homerScene(); break;
+    case 'play:infieldfly': bc.banner('Infield fly: batter out', '', 1800); break;
     case 'play:groundrule': bc.banner('Ground-rule double', '', 1800); break;
     case 'play:foul': case 'play:foulout': break;
     case 'play:score': sound.clap(6, 0.9); break;
@@ -227,8 +228,8 @@ function onResult(e) {
   const small = k === 'strike' || k === 'ball' || k === 'foul';
   refreshBug();
   if (small) { bc.caption(`${say(k === 'strike' && m.swung ? 'whiff' : k)}  ${R.countText(m.g)}`, 1800); return; }
-  const hitKinds = ['single', 'double', 'triple', 'homer'], goodBat = hitKinds.includes(k) || k === 'walk' || k === 'hbp' || k === 'error';
-  const label = k === 'strikeout' ? 'STRIKEOUT' : e.text;
+  const hitKinds = ['single', 'double', 'triple', 'homer'], goodBat = hitKinds.includes(k) || k === 'walk' || k === 'ibb' || k === 'droppedThird' || k === 'hbp' || k === 'error';
+  const label = e.text.startsWith('Strikeout') ? 'STRIKEOUT' : e.text;
   if (m.lastResult?.end !== 'homer') bc.banner(label, goodBat ? 'good' : 'bad', 1900);
   bc.caption(say(k === 'foulout' ? 'foulout' : k), 2600);
   if (goodBat) goodFor(bat, hitKinds.includes(k) && k !== 'single'); else goodFor(fld, k === 'dp');
@@ -305,6 +306,7 @@ addEventListener('keydown', (e) => {
   keys.add(e.key.toLowerCase()); if (guard.blocked) return;
   if (e.key === ' ') { e.preventDefault(); primary(); }
   else if (e.key >= '1' && e.key <= '4') selectPitch(Number(e.key) - 1);
+  else if (e.key === 'i' || e.key === 'I') intentionalWalk();
   else if (e.key === 'c' || e.key === 'C') cycleCamera();
   else if (e.key === 'r' || e.key === 'R') { if (rplay) endReplay(); else startReplay(); }
   else if (e.key === 'm' || e.key === 'M') { sound.init(); bMute(); }
@@ -320,10 +322,11 @@ function togglePause() { if (state === 'menu' || state === 'over') return; pause
 $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
 $('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; toMenu(); };
 
+function intentionalWalk() { if (humanTurn() && m.intentionalWalk()) sound.ui(); }
 function buildPicker() {
   const el = $('picker'); if (!m || !m.humanPitches || m.phase === 'over') { el.style.display = 'none'; return; }
-  el.style.display = 'flex'; el.innerHTML = m.pitcher.types.map((t, i) => `<button type="button" data-i="${i}" class="${m.sel.type === t ? 'on' : ''}">${i + 1} · ${esc(PITCH_TYPES[t].name)}</button>`).join('');
-  el.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) selectPitch(Number(b.dataset.i)); };
+  el.style.display = 'flex'; el.innerHTML = m.pitcher.types.map((t, i) => `<button type="button" data-i="${i}" class="${m.sel.type === t ? 'on' : ''}">${i + 1} · ${esc(PITCH_TYPES[t].name)}</button>`).join('') + '<button type="button" data-i="walk" title="Intentional walk (I)">Walk</button>';
+  el.onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'walk') intentionalWalk(); else selectPitch(Number(b.dataset.i)); };
 }
 function renderHint() {
   if (!m) return; let t = '';

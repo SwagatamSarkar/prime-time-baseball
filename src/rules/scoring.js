@@ -60,10 +60,10 @@ function scoreBatter(play, res) {
   const mineOut = play.outs.find((o) => o.id === batter.id);
 
   if (res.end === 'groundrule') { res.kind = 'double'; res.label = 'Ground-rule double'; return; }
-  if (mineOut && (mineOut.how === 'flyout' || mineOut.beforeFirst || batter.base < 1)) {          // out before reaching
+  if (mineOut && (mineOut.how === 'flyout' || mineOut.how === 'infieldfly' || mineOut.beforeFirst || batter.base < 1)) {          // out before reaching
     const la = play.la, air = la === null || la === undefined ? 'Fly out' : la > 50 ? 'Pop out' : la > 22 ? 'Fly out' : la > 8 ? 'Line out' : 'Fly out';
     res.kind = outs >= 2 ? 'dp' : 'out';
-    res.label = outs >= 2 ? third : play.foulCatch ? 'Foul out' : mineOut.how === 'flyout' ? air : 'Ground out';
+    res.label = outs >= 2 ? third : play.foulCatch ? 'Foul out' : mineOut.how === 'infieldfly' ? 'Infield fly' : mineOut.how === 'flyout' ? air : 'Ground out';
     if (outs === 1 && mineOut.how === 'flyout' && res.runs > 0) res.label = 'Sacrifice fly';
     res.double = outs >= 2;
     if (play.foulCatch && outs < 2) res.kind = 'foulout';

@@ -128,7 +128,7 @@ export class Match {
   step() {
     const dt = STEP; this.t += dt;
     switch (this.phase) {
-      case 'ready': this.timer -= dt; if (this.timer <= 0 && !this.humanPitches) this.aiStartPitch(); break;
+      case 'ready': this.timer -= dt; if (this.timer <= 0 && !this.humanPitches) { if (this.aiWantsWalk()) this.walkOnPurpose(); else this.aiStartPitch(); } break;
       case 'meter': this.meterT += dt; if (this.meterT / METER_T > 1.04) this.pitchRelease(); break;
       case 'windup': this.timer -= dt; if (this.timer <= 0) this.releaseNow(); break;
       case 'flight': this.stepFlight(dt); break;
@@ -145,6 +145,30 @@ export class Match {
     if (!this.swung && this.tFlight >= this.pitch.flight + 0.06) this.takePitch();
   }
 
+  /** A strike, called or swung at. On strike three the catcher may not hold it, more often with a pitch in the dirt. */
+  strike(y) {
+    const batter = this.batter;
+    let dropped = false, safe = false;
+    if (this.g.strikes === 2 && R.canRunOnDroppedThird(this.g)) {
+      const catcher = fieldersOf(this.teams[this.fielding]).C;
+      dropped = rand() < (y < 0.3 ? 0.35 : 0.012 + 0.05 * (1 - catcher.hands));
+      safe = dropped && rand() < 0.2 + 0.4 * batter.speed;
+    }
+    return this.rule({ type: 'pitch', kind: 'strike', dropped, safe, runnerId: batter.id });
+  }
+
+  /** Send the batter to first without pitching. */
+  intentionalWalk() {
+    if (this.phase !== 'ready' || !this.humanPitches) return false;
+    this.walkOnPurpose(); return true;
+  }
+  walkOnPurpose() { this.swung = null; this.pitchEnded(this.rule({ type: 'intentionalWalk', runnerId: this.batter.id }), 'Intentional walk', 'walk'); }
+  /** The computer walks a big hitter late in a close game with first base open and a runner in scoring position. */
+  aiWantsWalk() {
+    const g = this.g, lead = g.score[this.fielding] - g.score[this.batting];
+    return g.inning >= g.innings && g.outs === 2 && g.balls === 0 && g.strikes === 0 && !g.bases[0] && !!(g.bases[1] || g.bases[2]) && lead >= 0 && lead <= 1 && this.batter.power > 0.68;
+  }
+
   takePitch() {
     const [x, y] = this.pitch.at(this.pitch.flight);
     this.lastLoc = [x, y];
@@ -152,14 +176,14 @@ export class Match {
     if (Math.abs(x - bx) < 0.13 && y > 0.4 && y < 1.5 && rand() < 0.5) { this.pitchEnded(this.rule({ type: 'hbp', runnerId: this.batter.id }), 'Hit by pitch', 'hbp'); return; }
     const strike = isStrike(x, y);
     this.emit('take', { strike, x, y });
-    this.pitchEnded(this.rule({ type: 'pitch', kind: strike ? 'strike' : 'ball', runnerId: this.batter.id }), strike ? 'Called strike' : 'Ball', strike ? 'strike' : 'ball');
+    this.pitchEnded(strike ? this.strike(y) : this.rule({ type: 'pitch', kind: 'ball', runnerId: this.batter.id }), strike ? 'Called strike' : 'Ball', strike ? 'strike' : 'ball');
   }
 
   resolveContact() {
     const s = this.swung, j = s.j;
     this.lastLoc = [j.bx, j.by];
-    if (j.result === 'miss') { this.emit('whiff', { dt: j.dt }); this.pitchEnded(this.rule({ type: 'pitch', kind: 'strike' }), 'Swing and miss', 'strike'); return; }
-    if (j.result === 'tip') { this.emit('tip', {}); this.pitchEnded(this.rule({ type: 'pitch', kind: 'foul' }), 'Foul tip', 'foul'); return; }
+    if (j.result === 'miss') { this.emit('whiff', { dt: j.dt }); this.pitchEnded(this.strike(j.by), 'Swing and miss', 'strike'); return; }
+    if (j.result === 'tip') { this.emit('tip', {}); this.pitchEnded(this.rule({ type: 'pitch', kind: 'tip' }), 'Foul tip', 'strike'); return; }
     // a hit: launch from where the ball is when the bat arrives
     const p = this.pitch.at(s.tc), from = [clamp(p[0], -0.7, 0.7), clamp(p[1], 0.25, 1.5), clamp(p[2], -1.1, -0.15)];
     const b = j.ball, ball = launch(b.ev, b.la, b.phi, b.backspin, from);
@@ -199,9 +223,9 @@ export class Match {
     // a third out has already turned the game over to the other side
     const g = this.g, turned = r && (r.end === 'half' || r.end === 'inning');
     const fielding = turned ? this.batting : this.fielding, batting = R.other(fielding);
-    if (r && r.kind === 'strikeout') this.stats.strikeouts[fielding]++;
-    if (r && r.kind === 'walk') this.stats.walks[fielding]++;
-    if (r) this.result(r.kind === 'strikeout' ? (this.swung ? 'Strikeout swinging' : 'Strikeout looking') : r.label, r.kind, r, null);
+    if (r && (r.kind === 'strikeout' || r.kind === 'droppedThird')) this.stats.strikeouts[fielding]++;
+    if (r && (r.kind === 'walk' || r.kind === 'ibb')) this.stats.walks[fielding]++;
+    if (r) this.result(r.label === 'Strikeout' ? (this.swung ? 'Strikeout swinging' : 'Strikeout looking') : r.label, r.kind, r, null);
     else this.result(`${text} · ${R.countText(g)}`, kind, null, null);
     if (r && r.runs) this.scored(r.runs, batting);
   }
@@ -210,7 +234,7 @@ export class Match {
     this.banner = { text, kind, end: r && r.end ? r.end : null, atBat: !!(r && (r.kind || r.end)) };
     this.lastKind = kind;
     this.phase = 'result';
-    const pa = !!(r && (r.outs || r.hit || r.kind === 'walk' || r.kind === 'hbp' || r.kind === 'strikeout' || r.kind === 'error' || r.kind === 'fc' || r.kind === 'dp' || r.end));
+    const pa = !!(r && (r.outs || r.hit || r.kind === 'walk' || r.kind === 'ibb' || r.kind === 'droppedThird' || r.kind === 'hbp' || r.kind === 'strikeout' || r.kind === 'error' || r.kind === 'fc' || r.kind === 'dp' || r.end));
     this.timer = r && r.end ? 2.0 : pa ? 1.9 : 1.0;
     if (res && res.runs) this.timer += 0.6;
     this.endKind = r ? r.end : null;

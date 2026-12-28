@@ -3,6 +3,7 @@
 // random source. Stepped at a fixed rate (STEP) so a replay of the same seed is identical.
 import { BASE_DIST, baseXZ, pathXZ, FIELD_POS, POSITIONS, isFair, fenceAt } from './field.js';
 import { stepBall, predict, STEP, R_BALL } from './physics.js';
+import { isInfieldFly } from './rules/calls.js';
 import { isForced, runnerAhead, nextBaseTaken, retreatTaken, mustGiveBack, mustRetouch } from './rules/running.js';
 import { scorePlay, ordinaryEffort } from './rules/scoring.js';
 
@@ -47,6 +48,12 @@ export function startPlay({ ball, park, fielders, runners = [], batter, outsBefo
   else play.fair = isFair(pred.last.x, pred.last.z);
   play.foulDead = play.fair === false && pred.landed && !inFoulBounds(pred.landed.x, pred.landed.z);
   planChase(play);
+  const chaser = play.plan && play.plan.f, launch = Math.atan2(ball.vy, Math.hypot(ball.vx, ball.vz)) * 180 / Math.PI;
+  const on = (base) => runners.some((r) => r.base === base);
+  if (chaser && isInfieldFly({ outs: outsBefore, first: on(1), second: on(2), fair: play.fair, launch, fielder: chaser.pos, easy: play.expectCatch && play.plan.air })) {
+    play.events.push({ t: 0, type: 'infieldfly' });
+    recordOut(play, play.R[0], 'infieldfly', false, chaser);
+  }
   decideRunners(play);
   return play;
 }
@@ -202,7 +209,7 @@ function onCatch(play, f) {
 function recordOut(play, r, how, force, by) {
   if (r.state === 'out' || r.state === 'scored' || play.outsBefore + play.outs.length >= 3) return;
   r.state = 'out'; r.outT = play.t;
-  play.outs.push({ id: r.id, how, force: !!force, t: play.t, base: Math.round(r.s), by: by && by.pos, batter: !!r.isBatter, beforeFirst: !!r.isBatter && (how === 'flyout' || r.s < 1) });
+  play.outs.push({ id: r.id, how, force: !!force, t: play.t, base: Math.round(r.s), by: by && by.pos, batter: !!r.isBatter, beforeFirst: !!r.isBatter && (how === 'flyout' || how === 'infieldfly' || r.s < 1) });
   play.events.push({ t: play.t, type: 'out', how, id: r.id });
   if (play.outsBefore + play.outs.length >= 3 && play.endT === null) play.endT = play.t + 0.9;
 }
