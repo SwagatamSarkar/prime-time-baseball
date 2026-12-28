@@ -22,4 +22,4 @@ URL options: `?quality=low|med|high`, `?park=<id>&time=day|dusk|night&weather=cl
 Not included: steals, bunts, pitching changes, pinch hitters, Home Run Derby, player-controlled fielding or running.
 
 ## Repo
-This game lives in its own repo and uses the shared engine, pinned to a tagged release in `package.json` (`@prime-time/engine`, repo [prime-time-engine](https://github.com/SwagatamSarkar/prime-time-engine)). Live site: https://swagatamsarkar.github.io/prime-time-baseball/. See `DEPLOY.md`, and `docs/` for the work plan. History before 0.8.0 is in the monorepo changelog copied below.
+This game lives in its own repo and uses the shared engine, pinned to a tagged release in `package.json` (`@prime-time/engine`, repo [prime-time-engine](https://github.com/SwagatamSarkar/prime-time-engine)). Live site: https://swagatamsarkar.github.io/prime-time-baseball/. See `DEPLOY.md`, `docs/Baseball roadmap.md` for the work plan, and `HANDOFF.md` to pick the work up. History before 0.8.0 is in the monorepo changelog copied below.
