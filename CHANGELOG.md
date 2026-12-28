@@ -7,6 +7,7 @@
 - Intentional walk: the Walk button (or I) when you pitch. The computer uses it late in close games.
 - The rules engine also handles a foul bunt with two strikes; bunting itself arrives in a later step.
 - Balance baseline (30 games of 9 innings): strikeouts 16.9% to 21.93%, walks 5.95% to 5.33%, runs per team 2.41 to 2.32, home runs 1.95% to 2.23%.
+- On narrow phone screens the pitch buttons now sit above PITCH and the tool buttons, so they no longer overlap them.
 - **Not verified:** the Walk button and the new banners on a real phone. A dropped third strike is shown as a result, with no animation of the throw.
 
 ## 0.11.0: scoring a play by the rules (Dec 28, 2026)
