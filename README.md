@@ -1,7 +1,32 @@
 # Prime Time Baseball
 
-A TV-broadcast-style baseball game on the Prime Time engine. Everything (stadiums, players, sound) is generated in code.
+## About
+A TV-broadcast-style baseball game that runs in the browser, on a laptop or a phone. You pitch and bat; fielding and running are automatic. Everything (stadiums, players, sound) is generated in code.
 
+**[Play it](https://swagatamsarkar.github.io/prime-time-baseball/)**
+
+## What is in the game
+- 3 or 9 inning games, four difficulties, two players on one device or watch the computer play.
+- 14 fictional clubs and 14 parks, day, dusk and night, four kinds of weather.
+- TV presentation with replays, a daily game and links that replay the same game.
+- Modern MLB rules, simplified: force outs and tag-ups, infield fly, dropped third strike, foul tips, walks and intentional walks, sacrifice flies, double and triple plays, errors and fielder's choice, walk-offs and the extra-inning runner.
+
+## Controls
+| Key | Does |
+| --- | --- |
+| Space or click | pitch (again to release) and swing |
+| 1 to 4 | choose a pitch |
+| I | intentional walk (when you pitch) |
+| Mouse or arrows | aim |
+| C | change camera |
+| R | replay the last ball in play |
+| M | sound on or off |
+| Esc or P | pause |
+
+## Where it stands
+Being upgraded, one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). The rules engine is in progress. Steals, bunts, pitching changes and pinch hitters come later, then new figures, cameras and phone controls, stadiums and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+
+## Running it
 ```
 npm run dev
 npm test
@@ -19,9 +44,6 @@ Checks: `npm run check` runs what CI runs (the browser parts need Playwright: se
 - `src/broadcast.js director.js main.js index.html` TV graphics, cameras, orchestrator, menu
 - `src/audio.js shareplay.js states.js` sound, daily game and links, screens
 - `test/figuresize.test.js` prints how tall a player appears (px at 1080p, 16:9 and portrait) for each camera shot against cricket's Broadcast figure (110 to 130 px). Report only until the cap is set; needs engine 0.9.0.
-
-## Scope
-Not included: steals, bunts, pitching changes, pinch hitters, Home Run Derby, player-controlled fielding or running.
 
 ## Repo
 This game lives in its own repo and uses the shared engine, pinned to a tagged release in `package.json` (`@prime-time/engine`, repo [prime-time-engine](https://github.com/SwagatamSarkar/prime-time-engine)). Live site: https://swagatamsarkar.github.io/prime-time-baseball/. See `DEPLOY.md`, `docs/Baseball roadmap.md` for the work plan, and `HANDOFF.md` to pick the work up. History before 0.8.0 is in the monorepo changelog copied below.
