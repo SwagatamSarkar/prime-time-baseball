@@ -1,15 +1,18 @@
 # Project state: Prime Time Baseball
 
-Dec 28, 2026, version 0.14.0, engine v0.22.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
+Dec 28, 2026, version 0.15.0, engine v0.23.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
 
 ## Built
 Modern MLB rules (simplified) in `src/rules/`, a "why" line for surprising calls, suggested plays and a rules guide. Full 3 or 9 inning games (you pitch and bat; fielding and running are automatic), 15 parks, 15 clubs, day, dusk and night, four kinds of weather, TV presentation, replays, daily game and share links.
 
+A figure sample (pitcher and batter on the shared rig) behind `?rig=new`, awaiting the owner's verdict.
+
 ## Not built
-Playable pitching changes, steals, bunts, pinch hitters, the shared figure rig, signature stadiums, recorded sound.
+Playable pitching changes, steals, bunts, pinch hitters, the shared rig for all figures, signature stadiums, recorded sound.
 
 ## Known faults
 - Phone layout: in a game, the tool buttons, caption and main button overlap; tool buttons and menu selects are under 44 px (`tools/mobile.known.json`).
+- Figures can be missing if Play is pressed within a fraction of a second of the page loading (seen in a scripted capture).
 - R does nothing until a ball has been put in play.
 - The side replay camera is largely blocked by a dark surface (seen at the home park at night).
 - The REPLAY tag overlaps the Sound and Menu buttons.

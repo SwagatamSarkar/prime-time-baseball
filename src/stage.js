@@ -4,16 +4,18 @@ import * as THREE from 'three';
 import { buildFigure, dress, pose, buildBall } from './players.js';
 import { FIELD_POS, POSITIONS, BASES, MOUND_Z, PLATE_Z } from './field.js';
 import { SWING_LAG } from './bat.js';
+import { buildRigFigure, dressRig, drivePitcher, driveBatter } from './rigfigures.js';
 import { teamById } from './teams.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
 export class Stage {
-  constructor(scene) {
+  /** `rig` is null (the classic figures), 'smooth' or 'classic': the pitcher and batter on the engine's rig (the step 3 sample). */
+  constructor(scene, { rig = null } = {}) {
     this.group = new THREE.Group(); scene.add(this.group);
     this.fielders = {}; this.runnerPool = []; this.runnerOf = new Map();
-    POSITIONS.forEach((pos, i) => { const f = buildFigure({ skin: i % 5, scale: pos === 'P' || pos === '1B' ? 1.04 : 1 }); f.pos = pos; this.fielders[pos] = f; this.group.add(f.root); const h = FIELD_POS[pos]; f.x = h[0]; f.z = h[1]; });
-    this.batter = buildFigure({ skin: 1, scale: 1.02 }); this.group.add(this.batter.root);
+    POSITIONS.forEach((pos, i) => { const f = rig && pos === 'P' ? buildRigFigure(this.group, { role: 'pitcher', build: rig }) : buildFigure({ skin: i % 5, scale: pos === 'P' || pos === '1B' ? 1.04 : 1 }); f.pos = pos; this.fielders[pos] = f; this.group.add(f.root); const h = FIELD_POS[pos]; f.x = h[0]; f.z = h[1]; });
+    this.batter = rig ? buildRigFigure(this.group, { role: 'batter', build: rig, skin: 1 }) : buildFigure({ skin: 1, scale: 1.02 }); this.group.add(this.batter.root);
     for (let i = 0; i < 6; i++) { const f = buildFigure({ skin: (i + 2) % 5 }); f.root.visible = false; this.runnerPool.push(f); this.group.add(f.root); }
     this.ball = buildBall(); this.group.add(this.ball.group);
     this.ballPos = new THREE.Vector3(0, 1, MOUND_Z); this.ballShown = false; this.ballKind = 'none';
@@ -26,8 +28,8 @@ export class Stage {
   dressAll(m) {
     this.teams = { fielding: teamById(m.teams[m.fielding].id), batting: teamById(m.teams[m.batting].id) };
     const fa = m.fielding === 'away', ba = m.batting === 'away';
-    for (const f of Object.values(this.fielders)) dress(f, this.teams.fielding, { away: fa });
-    dress(this.batter, this.teams.batting, { away: ba, batting: true });
+    for (const f of Object.values(this.fielders)) (f.isRig ? dressRig : dress)(f, this.teams.fielding, { away: fa });
+    (this.batter.isRig ? dressRig : dress)(this.batter, this.teams.batting, { away: ba, batting: true });
     for (const f of this.runnerPool) dress(f, this.teams.batting, { away: ba, batting: true });
   }
   /** A new batter steps in. */
@@ -36,16 +38,17 @@ export class Stage {
     for (const [id, f] of [...this.runnerOf]) if (!m.g.bases.includes(id)) { this.runnerOf.delete(id); f.used = false; f.root.visible = false; }
     m.g.bases.forEach((id) => { if (id) this.runnerFor(id); });
     const b = this.batter, left = m.batter.hand === 'L';
-    b.root.visible = true; b.mirrored = left; b.root.scale.x = left ? -1.02 : 1.02; b.x = left ? 0.82 : -0.82; b.z = 0.05; b.root.rotation.y = left ? -Math.PI / 2 : Math.PI / 2;
+    this._show(b, true); b.mirrored = left; if (b.isRig) { b.rig.setMirror(left); b.b = 0; b.swingT = null; b.mode = ''; b.carry.reset(); } else b.root.scale.x = left ? -1.02 : 1.02; b.x = left ? 0.82 : -0.82; b.z = 0.05; b.root.rotation.y = left ? -Math.PI / 2 : Math.PI / 2;
     b.root.position.set(b.x, 0, b.z);
   }
+  _show(f, on) { if (f.isRig) f.show(on); else f.root.visible = on; }
   runnerFor(id) { let f = this.runnerOf.get(id); if (!f) { f = this.runnerPool.find((r) => !r.used) || this.runnerPool[0]; f.used = true; f.id = id; this.runnerOf.set(id, f); f.phase = 0; f.px = null; } f.root.visible = true; return f; }
   onEvent(e, m) {
     if (e.type === 'half') { this.dressAll(m); }
     else if (e.type === 'batter') this.newBatter(m);
     else if (e.type === 'windup') { this.wu = { t: 0, dur: Math.max(0.2, m.timer) }; this.ball.clearTrail(); }
     else if (e.type === 'release') { this.follow = 0.55; this.ballShown = true; this.ballKind = 'pitch'; this.wu = null; }
-    else if (e.type === 'hit') { this.activePlay = m.play; this.ballKind = 'play'; this.batter.root.visible = false; this.ball.clearTrail(); const r = this.runnerFor(m.batter.id); r.px = null; }
+    else if (e.type === 'hit') { this.activePlay = m.play; this.ballKind = 'play'; if (!this.batter.isRig) this.batter.root.visible = false; this.ball.clearTrail(); const r = this.runnerFor(m.batter.id); r.px = null; }
     else if (e.type === 'swing') { this.swingStart = m.tFlight; }
     else if (e.type === 'result' && !this.activePlay && this.ballKind === 'pitch') this.ballKind = 'glove';
   }
@@ -61,11 +64,13 @@ export class Stage {
     const v = f.px == null || dt <= 0 ? 0 : Math.hypot(x - f.px, z - f.pz) / dt;
     f.vs = (f.vs ?? 0) + (v - (f.vs ?? 0)) * Math.min(1, dt * 10);
     f.root.position.x = x; f.root.position.z = z; this._face(f, x, z, f.vs, dt, tx, tz);
+    if (f.isRig) { f.px = x; f.pz = z; f.x = x; f.z = z; drivePitcher(f, this.match, { play: this.activePlay, wu: this.wu, mode, dt, t: this.t, ball: this.ballPos }); return; }
     const y = f.root.position.y; pose(f, mode || (f.vs > 0.9 ? 'run' : 'ready'), { v: f.vs, dt, t: this.t, ...extra }); f.root.position.y += y * 0; f.px = x; f.pz = z; f.x = x; f.z = z;
   }
 
   /** Place everything for this frame. `snap` is play.js's snapshot while a ball is in play (or null). */
   update(m, snap, dt) {
+    this.match = m;
     this.t += dt; if (this.wu) this.wu.t += dt; if (this.follow > 0) this.follow -= dt;
     const live = this.activePlay && snap;
     const flight = m.phase === 'flight' || m.phase === 'windup' || m.phase === 'ready' || m.phase === 'meter' || (m.phase === 'result' && !this.activePlay);
@@ -100,7 +105,11 @@ export class Stage {
 
     // the batter in the box
     const b = this.batter;
-    if (b.root.visible && !live) {
+    if (b.isRig) {
+      // the rig batter is left in the box for the follow-through, until the sim's batter-runner sets off
+      if (live && !snap.R.some((r) => r.isBatter && r.delay > 0)) this._show(b, false);
+      if (b.root.visible) { b.root.position.set(b.x, 0, b.z); driveBatter(b, m, { wu: this.wu, dt, t: this.t, ball: this.ballPos }); }
+    } else if (b.root.visible && !live) {
       let mode = 'stance', p = 0;
       if (m.swung && (m.phase === 'flight' || m.phase === 'result')) { mode = 'swing'; p = (m.tFlight - m.swung.tPress) / SWING_LAG; if (m.phase === 'result') p = 1.1; }
       pose(b, mode, { p, dt, t: this.t });
