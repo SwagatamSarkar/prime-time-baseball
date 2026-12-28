@@ -1,6 +1,6 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 28, 2026, at 0.9.2. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 28, 2026, at 0.9.3. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
 Step 1 (foundations and CI) is built, merged and live. Its gate is still open: the owner's frame-rate reading from a phone. Open https://swagatamsarkar.github.io/prime-time-baseball/?fps=1 , play a half-inning, and note the line at the left (frames a second, longest frame, tier, draws).

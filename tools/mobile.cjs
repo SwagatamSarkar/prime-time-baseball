@@ -2,7 +2,7 @@
 // menu), no two overlap, none is covered by a graphic, and each is at least 44 px. Faults the layout has today are listed in
 // tools/mobile.known.json and do not fail the run; anything new does. A fixed fault is reported so it can be taken off the list.
 // Usage: npm run build && node tools/mobile.cjs [--update]   (--update rewrites the known list)
-const { open, outDir, SLOW } = require('./lib/browser.cjs');
+const { open, outDir, logPage, SLOW } = require('./lib/browser.cjs');
 const fs = require('fs'), path = require('path');
 const KNOWN = path.join(__dirname, 'mobile.known.json');
 const OUT = outDir('mobile');
@@ -30,13 +30,15 @@ function measure() {
 }
 
 (async () => {
-  const { base, browser, close } = await open();
+  const { base, browser, close } = await open('mobile');
+  fs.rmSync(`${OUT}/browser.log`, { force: true });
   const found = new Set(), errors = [];
   for (const [w, h] of SIZES) {
     const size = `${w}x${h}`;
     const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
     const page = await context.newPage();
     page.setDefaultTimeout(SLOW);
+    logPage(page, 'mobile', size);
     page.on('pageerror', (e) => errors.push(`${size}: page error: ${e.message}`));
     const until = (fn) => page.waitForFunction(fn, null, { timeout: SLOW, polling: 100 });
     const check = async (screen) => {
