@@ -33,7 +33,7 @@ import { pressureOf, Momentum } from './pressure.js';
 import { controlsHint, swingCue, swingFeedback } from './coach.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
-const BUILD = '0.12.0';
+const BUILD = '0.21.0';
 const $ = (id) => document.getElementById(id);
 const canvas = $('c'), ov = $('ov'), octx = ov.getContext('2d');
 let renderer;

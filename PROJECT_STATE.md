@@ -1,6 +1,6 @@
 # Project state: Prime Time Baseball
 
-Dec 28, 2026, version 0.20.0, engine v0.23.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
+Dec 28, 2026, version 0.21.0, engine v0.23.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
 
 ## Built
 Modern MLB rules (simplified) in `src/rules/`, a "why" line for surprising calls, suggested plays and a rules guide. Full 3 or 9 inning games (you pitch and bat; fielding and running are automatic), 15 parks, 15 clubs, day, dusk and night, four kinds of weather, TV presentation, replays, daily game and share links.
@@ -17,7 +17,7 @@ Playable pitching changes, steals, bunts, pinch hitters, the shared rig for all 
 - R does nothing until a ball has been put in play.
 - The pitcher, batter and catcher use the new figures; everyone else (including the batter once he runs) uses the old ones until step 6.
 - In portrait the strike zone is small while pitching: aim by the ring and the pitch tracker.
-- Balance is low against real baseball: 2.32 runs per team per 9 innings, strikeouts 21.93%, walks 5.33%, home runs 2.23%, no hit batters in 30 games.
+- Balance is low against real baseball: strikeouts 9.5% and walks 4.35% (4.78 runs per team per 9 innings and home runs 3.68% are near or above it), no hit batters in 30 games.
 
 - Inside-the-park home runs and errors are far more common than in real baseball.
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.21.0: easier to hit on Rookie and Pro, a better computer batter (Dec 28, 2026)
+- Your aim can be further off on Rookie (1.6 times) and Pro (1.25 times). Before, difficulty only changed the timing window, and the aim circle was the same on every level. Rookie's timing window is a little wider too.
+- The computer batter is better on every level, most on Rookie, where it could hardly hit.
+- `node tools/difficulty.mjs` measures both (60 games a level, a stand-in player with sloppy aim):
+
+| | Rookie | Pro | All-Star | Legend |
+|---|---|---|---|---|
+| Your swings that touch the ball | 63% to 92% | 56% to 70% | 53% to 51% | 47% to 47% |
+| Your strikeouts | 30% to 9% | 41% to 25% | 45% to 47% | 51% to 51% |
+| Computer's swings that touch the ball | 58% to 72% | 71% to 79% | 77% to 82% | 83% to 87% |
+| Computer's strikeouts | 37% to 21% | 24% to 15% | 17% to 13% | 13% to 9% |
+| Computer runs a 3-inning game | 1.05 to 1.55 | 1.40 to 1.95 | 2.00 to 2.15 | 2.45 to 2.72 |
+
+- Balance baseline (computer on both sides, Pro, 30 games of 9 innings): runs per team 2.32 to 4.78, strikeouts 21.93% to 9.5%, walks 5.33% to 4.35%, home runs 2.23% to 3.68%. Runs are now near real baseball; strikeouts are well under it.
+- Fingerprints and the simulation build moved, so daily games and old share links play differently.
+- **Not verified:** how it feels by hand, which is what decides these numbers.
+
 ## 0.20.0: following the ball, closer batting on an upright phone (Dec 28, 2026)
 - After a hit there is one high shot for the whole play. It is framed on the diamond and where the ball will come down, so it hardly moves; there is no second cut when the ball is fielded.
 - The ball is marked with a ring of one size, a line to the ground under it and a circle where it will land. A ball out of the picture gets a ring at the edge.

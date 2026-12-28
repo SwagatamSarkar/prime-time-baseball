@@ -16,7 +16,7 @@ A TV-broadcast-style baseball game that runs in the browser, on a laptop or a ph
 - A phone layout with touch aim: drag anywhere, and press the big button with the other thumb.
 
 ## How to bat
-Put the gold ring on the ball and press **just before** it arrives: the bat takes 0.15 s to get there. The white ring closes and turns green at the right moment. Aim a little under the ball to lift it. If it is still hard, pick Rookie, or "Timing assist" under Batting in the settings.
+Put the gold ring on the ball and press **just before** it arrives: the bat takes 0.15 s to get there. The white ring closes and turns green at the right moment. Aim a little under the ball to lift it. If it is still hard, pick Rookie (a wider aim circle and more time), or "Timing assist" under Batting in the settings.
 
 ## Controls
 | Key | Does |
@@ -31,7 +31,7 @@ Put the gold ring on the ball and press **just before** it arrives: the bat take
 | Esc or P | pause |
 
 ## Where it stands
-Version 0.20.0, being upgraded one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). Done: the rules engine, new pitcher, batter and catcher figures ([notes](docs/Figure%20sample.md)), reworked cameras and phone controls, batting help and a new menu. Next: fielders and runners on the new figures, then steals, bunts, pitching changes and pinch hitters, a Charlotte park and the other stadiums, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+Version 0.21.0, being upgraded one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). Done: the rules engine, new pitcher, batter and catcher figures ([notes](docs/Figure%20sample.md)), reworked cameras and phone controls, batting help and a new menu. Next: fielders and runners on the new figures, then steals, bunts, pitching changes and pinch hitters, a Charlotte park and the other stadiums, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
 
 ## Running it
 ```
