@@ -1,17 +1,16 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 28, 2026, at 0.19.0 on `main`, with 0.20.0 waiting on PR #26. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 28, 2026, at 0.20.0 on `main`. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-1. **PR #26** (branch `cameras-after-hit`, 0.20.0): one steady shot after a hit with the ball marked, and closer batting on an upright phone. Gate green. The owner must see the frames first: `test-output/frames/sheet-*.png` (git-ignored, on the owner's Mac). Merge only on their word.
-2. **Fielders and runners on the new body** (rest of step 6). Not started. Use a lighter level of detail (`rig.setLod`), measure with `tools/figurecost.cjs`, watch the phone frame rate. Show frames before merging.
-3. **Step 5, depth:** steals, bunts, pinch hitters, pitching changes. One change to the simulation per pull request, with before and after numbers.
-4. **Charlotte park** (step 7).
+1. **Fielders and runners on the new body** (rest of step 6). Not started. Use a lighter level of detail (`rig.setLod`), measure with `tools/figurecost.cjs`, watch the phone frame rate. Show frames before merging.
+2. **Step 5, depth:** steals, bunts, pinch hitters, pitching changes. One change to the simulation per pull request, with before and after numbers.
+3. **Charlotte park** (step 7).
 
 The owner asked for that order.
 
 **Owed by the owner:**
-- Frames for PR #26.
+- How the new after-hit camera and closer upright batting (0.20.0, merged on the frames) feel on a real device.
 - On a real phone: does PITCH answer after turning from landscape to upright? If not, open with `?fps=1` and report the whole line: it shows what the last tap landed on.
 - Does batting feel fair with the hints and the timing ring?
 - A look at the new menu and the momentum row.
@@ -22,6 +21,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 ## Done since 0.17.0
 - 0.18.0: control hints, swing timing ring, early/late and high/low feedback (`src/coach.js`); hardening for phone rotation (not reproduced in emulation).
 - 0.19.0: matchup menu, momentum and pressure on the score bug (`src/pressure.js`), README and state docs.
+- 0.20.0: one steady shot after a hit with the ball marked; closer batting on an upright phone.
 - Old merged branches deleted, local and on GitHub.
 
 ## How the work is done
