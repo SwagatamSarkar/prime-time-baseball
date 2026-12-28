@@ -35,6 +35,8 @@
     #tracker{right:14px;top:max(12px,env(safe-area-inset-top));width:118px;height:150px;border-radius:6px;box-shadow:0 4px 18px #0008}
     #pinfo{right:14px;top:calc(max(12px,env(safe-area-inset-top)) + 156px);width:118px;box-sizing:border-box;background:var(--glass);border-radius:6px;padding:4px 8px;text-align:center;opacity:0;transition:opacity .2s}
     #pinfo.show{opacity:1}#pinfo b{font-size:28px;color:var(--gold)}#pinfo small{margin-left:3px;color:var(--dim)}#pinfo span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+    #radar{right:14px;top:calc(max(12px,env(safe-area-inset-top)) + 226px);width:130px;height:120px;border-radius:6px;box-shadow:0 4px 18px #0008;display:none}
+    #radar.show{display:block}
     /* ---- lower third and caption */
     #lower{left:0;bottom:84px;display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#0b1220f0,#0b1220c0 80%,#0b122000);padding:8px 60px 8px 14px;transform:translateX(-110%);transition:transform .35s cubic-bezier(.2,.9,.2,1);border-left:6px solid var(--gold);min-width:300px}
     #lower.show{transform:none}
@@ -77,7 +79,7 @@
     #tools{right:14px;bottom:14px;display:flex;gap:8px;pointer-events:auto;opacity:.9}
     #tools button{padding:6px 10px;font-size:12px}
     /* ---- menu */
-    .panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;overflow:auto;padding:18px;box-sizing:border-box;background:linear-gradient(100deg,#05080dee 0,#05080dcc 45%,#05080d55 100%)}
+    .panel{position:fixed;inset:0;display:none;align-items:safe center;justify-content:center;overflow:auto;padding:18px;box-sizing:border-box;background:linear-gradient(100deg,#05080dee 0,#05080dcc 45%,#05080d55 100%)}
     .card{width:min(760px,100%);display:flex;flex-direction:column;gap:12px}
     .card h1{margin:0;font-size:clamp(34px,6vw,58px);letter-spacing:.04em;text-transform:uppercase;line-height:1}
     .card h1 small{display:block;font-size:.3em;letter-spacing:.4em;color:var(--gold);margin-bottom:6px}
@@ -90,7 +92,41 @@
     #venue b{font-size:19px}#venue span{display:block;color:var(--dim);font-size:13px}
     .note{color:var(--dim);font-size:12px}
     #pause .card,#over .card{align-items:center;text-align:center}
-    @media (max-width:640px){#why{left:8px;top:calc(max(12px,env(safe-area-inset-top)) + 122px);max-width:calc(100vw - 132px);font-size:12px}#picker{bottom:92px;width:max-content;max-width:calc(100vw - 8px);flex-wrap:wrap;justify-content:center;gap:4px}#picker button{padding:9px 9px;min-height:44px}#bug .tm{grid-template-columns:6px 38px 28px}#wp{display:none}#tracker{width:92px;height:116px}#pinfo{top:calc(max(12px,env(safe-area-inset-top)) + 122px);width:92px}#hint{display:none}#lower{bottom:196px}#lower b{font-size:16px}}
+    /* ---- phones: every control at least 44 px; the small buttons go to the top, the thumbs' controls to the bottom */
+    @media (pointer:coarse),(max-width:640px),(max-height:500px){
+      .panel button,.grid select{min-height:44px}
+      #hint,#wp{display:none}
+      #tools{top:max(8px,env(safe-area-inset-top));bottom:auto;right:auto;left:50%;transform:translateX(-50%);gap:4px}
+      #tools button{min-width:52px;min-height:44px;padding:6px 5px;background:#0a101ad0}
+      #act{right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:112px;height:76px;padding:0}
+      #picker{gap:4px}#picker button{min-height:44px;min-width:44px;padding:9px 9px;background:#0a101ad0}#picker button.on{background:var(--gold)}
+      #cap{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 52px);font-size:14px;padding:5px 14px}
+      #rtag{bottom:auto;right:auto;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 90px)}
+      #bug .tm{grid-template-columns:6px 38px 28px}
+      #tracker{width:92px;height:116px}#pinfo{top:calc(max(12px,env(safe-area-inset-top)) + 122px);width:92px}#pinfo b{font-size:22px}
+      #lower{min-width:0;padding:5px 36px 5px 10px}#lower b{font-size:15px}#lower span{font-size:12px}#lower em{display:none}
+      #why{font-size:12px}
+    }
+    /* landscape: radar under the score, pitches along the bottom */
+    @media (pointer:coarse) and (orientation:landscape),(max-height:500px){
+      #tools{left:auto;right:114px;transform:none}
+      #radar{left:14px;right:auto;top:calc(max(12px,env(safe-area-inset-top)) + 96px);width:112px;height:104px}
+      #picker{left:max(10px,env(safe-area-inset-left));transform:none;bottom:max(10px,env(safe-area-inset-bottom))}
+      #meter{bottom:64px}
+      #lower{bottom:62px}
+why{left:134px;top:calc(max(12px,env(safe-area-inset-top)) + 96px);max-width:220px}
+    }
+    /* portrait: the radar beside the big button, the pitches in a row above them, the small buttons under the score */
+    @media (max-width:640px) and (orientation:portrait){
+      #tools{left:8px;transform:none;top:calc(max(8px,env(safe-area-inset-top)) + 104px)}
+      #cap{top:calc(max(8px,env(safe-area-inset-top)) + 156px);max-width:calc(100vw - 124px);left:8px;transform:none;white-space:normal;border-radius:10px}#cap.show{transform:none}
+      #radar{left:10px;right:auto;top:auto;bottom:max(10px,env(safe-area-inset-bottom));width:120px;height:108px}
+      #picker{bottom:126px;width:max-content;max-width:calc(100vw - 8px);flex-wrap:wrap;justify-content:center}
+      /* (wider fonts wrap the pitches onto two rows: leave room for both) */
+      #meter{bottom:228px}#lower{bottom:250px}
+      #why{left:8px;top:calc(max(12px,env(safe-area-inset-top)) + 210px);max-width:calc(100vw - 132px)}
+      #rtag{top:auto;left:10px;transform:none;bottom:312px}
+    }
   </style>
 </head>
 <body>
@@ -100,6 +136,7 @@
   <div class="hud" id="wp"></div>
   <canvas class="hud" id="tracker" width="236" height="300"></canvas>
   <div class="hud" id="pinfo"></div>
+  <canvas class="hud" id="radar" width="260" height="240"></canvas>
   <div class="hud" id="lower"></div>
   <div class="hud" id="cap"></div>
   <div class="hud" id="banner"></div>
@@ -119,7 +156,7 @@
     <div id="venue"></div>
     <div class="grid" id="opts"></div>
     <div class="row"><button class="big" id="play" type="button">Play ball</button><button class="big alt" id="daily" type="button">Daily game</button><button class="big alt" id="watch" type="button">Watch a game</button><button class="big alt" id="random" type="button">Surprise me</button></div>
-    <div class="note" id="menuNote">Pitch with Space (press to start the meter, press again near the white mark to release), aim with the mouse or arrow keys, pick a pitch with 1–4. Bat by moving the ring over the ball and pressing Space at the plate. Touch: drag to aim and use the big button.</div>
+    <div class="note" id="menuNote">Pitch with Space (press to start the meter, press again near the white mark to release), aim with the mouse or arrow keys, pick a pitch with 1–4. Bat by moving the ring over the ball and pressing Space at the plate. Touch: drag anywhere to move the aim, and press the big button with your other thumb.</div>
   </div></div>
   <div class="panel" id="pause"><div class="card"><h1>Paused</h1><div class="row"><button class="big" id="resume" type="button">Resume</button><button class="big alt" id="quit" type="button">Back to menu</button></div></div></div>
   <div class="panel" id="over"><div class="card" id="overCard"></div></div>

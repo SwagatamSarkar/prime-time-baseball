@@ -39,7 +39,7 @@ export const say = (k, rnd = Math.random) => { const a = SAY[k] || SAY.out; retu
 
 export class Broadcast {
   constructor($) {
-    this.$ = $; this.bannerT = 0; this.capT = 0; this.lowerT = 0; this.dots = []; this.speech = false; this.lastCap = '';
+    this.$ = $; this.bannerT = 0; this.capT = 0; this.lowerT = 0; this.dots = []; this.flip = false; this.speech = false; this.lastCap = '';
     this.zone = $('tracker'); this.zg = this.zone.getContext ? this.zone.getContext('2d') : null;
   }
   setSpeech(on) { this.speech = !!on && typeof speechSynthesis !== 'undefined'; }
@@ -90,14 +90,16 @@ export class Broadcast {
   hideBumper() { this.$('bumper').className = ''; }
   replayTag(on, text = 'REPLAY') { const el = this.$('rtag'); el.textContent = text; el.className = on ? 'show' : ''; this.$('wipe').className = on ? 'go' : 'go'; setTimeout(() => { this.$('wipe').className = ''; }, 520); }
 
+  hideBanner() { clearTimeout(this.bannerT); this.$('banner').className = ''; }
+
   // ------------------------------------------------------------ the pitch tracker (K-zone)
   clearDots() { this.dots.length = 0; this.drawZone(); }
   addDot(x, y, strike, type) { this.dots.push({ x, y, strike, type }); this.drawZone(); }
   drawZone(live) {
     const g = this.zg; if (!g) return; const c = this.zone, W = c.width, H = c.height;
     g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(8,14,24,0.74)'; g.fillRect(0, 0, W, H);
-    const cx = W / 2, sx = W / 1.5, X = (x) => cx + x * sx, Y = (y) => H - 14 - (y - 0.15) * ((H - 28) / 1.55);
-    g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2; g.strokeRect(X(-0.253), Y(1.14), 0.506 * sx, (1.14 - 0.46) * ((H - 28) / 1.55));
+    const cx = W / 2, sx = W / 1.5, X = (x) => cx + (this.flip ? -x : x) * sx, Y = (y) => H - 14 - (y - 0.15) * ((H - 28) / 1.55);
+    g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2; g.strokeRect(cx - 0.253 * sx, Y(1.14), 0.506 * sx, (1.14 - 0.46) * ((H - 28) / 1.55));
     g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 1; for (const k of [1 / 3, 2 / 3]) { g.beginPath(); g.moveTo(X(-0.253 + 0.506 * k), Y(1.14)); g.lineTo(X(-0.253 + 0.506 * k), Y(0.46)); g.moveTo(X(-0.253), Y(0.46 + 0.68 * k)); g.lineTo(X(0.253), Y(0.46 + 0.68 * k)); g.stroke(); }
     g.beginPath(); g.moveTo(X(-0.22), Y(0.12)); g.lineTo(X(0.22), Y(0.12)); g.strokeStyle = 'rgba(255,255,255,0.5)'; g.stroke();
     this.dots.slice(-8).forEach((d, i, a) => { const k = (i + 1) / a.length; g.beginPath(); g.arc(X(d.x), Y(d.y), 6 + 2 * k, 0, 7); g.fillStyle = d.strike ? `rgba(255,86,70,${0.35 + 0.65 * k})` : `rgba(90,200,255,${0.35 + 0.65 * k})`; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = i === a.length - 1 ? 2 : 0.6; g.stroke(); });

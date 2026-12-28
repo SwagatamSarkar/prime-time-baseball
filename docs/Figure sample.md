@@ -1,11 +1,11 @@
 # Figure sample (step 3): one pitcher and one batter
 
-Built Dec 28, 2026, at 0.15.0 on engine v0.23.0. **Waiting for the owner's verdict.** No other figure changes until then.
+Built Dec 28, 2026, at 0.15.0 on engine v0.23.0. **Approved by the owner, Dec 28, with the smooth body**, which is the default from 0.16.0. The other figures follow in step 6. The notes below are as at 0.15.0.
 
 ## Look at it
 - https://swagatamsarkar.github.io/prime-time-baseball/?rig=new&fps=1 : the shared rig with the smooth body.
 - `?rig=parts&fps=1` : the same rig and moves with the stacked-part body.
-- No `rig` option: the game as before.
+- From 0.16.0, no option gives the smooth body and `?rig=old` the earlier figures.
 
 Judge it by (from the rig guide): at phone size can you tell a pitch from a throw and a swing from a take; do feet stay planted and hands stay on the bat; does it hold up beside cricket at the same figure height; does the frame rate hold with a full field.
 

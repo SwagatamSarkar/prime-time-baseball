@@ -25,7 +25,8 @@ import { buildPark, buildSky } from './view.js';
 import { Stage } from './stage.js';
 import { lightFigures } from './rigfigures.js';
 import { Broadcast, say, pitchName } from './broadcast.js';
-import { Director, chooseShot } from './director.js';
+import { Director, chooseShot, preShot } from './director.js';
+import { drawRadar, radarMarks } from './radar.js';
 import { SoundFX } from './audio.js';
 import { canChange } from './states.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
@@ -44,8 +45,9 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 2400);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.4); scene.add(sun); scene.add(sun.target);
-// ?rig=new puts the pitcher and batter on the engine's shared rig (the step 3 sample); ?rig=parts is the same rig with its stacked-part body
-const rigBuild = { new: 'smooth', parts: 'classic' }[params.get('rig')] || null;
+// The pitcher and batter are on the engine's shared rig with the smooth body. ?rig=parts is the same rig with its stacked-part
+// body; ?rig=old is the earlier figures, for comparing frame rates and looks.
+const rigBuild = params.get('rig') === 'old' ? null : params.get('rig') === 'parts' ? 'classic' : 'smooth';
 const stage = new Stage(scene, { rig: rigBuild });
 const sound = new SoundFX();
 const bc = new Broadcast($);
@@ -116,7 +118,7 @@ function introScene() {
       { at: dur(2.6), fn: () => { sound.chime(); bc.bumper(`<h2>${esc(R.halfLabel(m.g) && m.opts.innings + '-inning game')}</h2><div class="vs"><span><i style="background:${a(away)}"></i>${esc(teamName(away))}</span><span>@</span><span><i style="background:${a(home)}"></i>${esc(teamName(home))}</span></div><h2>${esc(m.rosters.away.pitcher.name)} vs ${esc(m.rosters.home.pitcher.name)}</h2>`, 0); } },
       { at: dur(5.4), fn: () => { bc.bumper('<h1>Play ball!</h1>', 0, 'clear'); sound.cheer(0.5); sound.organTune('walkup'); } },
     ],
-    onEnd: () => { bc.hideBumper(); if (!st.lock) director.cut(cfg.camera === 'gameplay' ? 'batter' : 'tv'); bc.pitcherCard(m, 4000); afterScene(); },
+    onEnd: () => { bc.hideBumper(); if (!st.lock) director.cut(preShot(m, st)); bc.pitcherCard(m, 4000); afterScene(); },
   });
 }
 function afterScene() { /* the sim resumes by itself once no blocking scene is left */ }
@@ -130,7 +132,7 @@ function halfScene(e) {
     block: true, dur: dur(3.4),
     steps: [{ at: 0.05, fn: () => bc.bumper(`<h2>${esc(g.half === 'top' ? 'Heading to the top of the ' + R.ordinal(g.inning) : 'Heading to the bottom of the ' + R.ordinal(g.inning))}</h2><h1>${esc(m.teams.away.abbr)} ${g.score.away} — ${g.score.home} ${esc(m.teams.home.abbr)}</h1>${line}`, 0) },
       { at: dur(2.4), fn: () => { if (g.inning === 7 && g.half === 'bot') sound.organTune('stretch'); } }],
-    onEnd: () => { bc.hideBumper(); if (!st.lock) director.cut('tv'); bc.pitcherCard(m, 3600); },
+    onEnd: () => { bc.hideBumper(); if (!st.lock) director.cut(preShot(m, st)); bc.pitcherCard(m, 3600); },
   });
   void ended; void e;
 }
@@ -190,7 +192,7 @@ function onEvent(e) {
       refreshBug(); buildPicker(); renderHint();
       if (state === 'game') setTimeout(() => { if (m && m.phase !== 'over' && !st.cutscene) bc.batterCard(m); }, 350);
       sound.setPressure(noiseBase(R.leverage(m.g)));
-      if (!st.cutscene && !st.homer && !st.lock) director.cut(preShot());
+      if (!st.cutscene && !st.homer && !st.lock) director.cut(preShot(m, st));
       bc.hidePitchInfo();
       if (state === 'game') showTip();
       break;
@@ -207,7 +209,7 @@ function onEvent(e) {
       flags |= 2; st.hadPlay = true; st.fielded = false; st.homer = false;
       const l = m.lastLoc || [0, 0.8]; bc.addDot(l[0], l[1], isStrike(l[0], l[1]));
       sound.crack(e.q); fx.trigger({ hitStop: 0.03 + 0.05 * e.q, slowDur: 0.55, slowScale: 0.5, shake: 0.15 + 0.25 * e.q, shakeDur: 0.25 });
-      if (!st.lock) director.cut('track'); mood.hit('tense'); sound.ooh(0.4 + 0.5 * e.q);
+      mood.hit('tense'); sound.ooh(0.4 + 0.5 * e.q);
       bc.caption(`${Math.round(e.ev * 2.237)} mph off the bat · launch angle ${Math.round(e.la)}°`, 2400); break;
     }
     case 'play:catch': case 'play:field': st.fielded = true; sound.glove(); if (e.type === 'play:catch') sound.clap(3, 0.4); break;
@@ -279,8 +281,6 @@ function onOver(e) {
   }, dur(3200) * 1000);
 }
 
-function preShot() { return st.camera === 'gameplay' ? (m.humanBats && !m.humanPitches ? 'batter' : m.humanPitches && !m.humanBats ? 'pitcher' : 'tv') : 'tv'; }
-
 // ------------------------------------------------------------ replays
 function startReplay() {
   if (state !== 'game' || rplay || st.cutscene) return false;
@@ -289,7 +289,7 @@ function startReplay() {
   const saved = new Float32Array(frameSize(nodes)); capture(nodes, saved);
   rplay = { ring, t: timing.replayStart(ring), tmp: new Float32Array(ring.size), saved, hitAt: null };
   for (let i = 0; i < ring.length; i++) if (ring.flag(i) & 2) { rplay.hitAt = ring.time(i); break; }
-  go('replay'); bc.replayTag(true); sound.sting('open'); director.cut('replaySide'); bc.hidePitchInfo();
+  go('replay'); bc.hideBanner(); bc.replayTag(true); sound.sting('open'); director.cut('replaySide'); bc.hidePitchInfo();
   return true;
 }
 function stepReplay(raw) {
@@ -300,7 +300,7 @@ function stepReplay(raw) {
 }
 function endReplay() {
   if (!rplay) return; apply(nodes, rplay.saved); rplay = null; bc.replayTag(false);
-  const s = $('rtag'); s.className = ''; go(m.done ? 'over' : 'game'); director.cut(m.phase === 'play' ? 'field' : preShot());
+  const s = $('rtag'); s.className = ''; go(m.done ? 'over' : 'game'); director.cut(m.phase === 'play' ? 'field' : preShot(m, st));
 }
 
 // ------------------------------------------------------------ input
@@ -333,10 +333,26 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') togglePause();
 });
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
-canvas.addEventListener('pointerdown', (e) => { sound.init(); if (state === 'game' && m && (m.humanBats || m.humanPitches)) aimFromPointer(e.clientX, e.clientY); if (e.pointerType === 'mouse') primary(); else if (scenes.length) primary(); });
-canvas.addEventListener('pointermove', (e) => { if (state === 'game' && m && !st.cutscene && (m.humanBats || m.humanPitches) && (e.pointerType === 'mouse' || e.buttons)) aimFromPointer(e.clientX, e.clientY); });
+// A mouse points at the spot. A thumb drags: the ring moves by how far the thumb moves, from anywhere on the screen.
+const DRAG = 0.0042;   // metres on the plate per CSS pixel: about 120 px of drag crosses the strike zone
+let drag = null;
+const canAim = () => state === 'game' && m && !st.cutscene && (m.humanBats || m.humanPitches);
+canvas.addEventListener('pointerdown', (e) => {
+  sound.init();
+  if (e.pointerType === 'mouse') { if (canAim()) aimFromPointer(e.clientX, e.clientY); primary(); return; }
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (scenes.length) primary();
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') { if (canAim()) aimFromPointer(e.clientX, e.clientY); return; }
+  if (!drag || drag.id !== e.pointerId || !canAim()) return;
+  // which way +x runs on screen depends on the end the camera is at
+  const right = Math.sign(proj(aim.x + 0.1, aim.y, PLATE_Z)[0] - proj(aim.x, aim.y, PLATE_Z)[0]) || 1;
+  aim.x = Math.max(-0.75, Math.min(0.75, aim.x + (e.clientX - drag.x) * DRAG * right)); aim.y = Math.max(0.1, Math.min(1.7, aim.y - (e.clientY - drag.y) * DRAG));
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, (e) => { if (drag && drag.id === e.pointerId) drag = null; });
 $('act').addEventListener('pointerdown', (e) => { e.preventDefault(); primary(); });
-function cycleCamera() { st.camera = st.camera === 'broadcast' ? 'gameplay' : 'broadcast'; cfg.camera = st.camera; saveCfg(); director.cut(preShot()); bc.caption(`Camera: ${st.camera === 'broadcast' ? 'broadcast (centre field)' : 'gameplay (close)'}`, 1500); }
+function cycleCamera() { st.camera = st.camera === 'broadcast' ? 'gameplay' : 'broadcast'; cfg.camera = st.camera; saveCfg(); if (m) director.cut(preShot(m, st)); bc.caption(`Camera: ${st.camera === 'broadcast' ? 'broadcast (centre field)' : 'gameplay (close)'}`, 1500); }
 function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = mu ? 'Muted' : 'Sound'; }
 function togglePause() { if (state === 'menu' || state === 'over') return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; sound.hush(paused); }
 $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
@@ -346,7 +362,8 @@ function intentionalWalk() { if (humanTurn() && m.intentionalWalk()) sound.ui();
 function buildPicker() {
   const el = $('picker'); if (!m || !m.humanPitches || m.phase === 'over') { el.style.display = 'none'; return; }
   el.style.display = 'flex'; el.innerHTML = m.pitcher.types.map((t, i) => `<button type="button" data-i="${i}" class="${m.sel.type === t ? 'on' : ''}">${i + 1} · ${esc(PITCH_TYPES[t].name)}</button>`).join('') + '<button type="button" data-i="walk" title="Intentional walk (I)">Walk</button>';
-  el.onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'walk') intentionalWalk(); else selectPitch(Number(b.dataset.i)); };
+  const press = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'walk') intentionalWalk(); else selectPitch(Number(b.dataset.i)); };
+  el.onpointerdown = press; el.onclick = (e) => { if (e.detail === 0) press(e); };   // detail 0: the keyboard
 }
 function renderHint() {
   if (!m) return; let t = '';
@@ -415,12 +432,13 @@ function venueCard() {
 }
 function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(buildPreview, 180); }
 async function buildPreview() {
+  if (state !== 'menu') return;   // a game started before this delayed redraw: it must not replace the park or hide the players
   const p = pickPark(cfg), wx = cfg.weather === 'auto' ? Object.keys(p.climate).sort((a, b) => p.climate[b] - p.climate[a])[0] : cfg.weather;
   park = p; time = timeFor(p, cfg.time); weather = wx; look = lookFor(time, weather);
   stage.group.visible = false; buildScene(p, teamById(cfg.home), teamById(cfg.away), 1); mood = mood || new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {} });
 }
 function toMenu() {
-  go('menu'); m = null; scenes = []; rplay = null; $('over').style.display = 'none'; $('bumper').className = ''; bc.hidePitchInfo(); $('picker').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
+  go('menu'); m = null; $('radar').classList.remove('show'); scenes = []; rplay = null; $('over').style.display = 'none'; $('bumper').className = ''; bc.hidePitchInfo(); $('picker').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
   ['bug', 'wp', 'tracker', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'hidden'; });
   $('menu').style.display = 'flex'; renderMenu(); schedulePreview();
 }
@@ -480,14 +498,18 @@ function frame(now) {
       if (autoReplayAt > 0 && m.phase === 'result') { autoReplayAt -= raw; if (autoReplayAt <= 0) { autoReplayAt = -1; if (!st.homer) startReplay(); } }
     } else if (state === 'replay' && rplay) { stepReplay(raw); stage.update(m, null, 0); apply(nodes, rplay.tmp); }
     else if (state === 'over') { runScenes(raw); stage.update(m, lastSnap, raw); director.name !== 'final' && director.cut('final'); }
-    director.update(raw, { ball: stage.ballShown || true ? { x: stage.ballPos.x, y: stage.ballPos.y, z: stage.ballPos.z } : stage.ballPos, park, stage });
+    director.update(raw, { ball: stage.ballShown || true ? { x: stage.ballPos.x, y: stage.ballPos.y, z: stage.ballPos.z } : stage.ballPos, park, stage, aspect: innerWidth / innerHeight });
     if (mood) { const wv = mood.step(raw, { pressure: R.leverage(m.g), allowWave: m.phase === 'ready' }); if (wv) { waveT = 0; waveDur = wv; } }
     if (waveT >= 0) { waveT += raw; if (waveT > waveDur) waveT = -1; }
     parkView.step(now, mood.v, waveT >= 0 ? -3.14 + (waveT / waveDur) * 6.28 : -9);
     if (parkView.rain) parkView.rain.update(tsec, camera.position);
     if (tsec > thunderAt && weather === 'rain') { $('flash').style.opacity = 0.8; setTimeout(() => { $('flash').style.opacity = 0; sound.thunder(); }, 140); thunderAt = tsec + 18 + Math.random() * 30; }
-    if (state === 'game') bc.drawZone(stage.ballKind === 'pitch' && m.pitch ? [stage.ballPos.x, stage.ballPos.y] : null);
-    $('meter'); drawOverlay();
+    $('radar').classList.toggle('show', (state === 'game' || state === 'over') && !st.cutscene && !overShown);
+    if (state === 'game') drawRadar($('radar'), park, radarMarks(stage));
+    bc.flip = camera.position.z < 0;
+    const aiming = state === 'game' && m.humanPitches && !m.humanBats && (m.phase === 'ready' || m.phase === 'meter');
+    if (state === 'game') bc.drawZone(stage.ballKind === 'pitch' && m.pitch ? [stage.ballPos.x, stage.ballPos.y] : aiming ? [aim.x, aim.y] : null);
+    drawOverlay();
   }
   if (skyView) { skyView.update(now); skyView.group.position.set(camera.position.x, 0, camera.position.z); }
   // the camera, with the effects clock's shake and punch-in

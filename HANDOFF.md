@@ -1,11 +1,13 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 28, 2026, at 0.15.0. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 28, 2026, at 0.16.0. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-Step 3's figure sample is built and live behind `?rig=new`: see `docs/Figure sample.md`. **Wait for the owner's verdict before changing any other figure.** If it fails, the roadmap says to stop and choose between more engine rig work and tennis-level figures.
+Step 4 (cameras and phone controls) is built. Owed by the owner:
+- A full inning pitched and batted on phone and laptop (step 4's gate).
+- The phone frame rate (step 1's gate): https://swagatamsarkar.github.io/prime-time-baseball/?fps=1 , play a half-inning, note the line at the left. `?rig=old&fps=1` compares with the earlier figures.
 
-Step 1's gate is still open: the owner's frame-rate reading from a phone (https://swagatamsarkar.github.io/prime-time-baseball/?fps=1 , play a half-inning, note the line at the left). Ask for it, with `?rig=new&fps=1` too.
+Next in the roadmap is step 5 (depth). The owner may choose to bring the Charlotte park (step 7, prompt 4) forward: ask.
 
 ## How the work is done
 - A feature branch and a pull request for each change. Never push to `main`. Merge when `gate` is green.
@@ -28,9 +30,10 @@ Step 1's gate is still open: the owner's frame-rate reading from a phone (https:
 ## Where things stand
 - Engine v0.23.0. CI: `.github/workflows/checks.yml`; push to `gate` takes about 2 minutes.
 - Branch protection on `main` was not set on Dec 28: see "Repository settings" in `DEPLOY.md`.
-- Known faults are in `PROJECT_STATE.md`; the phone layout ones are listed in `tools/mobile.known.json`.
+- Known faults are in `PROJECT_STATE.md`. `tools/mobile.known.json` is empty: keep it so.
 
 ## Working notes
+- Show the owner frames before merging a camera change.
 - Upgrading the engine needs `npm install --allow-git=all github:SwagatamSarkar/prime-time-engine#vX.Y.Z`, then `npm ci` to confirm.
 - `BUILD` in `src/main.js` is the simulation build (it seeds the daily game and marks share links), not the package version. Change it only when the simulation changes.
 - A new club goes at the end of `TEAMS`; the daily game draws from the first 14.

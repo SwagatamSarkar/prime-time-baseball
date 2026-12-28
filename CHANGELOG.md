@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.16.0: cameras and phone controls (Dec 28, 2026)
+- Pitching: the centre-field camera rises and widens to show the mound, the batter and more of the ground (broadcast camera only; the close gameplay camera is unchanged).
+- A field radar shows the park, fielders, runners and ball.
+- The camera holds on the plate for 0.35 s after contact, and the batter stays for the follow-through.
+- Side replay camera moved off the dugout; the REPLAY tag no longer covers buttons; the home run banner clears when a replay starts.
+- Strikeouts and walks cut to a middle-distance shot of the batter (the old close shot could never trigger).
+- Phones: every control is at least 44 px with no overlaps (`tools/mobile.known.json` is now empty), small buttons at the top, pitches and the big button at the bottom.
+- Touch aim: drag anywhere and the ring moves with your thumb; buttons respond while the other thumb is aiming.
+- The pitch tracker is drawn from the same end as the camera, and shows your aim while you pitch.
+- The pitcher and batter use the approved smooth body by default. `?rig=old` shows the earlier figures, `?rig=parts` the stacked-part body.
+- Fixed: a game started just after the page loaded could show no players.
+- No change in play: determinism and fingerprints are unchanged.
+- **Not verified:** a real phone, laptop or GPU; touch with real thumbs (emulated only); a full inning by hand; how the motion looks on a device.
+
 ## 0.15.0: figure sample, one pitcher and one batter on the shared rig (Dec 28, 2026)
 - `?rig=new` puts the pitcher and batter on the engine's rig with the smooth body: a full delivery, and a stance, load, swing and follow-through with the bat in both hands. `?rig=parts` uses the stacked-part body. Without the option the game looks as before.
 - Engine v0.23.0 (planted feet, carried momentum, baseball props, elbow and knee directions, cap colour).
