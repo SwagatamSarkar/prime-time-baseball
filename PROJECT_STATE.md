@@ -12,7 +12,6 @@ Playable pitching changes, steals, bunts, pinch hitters, signature stadiums, rec
 
 ## Known faults
 - Players are small in the after-hit view, and the new figures are thinner than the old ones there. A deep fly can leave the top of the picture (a ring marks it at the edge).
-- PITCH did not answer on the owner's phone after turning it to upright. Hardened in 0.18.0; not reproduced, so not confirmed fixed.
 - Phone frame rate at 0.17.0: 30 fps, worst 34 ms, low quality, 181 draws.
 - R does nothing until a ball has been put in play.
 - In portrait the strike zone is small while pitching: aim by the ring and the pitch tracker.
