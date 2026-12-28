@@ -1,6 +1,6 @@
 # Project state: Prime Time Baseball
 
-Dec 28, 2026, version 0.19.0, engine v0.23.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
+Dec 28, 2026, version 0.20.0, engine v0.23.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
 
 ## Built
 Modern MLB rules (simplified) in `src/rules/`, a "why" line for surprising calls, suggested plays and a rules guide. Full 3 or 9 inning games (you pitch and bat; fielding and running are automatic), 15 parks, 15 clubs, day, dusk and night, four kinds of weather, TV presentation, replays, daily game and share links.
@@ -11,7 +11,7 @@ The pitcher, batter and catcher are on the shared rig with the smooth body. A ra
 Playable pitching changes, steals, bunts, pinch hitters, the shared rig for all figures, signature stadiums, recorded sound.
 
 ## Known faults
-- From the owner's 0.17.0 play test: batting is a little far on an upright phone, and the camera after a hit is hard to follow. Both need a camera change, shown as frames first.
+- Players are small in the after-hit view, and fielders and runners are still the old figures. A deep fly can leave the top of the picture (a ring marks it at the edge).
 - PITCH did not answer on the owner's phone after turning it to upright. Hardened in 0.18.0; not reproduced, so not confirmed fixed.
 - Phone frame rate at 0.17.0: 30 fps, worst 34 ms, low quality, 181 draws.
 - R does nothing until a ball has been put in play.

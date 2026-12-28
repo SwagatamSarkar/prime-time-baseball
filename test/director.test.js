@@ -30,8 +30,8 @@ test('the director follows the match phase', () => {
   const d = new Director(), st = { camera: 'broadcast' };
   chooseShot(d, { phase: 'flight', humanBats: false, humanPitches: false }, st); assert.equal(d.name, 'tv');
   chooseShot(d, { phase: 'play' }, st); assert.equal(d.name, 'track');
-  st.fielded = true; chooseShot(d, { phase: 'play' }, st); assert.equal(d.name, 'field');
-  st.cutscene = true; chooseShot(d, { phase: 'ready', humanBats: false, humanPitches: false }, st); assert.equal(d.name, 'field', 'a cutscene keeps the camera');
+  st.fielded = true; chooseShot(d, { phase: 'play' }, st); assert.equal(d.name, 'track', 'one shot for the whole play');
+  st.cutscene = true; chooseShot(d, { phase: 'ready', humanBats: false, humanPitches: false }, st); assert.equal(d.name, 'track', 'a cutscene keeps the camera');
   st.cutscene = false; st.camera = 'gameplay'; chooseShot(d, { phase: 'ready', humanBats: true, humanPitches: false }, st); assert.equal(d.name, 'batter');
 });
 
@@ -63,8 +63,8 @@ test('the side replay camera is clear of the dugouts and on the batter\'s front 
 });
 
 test('an upright phone gets its own lens: batting wider, the rest closer, and the pitcher and batter still in the picture', () => {
-  assert.ok(SHOTS.plate({ aspect: 0.46 }).hfov > SHOTS.tv({ aspect: 2 }).hfov, 'batting is pulled back');
-  for (const name of ['tv', 'mound', 'midBatter', 'replaySide', 'field', 'track']) {
+  assert.ok(SHOTS.plate({ aspect: 0.46 }).hfov > SHOTS.tv({ aspect: 0.46 }).hfov, 'batting is a little wider than the pitch zoom');
+  for (const name of ['tv', 'mound', 'midBatter', 'replaySide', 'field']) {
     const c = { ...fake(), aspect: 0.46 };
     assert.ok(SHOTS[name](c, 1).hfov < SHOTS[name]({ ...c, aspect: 2 }, 1).hfov, name);
   }
@@ -81,5 +81,13 @@ test('after a hit the camera stays on the ground: the ball and home plate are in
     d.cut('track'); d.update(1 / 60, { ...fake(x, y, z), aspect }); d.apply(cam, aspect); cam.updateMatrixWorld(true);
     for (const p of [[x, y, z], [0, 0, -18.44], [0, 0, 0]]) { const v = new THREE.Vector3(...p).project(cam); assert.ok(Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.97, `aspect ${aspect}, ball ${x},${y},${z}: ${p} at ${v.x.toFixed(2)},${v.y.toFixed(2)}`); }
     assert.ok(d.look.y <= 3);
+  }
+});
+
+test('where the ball will come down is in the picture from the start of a fly', () => {
+  for (const aspect of [2.16, 0.46]) for (const [x, z] of [[-40, -70], [0, -100], [55, -65]]) {
+    const d = new Director(), cam = new THREE.PerspectiveCamera();
+    d.cut('track'); d.update(1 / 60, { ...fake(0, 2, -2), land: { x, z }, aspect }); d.apply(cam, aspect); cam.updateMatrixWorld(true);
+    for (const p of [[x, 0, z], [0, 0, 0], [0, 0, -38.8]]) { const v = new THREE.Vector3(...p).project(cam); assert.ok(Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.97, `aspect ${aspect}, landing ${x},${z}: ${p} at ${v.x.toFixed(2)},${v.y.toFixed(2)}`); }
   }
 });
