@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.18.0: help with batting, and turning the phone (Dec 28, 2026)
+- A line at the bottom says what to press or tap right now (menu: Control hints).
+- A white ring closes on your aim at the moment to press, and turns green (menu: Swing timing ring; on for Rookie and Pro).
+- After a swing: early or late, and whether the aim was high, low, inside or outside.
+- Fixed wording that said to press as the ball reaches the plate. The bat takes 0.15 s to get there, so on Pro that press missed.
+- Turning a phone: the page is put back and measured again, to fix PITCH not answering after landscape to portrait. `?fps=1` now also shows what the last tap landed on.
+- Fixed a broken style rule that left the "why" line in the wrong place on a landscape phone.
+- No change in play: determinism and fingerprints are unchanged.
+- **Not verified:** the turning fix on a real phone (it did not happen in emulation), and whether batting now feels fair.
+
 ## 0.17.0: the catcher on the shared rig, camera distances (Dec 28, 2026)
 - The catcher has the smooth body, a squat, a mitt that goes to where the pitch arrives, a chest protector, mask, helmet and shin guards. Brought forward from step 6; fielders and runners are still the old figures.
 - Batting (broadcast camera): the view is pulled back, on wide and upright screens.

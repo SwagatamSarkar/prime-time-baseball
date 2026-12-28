@@ -6,7 +6,7 @@
   <title>Prime Time Baseball</title>
   <style>
     :root{--ink:#f4f6fa;--dim:#9fb0c4;--glass:rgba(10,16,26,.82);--gold:#ffd04a;--red:#ff5a46;--blue:#4cc3ff}
-    html,body{margin:0;height:100%;background:#05080d;overflow:hidden;font:15px/1.35 "Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none}
+    html,body{margin:0;position:fixed;inset:0;height:100%;background:#05080d;overflow:hidden;font:15px/1.35 "Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none}
     canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
     canvas#ov{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
     .hud{position:fixed;pointer-events:none}
@@ -69,10 +69,12 @@
     #meter i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#4cc3ff,#ffd04a 75%,#ff5a46)}
     #meter u{position:absolute;left:80%;top:-5px;width:4px;height:24px;background:#fff;border-radius:2px;box-shadow:0 0 6px #fff}
     #picker{left:50%;bottom:22px;transform:translateX(-50%);display:none;gap:8px;pointer-events:auto}
+    #act{touch-action:none}
     button,select{font:600 14px "Segoe UI",system-ui,sans-serif;border:0;border-radius:8px;padding:9px 14px;background:#ffffff22;color:#fff;cursor:pointer}
     button:hover{background:#ffffff38}button.on{background:var(--gold);color:#2a2000}
     #act{position:fixed;right:16px;bottom:64px;padding:20px 26px;background:var(--gold);color:#2a2000;font-size:17px;display:none}
-    #hint{left:14px;top:calc(max(12px,env(safe-area-inset-top)) + 150px);color:var(--dim);font-size:12px;max-width:260px;text-shadow:0 1px 3px #000}
+    #coach{left:50%;bottom:122px;transform:translateX(-50%);width:max-content;max-width:min(520px,80vw);box-sizing:border-box;background:#05080dcc;border-radius:18px;padding:6px 16px;text-align:center;font-size:14px;opacity:0}
+    #coach.show{opacity:1}
     #why{left:14px;top:calc(max(12px,env(safe-area-inset-top)) + 232px);max-width:250px;background:#05080dcc;border-left:4px solid var(--gold);border-radius:4px;padding:7px 10px;font-size:13px;line-height:1.35;opacity:0;transition:opacity .25s}
     #why.show{opacity:1}
     #o_why,#o_tips{min-height:44px}
@@ -95,7 +97,8 @@
     /* ---- phones: every control at least 44 px; the small buttons go to the top, the thumbs' controls to the bottom */
     @media (pointer:coarse),(max-width:640px),(max-height:500px){
       .panel button,.grid select{min-height:44px}
-      #hint,#wp{display:none}
+      #wp{display:none}
+      #coach{font-size:13px;padding:5px 12px}
       #tools{top:max(8px,env(safe-area-inset-top));bottom:auto;right:auto;left:50%;transform:translateX(-50%);gap:4px}
       #tools button{min-width:52px;min-height:44px;padding:6px 5px;background:#0a101ad0}
       #act{right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:112px;height:76px;padding:0}
@@ -113,8 +116,9 @@
       #radar{left:14px;right:auto;top:calc(max(12px,env(safe-area-inset-top)) + 96px);width:112px;height:104px}
       #picker{left:max(10px,env(safe-area-inset-left));transform:none;bottom:max(10px,env(safe-area-inset-bottom))}
       #meter{bottom:64px}
-      #lower{bottom:62px}
-why{left:134px;top:calc(max(12px,env(safe-area-inset-top)) + 96px);max-width:220px}
+      #coach{bottom:90px;max-width:min(440px,56vw)}
+      #lower{bottom:142px}
+      #why{left:134px;top:calc(max(12px,env(safe-area-inset-top)) + 96px);max-width:220px}
     }
     /* portrait: the radar beside the big button, the pitches in a row above them, the small buttons under the score */
     @media (max-width:640px) and (orientation:portrait){
@@ -123,9 +127,9 @@ why{left:134px;top:calc(max(12px,env(safe-area-inset-top)) + 96px);max-width:220
       #radar{left:10px;right:auto;top:auto;bottom:max(10px,env(safe-area-inset-bottom));width:120px;height:108px}
       #picker{bottom:126px;width:max-content;max-width:calc(100vw - 8px);flex-wrap:wrap;justify-content:center}
       /* (wider fonts wrap the pitches onto two rows: leave room for both) */
-      #meter{bottom:228px}#lower{bottom:250px}
+      #meter{bottom:228px}#coach{bottom:252px;max-width:calc(100vw - 24px)}#lower{bottom:306px}
       #why{left:8px;top:calc(max(12px,env(safe-area-inset-top)) + 210px);max-width:calc(100vw - 132px)}
-      #rtag{top:auto;left:10px;transform:none;bottom:312px}
+      #rtag{top:auto;left:10px;transform:none;bottom:366px}
     }
   </style>
 </head>
@@ -141,7 +145,7 @@ why{left:134px;top:calc(max(12px,env(safe-area-inset-top)) + 96px);max-width:220
   <div class="hud" id="cap"></div>
   <div class="hud" id="banner"></div>
   <div class="hud" id="rtag">REPLAY</div>
-  <div class="hud" id="hint"></div>
+  <div class="hud" id="coach" role="status"></div>
   <div class="hud" id="why" role="status"></div>
   <div class="hud" id="meter"><i></i><u></u></div>
   <div class="hud" id="picker"></div>
@@ -156,7 +160,7 @@ why{left:134px;top:calc(max(12px,env(safe-area-inset-top)) + 96px);max-width:220
     <div id="venue"></div>
     <div class="grid" id="opts"></div>
     <div class="row"><button class="big" id="play" type="button">Play ball</button><button class="big alt" id="daily" type="button">Daily game</button><button class="big alt" id="watch" type="button">Watch a game</button><button class="big alt" id="random" type="button">Surprise me</button></div>
-    <div class="note" id="menuNote">Pitch with Space (press to start the meter, press again near the white mark to release), aim with the mouse or arrow keys, pick a pitch with 1–4. Bat by moving the ring over the ball and pressing Space at the plate. Touch: drag anywhere to move the aim, and press the big button with your other thumb.</div>
+    <div class="note" id="menuNote">Pitch with Space (press to start the meter, press again near the white mark to release), aim with the mouse or arrow keys, pick a pitch with 1–4. Bat by moving the ring over the ball and pressing Space just before it arrives (the white ring shows when). Touch: drag anywhere to move the aim, and press the big button with your other thumb.</div>
   </div></div>
   <div class="panel" id="pause"><div class="card"><h1>Paused</h1><div class="row"><button class="big" id="resume" type="button">Resume</button><button class="big alt" id="quit" type="button">Back to menu</button></div></div></div>
   <div class="panel" id="over"><div class="card" id="overCard"></div></div>

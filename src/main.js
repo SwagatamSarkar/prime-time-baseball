@@ -29,6 +29,7 @@ import { Director, chooseShot, preShot } from './director.js';
 import { drawRadar, radarMarks } from './radar.js';
 import { SoundFX } from './audio.js';
 import { canChange } from './states.js';
+import { controlsHint, swingCue, swingFeedback } from './coach.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
 const BUILD = '0.12.0';
@@ -58,7 +59,7 @@ const rec = new BallRecorder((size) => new FrameRing(1000, size));
 let nodes = null;
 
 // ------------------------------------------------------------ settings
-const DEFAULTS = { away: 'coyotes', home: 'gulls', park: 'home', time: 'auto', weather: 'auto', innings: 3, difficulty: 'pro', human: 'home', assist: 'full', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80, why: 'surprising', tips: 'auto' };
+const DEFAULTS = { away: 'coyotes', home: 'gulls', park: 'home', time: 'auto', weather: 'auto', innings: 3, difficulty: 'pro', human: 'home', assist: 'full', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80, why: 'surprising', tips: 'auto', hints: 'on', ring: 'auto' };
 let cfg = { ...DEFAULTS };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('baseball-cfg') || '{}')); } catch { /* storage may be off */ }
 const saveCfg = () => { try { localStorage.setItem('baseball-cfg', JSON.stringify(cfg)); } catch { /* storage may be off */ } };
@@ -99,7 +100,7 @@ function runScenes(raw) {
   if (done.length) { scenes = scenes.filter((s) => s.t < s.dur); for (const s of done) if (s.onEnd) s.onEnd(); }
   st.cutscene = scenes.some((s) => s.block);
   $('skip').classList.toggle('show', scenes.some((s) => s.block && s.skippable));
-  $('picker').style.visibility = st.cutscene ? 'hidden' : 'visible'; $('hint').style.opacity = st.cutscene ? 0 : 1;
+  $('picker').style.visibility = st.cutscene ? 'hidden' : 'visible';
 }
 function skipScene() { const s = scenes.find((x) => x.block && x.skippable); if (s) { s.t = s.dur; } }
 const dur = (x) => (cfg.cuts === 'short' ? x * 0.55 : x);
@@ -171,7 +172,7 @@ async function startGame(setup) {
   $('menu').style.display = 'none'; $('over').style.display = 'none'; $('pause').style.display = 'none'; $('bumper').className = '';
   go('game');
   for (const e of m.drain()) onEvent(e);
-  refreshBug(); buildPicker(); renderHint();
+  refreshBug(); buildPicker(); note_ = '';
   introScene();
 }
 
@@ -189,19 +190,19 @@ function onEvent(e) {
       refreshBug(); break;
     case 'batter':
       st.fielded = false; st.hadPlay = false; st.homer = false; recEnd = -1;
-      refreshBug(); buildPicker(); renderHint();
+      refreshBug(); buildPicker();
       if (state === 'game') setTimeout(() => { if (m && m.phase !== 'over' && !st.cutscene) bc.batterCard(m); }, 350);
       sound.setPressure(noiseBase(R.leverage(m.g)));
       if (!st.cutscene && !st.homer && !st.lock) director.cut(preShot(m, st));
       bc.hidePitchInfo();
       if (state === 'game') showTip();
       break;
-    case 'windup': sound.whoosh(); break;
+    case 'windup': sound.whoosh(); note_ = ''; break;
     case 'release': {
       nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags |= 1; recEnd = -1;
       bc.pitchInfo(e.mph, pitchName(e.ptype)); sound.whoosh(); break;
     }
-    case 'swing': sound.whoosh(); break;
+    case 'swing': sound.whoosh(); if (e.human) note_ = swingFeedback(m.swung, m.batter.hand, { aimed: m.opts.assist !== 'timing' }); break;
     case 'take': bc.addDot(e.x, e.y, e.strike); sound.pop(); sound.call(e.strike); break;
     case 'whiff': { const l = m.lastLoc || [0, 0.8]; bc.addDot(l[0], l[1], isStrike(l[0], l[1])); sound.pop(0.8); mood.hit(m.fielding === 'home' ? 'goodA' : 'goodB'); break; }
     case 'tip': sound.crack(0.15); break;
@@ -365,13 +366,16 @@ function buildPicker() {
   const press = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'walk') intentionalWalk(); else selectPitch(Number(b.dataset.i)); };
   el.onpointerdown = press; el.onclick = (e) => { if (e.detail === 0) press(e); };   // detail 0: the keyboard
 }
-function renderHint() {
-  if (!m) return; let t = '';
-  if (m.humanBats && m.humanPitches) t = 'Two players: the batter aims with the mouse and swings with Space; the pitcher picks with 1–4.';
-  else if (m.humanBats) t = m.opts.assist === 'timing' ? 'Timing assist: press Space (or the button) when the ball reaches the plate.' : 'Move the ring over the pitch, press Space (or click) as it reaches the plate. Aim a little under the ball to lift it.';
-  else if (m.humanPitches) t = 'Pick a pitch (1–4), aim with the mouse, press Space to start the meter and again on the white mark.';
-  else t = 'Sit back and watch. C changes the camera, R replays the last play.';
-  $('hint').textContent = t;
+// The line that says what to press now, or how the last swing went.
+const touch = matchMedia('(pointer:coarse)');
+let note_ = '';
+/** The closing ring that shows when to press: on for Rookie and Pro unless the menu says otherwise. */
+const ringOn = () => cfg.ring === 'on' || (cfg.ring === 'auto' && (cfg.difficulty === 'rookie' || cfg.difficulty === 'pro'));
+function renderCoach() {
+  const el = $('coach');
+  const text = !m || state !== 'game' || st.cutscene || paused || cfg.hints === 'off' ? '' : note_ || (humanTurn() ? controlsHint(m, { touch: touch.matches, ring: ringOn() }) : '');
+  if (el.textContent !== text) el.textContent = text;
+  el.classList.toggle('show', !!text);
 }
 
 // ------------------------------------------------------------ the overlay: strike zone, reticle, meter, buttons
@@ -394,6 +398,13 @@ function drawOverlay() {
       const rad = Math.max(10 * dpr, Math.abs(rx - cx)); octx.lineWidth = 3 * dpr; octx.strokeStyle = m.swung ? 'rgba(255,208,74,0.35)' : '#ffd04a'; octx.beginPath(); octx.arc(cx, cy, rad, 0, 7); octx.stroke();
       octx.lineWidth = 1.5 * dpr; octx.beginPath(); octx.moveTo(cx - rad * 0.4, cy); octx.lineTo(cx + rad * 0.4, cy); octx.moveTo(cx, cy - rad * 0.4); octx.lineTo(cx, cy + rad * 0.4); octx.stroke();
       m.reticle = [aim.x, aim.y];
+    }
+    const cue = ringOn() && m.phase === 'flight' && !m.swung && m.pitch ? swingCue(m.tFlight, m.pitch, m.diff.win * (0.9 + 0.2 * m.batter.contact)) : null;
+    if (cue) {
+      // with the timing assist there is no aim ring, so the cue closes on the middle of the zone
+      const full = m.opts.assist !== 'timing', [x, y] = full ? [aim.x, aim.y] : [0, ZONE.cy];
+      const [cx, cy] = proj(x, y, HIT_Z), [rx] = proj(x + AIM_RADIUS, y, HIT_Z), rad = Math.max(10 * dpr, Math.abs(rx - cx));
+      octx.lineWidth = (cue.now ? 5 : 2.5) * dpr; octx.strokeStyle = cue.now ? '#6dff7a' : 'rgba(255,255,255,0.9)'; octx.beginPath(); octx.arc(cx, cy, rad * cue.scale, 0, 7); octx.stroke();
     }
     label = m.swung ? '' : 'SWING';
   }
@@ -421,6 +432,7 @@ function renderMenu() {
     opt('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
     opt('why', 'Explain calls', [['surprising', 'Surprising only'], ['all', 'All'], ['off', 'Off']], cfg.why),
     opt('tips', 'Suggested plays', [['auto', 'On for Rookie'], ['on', 'On'], ['off', 'Off']], cfg.tips),
+    opt('hints', 'Control hints', [['on', 'On'], ['off', 'Off']], cfg.hints), opt('ring', 'Swing timing ring', [['auto', 'On for Rookie and Pro'], ['on', 'On'], ['off', 'Off']], cfg.ring),
     `<label>Volume<select id="o_volume">${[0, 25, 50, 80, 100].map((v) => `<option value="${v}" ${v === Number(cfg.volume) ? 'selected' : ''}>${v}%</option>`).join('')}</select></label>`,
   ].join('');
   for (const k of Object.keys(DEFAULTS)) { const el = $('o_' + k); if (el) el.onchange = () => { cfg[k] = ['innings', 'volume'].includes(k) ? Number(el.value) : el.value; if (cfg.away === cfg.home) { cfg[k === 'home' ? 'away' : 'home'] = TEAMS.find((t) => t.id !== cfg[k]).id; renderMenu(); } saveCfg(); venueCard(); schedulePreview(); }; }
@@ -439,10 +451,10 @@ async function buildPreview() {
 }
 function toMenu() {
   go('menu'); m = null; $('radar').classList.remove('show'); scenes = []; rplay = null; $('over').style.display = 'none'; $('bumper').className = ''; bc.hidePitchInfo(); $('picker').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
-  ['bug', 'wp', 'tracker', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'hidden'; });
+  ['bug', 'wp', 'tracker', 'lower', 'cap', 'coach', 'tools'].forEach((id) => { $(id).style.visibility = 'hidden'; });
   $('menu').style.display = 'flex'; renderMenu(); schedulePreview();
 }
-function showHud() { ['bug', 'wp', 'tracker', 'lower', 'cap', 'hint', 'tools'].forEach((id) => { $(id).style.visibility = 'visible'; }); }
+function showHud() { ['bug', 'wp', 'tracker', 'lower', 'cap', 'coach', 'tools'].forEach((id) => { $(id).style.visibility = 'visible'; }); }
 const begin = (setup) => { showHud(); startGame(setup); };
 $('play').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }) });
 $('daily').onclick = () => { const d = dailyGame(dateKey(), BUILD); begin({ ...d, human: cfg.human }); };
@@ -451,7 +463,12 @@ $('random').onclick = () => { const a = TEAMS[(Math.random() * TEAMS.length) | 0
 
 // ------------------------------------------------------------ the frame
 function resize() { const dpr = Math.min(2, window.devicePixelRatio || 1); renderer.setSize(innerWidth, innerHeight, false); ov.width = Math.round(innerWidth * dpr); ov.height = Math.round(innerHeight * dpr); }
-addEventListener('resize', resize); resize();
+resize();
+// A phone that has just turned can report the old size for a moment, or be left scrolled, so taps land beside what is drawn:
+// put the page back, measure again shortly after, and let go of any half-finished drag.
+function settle() { drag = null; keys.clear(); scrollTo(0, 0); resize(); for (const ms of [150, 500]) setTimeout(() => { scrollTo(0, 0); resize(); }, ms); }
+addEventListener('resize', settle); addEventListener('orientationchange', settle);
+if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 
 function simulate(dtSim) {
   acc += dtSim; let n = 0;
@@ -471,12 +488,15 @@ function updateAim(raw) {
 
 // ?fps=1: frames a second and the longest frame over the last half second, to report from a real phone
 const fpsBox = params.get('fps') === '1' ? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'fps', className: 'hud' })) : null;
+// and what the last touch landed on, to report if a button does not answer
+let lastTap = '';
+if (fpsBox) addEventListener('pointerdown', (e) => { const el = e.target; lastTap = ` · tap ${el.id || el.tagName} at ${Math.round(e.clientX)},${Math.round(e.clientY)} of ${innerWidth}x${innerHeight} scroll ${Math.round(scrollX)},${Math.round(scrollY)} ${m ? m.phase : ''}`; }, true);
 if (fpsBox) fpsBox.style.cssText = 'left:8px;top:45%;background:#000b;padding:4px 8px;border-radius:4px;font:12px monospace;z-index:9';
 let fpsN = 0, fpsT = 0, fpsMax = 0;
 function readFps(dt) {
   fpsN++; fpsT += dt; fpsMax = Math.max(fpsMax, dt);
   if (fpsT < 0.5) return;
-  fpsBox.textContent = `${Math.round(fpsN / fpsT)} fps · worst ${Math.round(fpsMax * 1000)} ms · ${tier} · ${renderer.info.render.calls} draws`;
+  fpsBox.textContent = `${Math.round(fpsN / fpsT)} fps · worst ${Math.round(fpsMax * 1000)} ms · ${tier} · ${renderer.info.render.calls} draws${lastTap}`;
   fpsN = 0; fpsT = 0; fpsMax = 0;
 }
 
@@ -511,6 +531,7 @@ function frame(now) {
     if (state === 'game') bc.drawZone(stage.ballKind === 'pitch' && m.pitch ? [stage.ballPos.x, stage.ballPos.y] : aiming ? [aim.x, aim.y] : null);
     drawOverlay();
   }
+  renderCoach();
   if (skyView) { skyView.update(now); skyView.group.position.set(camera.position.x, 0, camera.position.z); }
   // the camera, with the effects clock's shake and punch-in
   const aspect = innerWidth / innerHeight;
