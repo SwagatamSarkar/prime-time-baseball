@@ -1,11 +1,13 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 28, 2026, at 0.16.0. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 28, 2026, at 0.17.0. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
 Step 4 (cameras and phone controls) is built. Owed by the owner:
 - A full inning pitched and batted on phone and laptop (step 4's gate).
 - The phone frame rate (step 1's gate): https://swagatamsarkar.github.io/prime-time-baseball/?fps=1 , play a half-inning, note the line at the left. `?rig=old&fps=1` compares with the earlier figures.
+
+The catcher was brought forward from step 6 at 0.17.0: ask for a new phone reading. Fielders, runners and the umpire are still to do.
 
 Next in the roadmap is step 5 (depth). The owner may choose to bring the Charlotte park (step 7, prompt 4) forward: ask.
 

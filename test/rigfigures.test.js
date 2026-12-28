@@ -35,3 +35,17 @@ for (const hand of ['R', 'L']) {
     }
   });
 }
+
+test('the catcher squats, and his mitt is on the pitch when it arrives', async () => {
+  const { driveCatcher } = await import('../src/rigfigures.js');
+  for (const aim of [[0, 0.8], [-0.25, 1.1], [0.3, 0.45]]) {
+    const scene = new THREE.Scene(), f = buildRigFigure(scene, { role: 'catcher' });
+    f.root.position.set(0, 0, 1.4); f.root.rotation.y = Math.PI; f.vs = 0;
+    const pitch = makePitch({ type: 'FB', aim }), at = pitch.at(pitch.tAtZ(1.05)), ball = new THREE.Vector3(...at);
+    const m = { phase: 'flight', pitch };
+    for (let i = 0; i < 120; i++) { driveCatcher(f, m, { mode: 'crouch', dt: 1 / 120, t: i / 120, ball }); scene.updateMatrixWorld(true); }
+    assert.ok(f.rig.joints.armL.c.distanceTo(ball) < 0.2, `aim ${aim}: mitt ${f.rig.joints.armL.c.distanceTo(ball).toFixed(2)} m from the ball`);
+    assert.ok(f.rig.joints.legL.a.y < 0.65, 'squatting');
+    for (const s of f.shins) assert.ok(Number.isFinite(s.g.position.x + s.g.quaternion.w) && s.g.position.y < 0.4, 'shin guard on the leg');
+  }
+});

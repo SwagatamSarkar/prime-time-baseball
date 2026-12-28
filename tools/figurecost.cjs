@@ -26,7 +26,7 @@ const PORT = 5263, CPU = Number(process.env.CPU || 1);
       api.lock('field');
       const extra = [];
       if (full) {
-        for (const f of Object.values(stage.fielders)) if (!f.isRig) f.root.visible = false;
+        for (const f of Object.values(stage.fielders)) if (f.role === 'catcher') f.show(false); else if (!f.isRig) f.root.visible = false;
         const spots = [...['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF'].map((p) => field.FIELD_POS[p]), [19, -19], [0, -38], [-19, -19], [0, 2.6]];
         for (const [i, [x, z]] of spots.entries()) { const f = rf.buildRigFigure(stage.group, { role: i % 2 ? 'batter' : 'pitcher', build: full, skin: i % 5 }); rf.dressRig(f, teams.teamById('gulls')); f.root.position.set(x, 0, z); extra.push(f); }
       }

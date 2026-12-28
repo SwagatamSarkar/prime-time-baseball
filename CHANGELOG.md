@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.0: the catcher on the shared rig (Dec 28, 2026)
+- The catcher has the smooth body, a squat, a mitt that goes to where the pitch arrives, a chest protector, mask, helmet and shin guards. Brought forward from step 6; fielders and runners are still the old figures.
+- No change in play: determinism and fingerprints are unchanged.
+- **Not verified:** the frame rate on a phone (draw calls in a pitch view rose by about a fifth), and how the motion looks on a device.
+
 ## 0.16.0: cameras and phone controls (Dec 28, 2026)
 - Pitching: the centre-field camera rises and widens to show the mound, the batter and more of the ground (broadcast camera only; the close gameplay camera is unchanged).
 - A field radar shows the park, fielders, runners and ball.
