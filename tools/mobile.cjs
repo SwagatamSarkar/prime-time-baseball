@@ -12,7 +12,8 @@ const SIZES = [[390, 844], [375, 667], [360, 740], [844, 390], [667, 375], [740,
 function measure() {
   const visible = (el) => { for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0) return false; } const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const panel = ['menu', 'pause', 'over'].map((id) => document.getElementById(id)).find(visible);
-  const name = (el) => (el.id ? '#' + el.id : el.dataset.i !== undefined ? `pitch${el.dataset.i}` : el.textContent.trim().slice(0, 20));
+  // Buttons that sit in one row are named as a group: a wider font (CI is Linux) moves which of them touches what.
+  const name = (el) => (el.closest('#tools') ? 'tools' : el.dataset.i !== undefined ? 'pitch' : el.id ? '#' + el.id : el.textContent.trim().slice(0, 20));
   const controls = [...(panel || document).querySelectorAll('button, select')].filter(visible).map((el) => ({ n: name(el), r: el.getBoundingClientRect() }));
   const covers = panel ? [] : ['bug', 'wp', 'tracker', 'pinfo', 'hint', 'lower', 'cap', 'meter'].map((id) => document.getElementById(id)).filter(visible).map((el) => ({ n: '#' + el.id, r: el.getBoundingClientRect() }));
   const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
@@ -25,7 +26,7 @@ function measure() {
   }
   controls.forEach((a, i) => controls.slice(i + 1).forEach((b) => { if (hit(a.r, b.r)) faults.push(`overlap ${a.n} ${b.n}`); }));
   if (!controls.length) faults.push('no controls');
-  return faults;
+  return [...new Set(faults)];
 }
 
 (async () => {
