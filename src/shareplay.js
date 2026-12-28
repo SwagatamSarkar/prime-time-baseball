@@ -6,13 +6,15 @@ import { TEAMS } from './teams.js';
 
 export const SHARE_KEY = 'baseball';
 const ids = TEAMS.map((t) => t.id);
-const pick = (seed, salt) => ids[(seed >>> (salt * 3)) % ids.length];
+// the daily game keeps drawing from the first fourteen clubs, so adding a club does not change which game a day gets
+const daily = ids.slice(0, 14);
+const pick = (seed, salt) => daily[(seed >>> (salt * 3)) % daily.length];
 
 /** Today's game: the same two teams, park and length for everyone on the same date and build. */
 export function dailyGame(date, build) {
   const seed = dailySeed(date, build);
   let away = pick(seed, 1), home = pick(seed, 2);
-  if (away === home) home = ids[(ids.indexOf(home) + 1) % ids.length];
+  if (away === home) home = daily[(daily.indexOf(home) + 1) % daily.length];
   return { kind: 'daily', date, seed, away, home, innings: 3 };
 }
 export const randomGame = (setup = {}) => ({ kind: 'random', seed: randomSeed(), ...setup });

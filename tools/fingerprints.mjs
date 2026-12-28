@@ -29,8 +29,10 @@ for (const p of PARKS) prints[`flight/${p.id}`] = hash([[44, 28, 0], [38, 8, -30
   }
   prints['rules/win'] = hash(rows);
 }
+// opponents come from the first fourteen clubs, so a new club adds fingerprints without moving the old ones
+const BASE = TEAMS.slice(0, 14);
 TEAMS.forEach((home, i) => {
-  const away = TEAMS[(i + 5) % TEAMS.length];
+  const away = BASE[(i + 5) % BASE.length];
   for (const difficulty of DIFFICULTIES) prints[`match/${home.id}/${difficulty}`] = hash([11, 222, 3333].map((seed) => playMatch(seed + i, { away: away.id, home: home.id, difficulty, innings: 3, human: seed === 11 ? 'both' : 'none' }).trace));
   prints[`match9/${home.id}`] = hash(playMatch(900 + i, { away: away.id, home: home.id, difficulty: 'pro', innings: 9, human: 'none' }).trace);
 });

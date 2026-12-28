@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0: the Charlotte Lynxes (Dec 28, 2026)
+- A fifteenth club, the Charlotte Lynxes (CLT), Triple-A, with a generated roster and their own park, Crown Field.
+- Added at the end, so other rosters, matches and share links are unchanged. The daily game still draws from the first 14 clubs.
+- Crown Field uses the existing skyline and stadium builders; its signature stadium is step 7.
+- **Not verified:** the new colours and park on a real phone.
+
 ## 0.13.0: the "why" line, suggested plays and the rules guide (Dec 28, 2026)
 - A short line explains a surprising call (force out, tag-up, infield fly, dropped third strike, foul tip, a run that did not count). Menu: Explain calls, All, Surprising only (default) or Off.
 - Suggested plays: on for Rookie, off above (menu: Suggested plays). Only actions the game can perform are offered, which today is the intentional walk; steals, bunts and substitutions follow in the depth step.
