@@ -1,13 +1,15 @@
 // The score book's shape: innings, outs, the count, the runners, the score, and the simple questions about it. Pure.
 // Bases hold the id of the runner standing on first, second and third (index 0..2), or null.
+import { PROFILES } from './profiles.js';
 export const SIDES = ['away', 'home'];
 export const other = (s) => (s === 'away' ? 'home' : 'away');
 
-export function newGame({ innings = 3 } = {}) {
+export function newGame({ innings = 3, profile = PROFILES.mlb } = {}) {
   return {
-    innings, inning: 1, half: 'top', outs: 0, balls: 0, strikes: 0, bases: [null, null, null],
+    rules: profile, innings, inning: 1, half: 'top', outs: 0, balls: 0, strikes: 0, bases: [null, null, null],
     score: { away: 0, home: 0 }, line: { away: [], home: [] }, hits: { away: 0, home: 0 }, errors: { away: 0, home: 0 },
-    order: { away: 0, home: 0 }, over: false, winner: null, ghost: null, last: null, pa: 0, hrs: { away: 0, home: 0 },
+    order: { away: 0, home: 0 }, removed: [],
+    pitching: { away: { faced: 0, facedThisHalf: 0, finishedHalf: false }, home: { faced: 0, facedThisHalf: 0, finishedHalf: false } }, over: false, winner: null, ghost: null, last: null, pa: 0, hrs: { away: 0, home: 0 },
   };
 }
 export const battingSide = (g) => (g.half === 'top' ? 'away' : 'home');

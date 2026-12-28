@@ -71,6 +71,9 @@
     button:hover{background:#ffffff38}button.on{background:var(--gold);color:#2a2000}
     #act{position:fixed;right:16px;bottom:16px;padding:20px 26px;background:var(--gold);color:#2a2000;font-size:17px;display:none}
     #hint{left:14px;top:calc(max(12px,env(safe-area-inset-top)) + 150px);color:var(--dim);font-size:12px;max-width:260px;text-shadow:0 1px 3px #000}
+    #why{left:14px;top:calc(max(12px,env(safe-area-inset-top)) + 232px);max-width:250px;background:#05080dcc;border-left:4px solid var(--gold);border-radius:4px;padding:7px 10px;font-size:13px;line-height:1.35;opacity:0;transition:opacity .25s}
+    #why.show{opacity:1}
+    #o_why,#o_tips{min-height:44px}
     #tools{right:14px;bottom:14px;display:flex;gap:8px;pointer-events:auto;opacity:.9}
     #tools button{padding:6px 10px;font-size:12px}
     /* ---- menu */
@@ -87,7 +90,7 @@
     #venue b{font-size:19px}#venue span{display:block;color:var(--dim);font-size:13px}
     .note{color:var(--dim);font-size:12px}
     #pause .card,#over .card{align-items:center;text-align:center}
-    @media (max-width:640px){#picker{bottom:92px;width:max-content;max-width:calc(100vw - 8px);flex-wrap:wrap;justify-content:center;gap:4px}#picker button{padding:9px 9px;min-height:44px}#bug .tm{grid-template-columns:6px 38px 28px}#wp{display:none}#tracker{width:92px;height:116px}#pinfo{top:calc(max(12px,env(safe-area-inset-top)) + 122px);width:92px}#hint{display:none}#lower{bottom:196px}#lower b{font-size:16px}}
+    @media (max-width:640px){#why{left:8px;top:calc(max(12px,env(safe-area-inset-top)) + 122px);max-width:calc(100vw - 132px);font-size:12px}#picker{bottom:92px;width:max-content;max-width:calc(100vw - 8px);flex-wrap:wrap;justify-content:center;gap:4px}#picker button{padding:9px 9px;min-height:44px}#bug .tm{grid-template-columns:6px 38px 28px}#wp{display:none}#tracker{width:92px;height:116px}#pinfo{top:calc(max(12px,env(safe-area-inset-top)) + 122px);width:92px}#hint{display:none}#lower{bottom:196px}#lower b{font-size:16px}}
   </style>
 </head>
 <body>
@@ -102,6 +105,7 @@
   <div class="hud" id="banner"></div>
   <div class="hud" id="rtag">REPLAY</div>
   <div class="hud" id="hint"></div>
+  <div class="hud" id="why" role="status"></div>
   <div class="hud" id="meter"><i></i><u></u></div>
   <div class="hud" id="picker"></div>
   <div class="hud" id="wipe"></div>

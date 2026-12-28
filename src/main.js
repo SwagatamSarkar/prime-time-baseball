@@ -20,6 +20,7 @@ import { isStrike } from './pitch.js';
 import { AIM_RADIUS } from './bat.js';
 import { HIT_Z, PLATE_Z, ZONE } from './field.js';
 import * as R from './rules/index.js';
+import { suggest } from './suggest.js';
 import { buildPark, buildSky } from './view.js';
 import { Stage } from './stage.js';
 import { Broadcast, say, pitchName } from './broadcast.js';
@@ -52,7 +53,7 @@ const rec = new BallRecorder((size) => new FrameRing(1000, size));
 let nodes = null;
 
 // ------------------------------------------------------------ settings
-const DEFAULTS = { away: 'coyotes', home: 'gulls', park: 'home', time: 'auto', weather: 'auto', innings: 3, difficulty: 'pro', human: 'home', assist: 'full', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80 };
+const DEFAULTS = { away: 'coyotes', home: 'gulls', park: 'home', time: 'auto', weather: 'auto', innings: 3, difficulty: 'pro', human: 'home', assist: 'full', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80, why: 'surprising', tips: 'auto' };
 let cfg = { ...DEFAULTS };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('baseball-cfg') || '{}')); } catch { /* storage may be off */ }
 const saveCfg = () => { try { localStorage.setItem('baseball-cfg', JSON.stringify(cfg)); } catch { /* storage may be off */ } };
@@ -160,7 +161,7 @@ async function startGame(setup) {
   sound.rain(weather === 'rain' ? 1 : weather === 'fog' ? 0.1 : 0); thunderAt = weather === 'rain' && time === 'night' ? 8 + Math.random() * 20 : 1e9;
   stage.group.visible = true; stage.t = 0; stage.dressAll(m); rec.reset(); nodes = collectNodes(stage.roots);
   st.camera = cfg.camera; st.homer = false; st.fielded = false; st.hadPlay = false; scenes = []; rplay = null; overShown = false; paused = false;
-  acc = 0; simT = 0; bc.clearDots(); bc.hidePitchInfo(); bc.setSpeech(cfg.speech === 'on');
+  acc = 0; simT = 0; hideWhy(); bc.clearDots(); bc.hidePitchInfo(); bc.setSpeech(cfg.speech === 'on');
   $('menu').style.display = 'none'; $('over').style.display = 'none'; $('pause').style.display = 'none'; $('bumper').className = '';
   go('game');
   for (const e of m.drain()) onEvent(e);
@@ -187,6 +188,7 @@ function onEvent(e) {
       sound.setPressure(noiseBase(R.leverage(m.g)));
       if (!st.cutscene && !st.homer && !st.lock) director.cut(preShot());
       bc.hidePitchInfo();
+      if (state === 'game') showTip();
       break;
     case 'windup': sound.whoosh(); break;
     case 'release': {
@@ -223,7 +225,21 @@ function onEvent(e) {
   }
 }
 
+let whyTimer = 0;
+function showWhy(text, ms = 5000) {
+  const el = $('why'); el.textContent = text; el.classList.add('show');
+  clearTimeout(whyTimer); whyTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+const hideWhy = () => { clearTimeout(whyTimer); $('why').classList.remove('show'); };
+/** A suggestion before the at-bat, if the player wants them and this side is theirs. */
+function showTip() {
+  if (cfg.tips === 'off' || (cfg.tips === 'auto' && cfg.difficulty !== 'rookie')) return;
+  const tip = suggest(m.g, { power: m.batter.power }).find((t) => (t.side === m.fielding ? m.humanPitches : m.humanBats));
+  if (tip) showWhy(`Suggested: intentional walk (I). ${tip.reason}`, 6000);
+}
 function onResult(e) {
+  const w = m.lastWhy;
+  if (w && cfg.why !== 'off' && (w.surprising || cfg.why === 'all')) showWhy(w.why);
   const k = e.kind, bat = m.batting, fld = m.fielding;
   const small = k === 'strike' || k === 'ball' || k === 'foul';
   refreshBug();
@@ -382,6 +398,8 @@ function renderMenu() {
     opt('human', 'You play', [['home', 'Home team'], ['away', 'Away team'], ['both', 'Both (two players)']], cfg.human), opt('assist', 'Batting', [['full', 'Full aim (ring + timing)'], ['timing', 'Timing assist (easier)']], cfg.assist),
     opt('camera', 'Camera', [['broadcast', 'Broadcast (centre field)'], ['gameplay', 'Gameplay (close)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
     opt('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
+    opt('why', 'Explain calls', [['surprising', 'Surprising only'], ['all', 'All'], ['off', 'Off']], cfg.why),
+    opt('tips', 'Suggested plays', [['auto', 'On for Rookie'], ['on', 'On'], ['off', 'Off']], cfg.tips),
     `<label>Volume<select id="o_volume">${[0, 25, 50, 80, 100].map((v) => `<option value="${v}" ${v === Number(cfg.volume) ? 'selected' : ''}>${v}%</option>`).join('')}</select></label>`,
   ].join('');
   for (const k of Object.keys(DEFAULTS)) { const el = $('o_' + k); if (el) el.onchange = () => { cfg[k] = ['innings', 'volume'].includes(k) ? Number(el.value) : el.value; if (cfg.away === cfg.home) { cfg[k === 'home' ? 'away' : 'home'] = TEAMS.find((t) => t.id !== cfg[k]).id; renderMenu(); } saveCfg(); venueCard(); schedulePreview(); }; }
