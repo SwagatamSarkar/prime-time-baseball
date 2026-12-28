@@ -185,20 +185,25 @@ export class Match {
     if (res.kind === 'foul') { this.lastLoc = this.lastLoc || [0, 0.8]; this.pitchEnded(this.rule({ type: 'pitch', kind: 'foul' }), 'Foul ball', 'foul'); return; }
     const batterId = this.batter.id;
     const r = this.rule({ type: 'play', result: res }), g = this.g;
-    this.g.last = { text: res.label };
-    const text = res.label + (res.runs ? ` · ${res.runs} run${res.runs > 1 ? 's' : ''}` : '');
-    this.history.push({ inning: g.inning, half: g.half, batter: batterId, text: res.label, runs: res.runs });
-    this.result(text, res.kind, r, res);
-    if (res.runs) this.emit('runs', { runs: res.runs, side, score: { ...g.score }, tied: g.score.home === g.score.away });
+    this.g.last = { text: r.label };
+    const text = r.label + (r.runs ? ` · ${r.runs} run${r.runs > 1 ? 's' : ''}` : '');
+    this.history.push({ inning: g.inning, half: g.half, batter: batterId, text: r.label, runs: r.runs });
+    this.result(text, r.playKind, r, res);
+    if (r.runs) this.scored(r.runs, side);
   }
+
+  scored(runs, side) { const g = this.g; this.emit('runs', { runs, side, score: { ...g.score }, tied: g.score.home === g.score.away }); }
 
   /** The pitch ended without a ball in play (or the at-bat ended on it). `r` is rules' answer: null, or { kind, label, end, ... }. */
   pitchEnded(r, text, kind) {
-    const g = this.g;
-    if (r && r.kind === 'strikeout') this.stats.strikeouts[this.fielding]++;
-    if (r && r.kind === 'walk') this.stats.walks[this.fielding]++;
+    // a third out has already turned the game over to the other side
+    const g = this.g, turned = r && (r.end === 'half' || r.end === 'inning');
+    const fielding = turned ? this.batting : this.fielding, batting = R.other(fielding);
+    if (r && r.kind === 'strikeout') this.stats.strikeouts[fielding]++;
+    if (r && r.kind === 'walk') this.stats.walks[fielding]++;
     if (r) this.result(r.kind === 'strikeout' ? (this.swung ? 'Strikeout swinging' : 'Strikeout looking') : r.label, r.kind, r, null);
     else this.result(`${text} · ${R.countText(g)}`, kind, null, null);
+    if (r && r.runs) this.scored(r.runs, batting);
   }
 
   result(text, kind, r, res) {

@@ -10,6 +10,7 @@
 // `outcome` is null when only the count moved; otherwise { kind, label, runs, outs, end, rule, why }.
 import { SIDES, battingSide, fieldingSide } from './state.js';
 import { reason } from './reasons.js';
+import { hitKind } from './scoring.js';
 
 function push(g, side, runs) {
   const arr = g.line[side], i = g.inning - 1;
@@ -70,7 +71,23 @@ function pitch(g, kind, runnerId) {
   return g.strikes >= 3 ? strikeOut(g) : null;
 }
 
-function play(g, res) {
+/**
+ * A game-ending hit that is not a home run over the fence: only the runs needed to win count, and the hit is only as long
+ * as the bases the winning runner covered (rules 7.01(g) and 9.06(f)).
+ */
+function trimWalkOff(g, res) {
+  const need = g.score.away - g.score.home + 1;
+  const last = g.half === 'bot' && g.inning >= g.innings;
+  if (!last || need < 1 || res.runs < need || res.end === 'homer') return res;
+  const lead = res.runners.map((r, i) => ({ id: r.id, i, start: res.starts[i], scores: r.scores })).filter((r) => r.scores).sort((a, b) => b.start - a.start).slice(0, need);
+  const out = { ...res, runs: need, scorers: lead.map((r) => r.id) };
+  const bases = ['single', 'double', 'triple', 'homer'].indexOf(res.kind) + 1;
+  if (bases) Object.assign(out, hitKind(Math.max(1, Math.min(bases, 4 - lead[need - 1].start))));
+  return out;
+}
+
+function play(g, raw) {
+  const res = raw.kind === 'foul' ? raw : trimWalkOff(g, raw);
   const side = battingSide(g);
   if (res.kind === 'foul') { pitch(g, 'foul'); return { kind: 'foul', label: 'Foul ball', runs: 0, outs: 0, end: null, ...reason('foul') }; }
   const outsNow = Math.min(3, g.outs + res.outs), base = [null, null, null];
@@ -79,9 +96,9 @@ function play(g, res) {
   const hit = ['single', 'double', 'triple', 'homer'].includes(res.kind);
   if (hit) g.hits[side]++;
   if (res.kind === 'homer') g.hrs[side]++;
-  if (res.kind === 'error') g.errors[fieldingSide(g)]++;
+  g.errors[fieldingSide(g)] += res.errorCount || 0;
   g.outs = outsNow;
-  const out = { kind: res.kind === 'foulout' ? 'out' : res.kind, label: res.label, runs: res.runs, outs: res.outs, end: null, scorers: res.scorers, hit, ...reason(res.kind === 'foulout' ? 'flyout' : res.kind) };
+  const out = { playKind: res.kind, kind: res.kind === 'foulout' ? 'out' : res.kind, label: res.label, runs: res.runs, outs: res.outs, end: null, scorers: res.scorers, hit, ...reason(res.kind === 'foulout' ? 'flyout' : res.kind) };
   if (res.runs) push(g, side, res.runs);
   if (g.outs >= 3) { out.end = endHalf(g); return out; }
   g.bases = base;
