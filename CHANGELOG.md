@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0: the catcher on the shared rig, camera distances (Dec 28, 2026)
+- The catcher has the smooth body, a squat, a mitt that goes to where the pitch arrives, a chest protector, mask, helmet and shin guards. Brought forward from step 6; fielders and runners are still the old figures.
+- Batting (broadcast camera): the view is pulled back, on wide and upright screens.
+- After a hit the camera stays high and on the field, leaning toward the ball instead of swinging after it.
+- Desktop: the SWING or PITCH button no longer covers Sound and Menu.
+- Held upright, a phone gets a slightly closer view in the pitching, fielding and replay shots.
+- No change in play: determinism and fingerprints are unchanged.
+- **Not verified:** the frame rate on a phone (draw calls in a pitch view rose by about a fifth), and how the motion looks on a device.
+
 ## 0.16.0: cameras and phone controls (Dec 28, 2026)
 - Pitching: the centre-field camera rises and widens to show the mound, the batter and more of the ground (broadcast camera only; the close gameplay camera is unchanged).
 - A field radar shows the park, fielders, runners and ball.

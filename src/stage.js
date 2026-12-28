@@ -4,17 +4,18 @@ import * as THREE from 'three';
 import { buildFigure, dress, pose, buildBall } from './players.js';
 import { FIELD_POS, POSITIONS, BASES, MOUND_Z, PLATE_Z } from './field.js';
 import { SWING_LAG } from './bat.js';
-import { buildRigFigure, dressRig, drivePitcher, driveBatter } from './rigfigures.js';
+import { buildRigFigure, dressRig, drivePitcher, driveBatter, driveCatcher } from './rigfigures.js';
 import { teamById } from './teams.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
 export class Stage {
-  /** `rig` is null (the old figures), 'smooth' or 'classic': the pitcher and batter on the engine's rig. */
+  /** `rig` is null (the old figures), 'smooth' or 'classic': the pitcher, batter and catcher on the engine's rig. */
   constructor(scene, { rig = null } = {}) {
     this.group = new THREE.Group(); scene.add(this.group);
     this.fielders = {}; this.runnerPool = []; this.runnerOf = new Map();
-    POSITIONS.forEach((pos, i) => { const f = rig && pos === 'P' ? buildRigFigure(this.group, { role: 'pitcher', build: rig }) : buildFigure({ skin: i % 5, scale: pos === 'P' || pos === '1B' ? 1.04 : 1 }); f.pos = pos; this.fielders[pos] = f; this.group.add(f.root); const h = FIELD_POS[pos]; f.x = h[0]; f.z = h[1]; });
+    POSITIONS.forEach((pos, i) => { const role = rig && { P: 'pitcher', C: 'catcher' }[pos];
+      const f = role ? buildRigFigure(this.group, { role, build: rig, skin: role === 'catcher' ? 2 : 0 }) : buildFigure({ skin: i % 5, scale: pos === 'P' || pos === '1B' ? 1.04 : 1 }); f.pos = pos; this.fielders[pos] = f; this.group.add(f.root); const h = FIELD_POS[pos]; f.x = h[0]; f.z = h[1]; });
     this.batter = rig ? buildRigFigure(this.group, { role: 'batter', build: rig, skin: 1 }) : buildFigure({ skin: 1, scale: 1.02 }); this.group.add(this.batter.root);
     for (let i = 0; i < 6; i++) { const f = buildFigure({ skin: (i + 2) % 5 }); f.root.visible = false; this.runnerPool.push(f); this.group.add(f.root); }
     this.ball = buildBall(); this.group.add(this.ball.group);
@@ -64,7 +65,7 @@ export class Stage {
     const v = f.px == null || dt <= 0 ? 0 : Math.hypot(x - f.px, z - f.pz) / dt;
     f.vs = (f.vs ?? 0) + (v - (f.vs ?? 0)) * Math.min(1, dt * 10);
     f.root.position.x = x; f.root.position.z = z; this._face(f, x, z, f.vs, dt, tx, tz);
-    if (f.isRig) { f.px = x; f.pz = z; f.x = x; f.z = z; drivePitcher(f, this.match, { play: this.activePlay, wu: this.wu, mode, dt, t: this.t, ball: this.ballPos }); return; }
+    if (f.isRig) { f.px = x; f.pz = z; f.x = x; f.z = z; (f.role === 'catcher' ? driveCatcher : drivePitcher)(f, this.match, { play: this.activePlay, wu: this.wu, mode, dt, t: this.t, ball: this.ballPos }); return; }
     const y = f.root.position.y; pose(f, mode || (f.vs > 0.9 ? 'run' : 'ready'), { v: f.vs, dt, t: this.t, ...extra }); f.root.position.y += y * 0; f.px = x; f.pz = z; f.x = x; f.z = z;
   }
 

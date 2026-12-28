@@ -1,12 +1,14 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 28, 2026, at 0.16.0. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 28, 2026, at 0.17.0. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
 Step 4 (cameras and phone controls) is built. Owed by the owner:
 - A full inning pitched and batted on phone and laptop (step 4's gate).
 
 Phone frame rate (owner, Dec 28, 0.16.0): 30 fps, worst 34 ms, `low` quality, 68 draws. It looks like a 30 fps cap (power saving?), not a struggling phone: unconfirmed. Compare against this before and after step 6.
+
+The catcher was brought forward from step 6 at 0.17.0: ask for a new phone reading. Fielders, runners and the umpire are still to do.
 
 Next in the roadmap is step 5 (depth). The owner may choose to bring the Charlotte park (step 7, prompt 4) forward: ask.
 
@@ -35,6 +37,7 @@ Next in the roadmap is step 5 (depth). The owner may choose to bring the Charlot
 
 ## Working notes
 - Show the owner frames before merging a camera change.
+- The owner judged 0.16.0 by play: the pitching zoom is good; batting was too close (desktop and phone); the follow camera swung too far after a hit. Fixed in 0.17.0: confirm by play.
 - Upgrading the engine needs `npm install --allow-git=all github:SwagatamSarkar/prime-time-engine#vX.Y.Z`, then `npm ci` to confirm.
 - `BUILD` in `src/main.js` is the simulation build (it seeds the daily game and marks share links), not the package version. Change it only when the simulation changes.
 - A new club goes at the end of `TEAMS`; the daily game draws from the first 14.

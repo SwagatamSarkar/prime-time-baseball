@@ -14,31 +14,37 @@ const ballDist = (c) => Math.hypot(c.ball.x, c.ball.z);
 const frontSide = (c) => (c.stage.batter.mirrored ? -1 : 1);
 /** Seconds of play the pitch camera stays on after contact, so the swing and follow-through are seen. */
 export const CONTACT_HOLD = 0.35;
+/** A phone held upright: most shots are narrowed a little there; batting is widened, as the close view felt too near. */
+const tall = (c) => !!c && c.aspect < 1;
 
 /** The shot to wait for a pitch on: the camera setting, and whether you are the one pitching or batting. */
 export function preShot(m, st) {
   const pitching = m.humanPitches && !m.humanBats, batting = m.humanBats && !m.humanPitches;
   if (st.camera === 'gameplay') return batting ? 'batter' : pitching ? 'pitcher' : 'tv';
-  return pitching ? 'mound' : 'tv';
+  return pitching ? 'mound' : batting ? 'plate' : 'tv';
 }
 
 /** The shots. Each gets (ctx, t, opts) and returns { pos, look, hfov, ease? } where `ease` is the follow rate (per second) for position, look and lens; none means locked. */
 export const SHOTS = {
   // the centre-field camera over the pitcher's shoulder: the classic pitch shot
-  tv: () => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, 0.4], hfov: 10.5 }),
+  tv: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, 0.4], hfov: tall(c) ? 9 : 10.5 }),
+  // the same camera pulled wider for when you are batting
+  plate: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, -2], hfov: tall(c) ? 14 : 15 }),
   // the same camera raised and widened for when you are pitching: the mound, the batter and more of the ground
-  // (a tall screen already shows plenty of ground up and down, so it is widened less, to keep the strike zone big enough to see)
-  mound: (c) => ({ pos: [4, 14, -52], look: [0, 0, -6.5], hfov: c.aspect < 1 ? 21 : 28 }),
+  // (a tall screen already shows plenty of ground up and down, so it is widened less, to keep the players and the zone big)
+  mound: (c) => ({ pos: [4, 14, -52], look: [0, 0, -6.5], hfov: tall(c) ? 17 : 28 }),
   // gameplay cameras (closer, easier to judge the ball)
   batter: () => ({ pos: [0.3, 2.35, 6.2], look: [0, 1.0, -9], hfov: 52 }),
   pitcher: () => ({ pos: [0.8, 3.1, MOUND_Z - 6.5], look: [0, 1.0, 0], hfov: 38 }),
-  // the high-home tracking shot that follows a batted ball
-  track: (c, t) => {
-    const b = c.ball, d = ballDist(c), wide = clamp(d / 110, 0, 1);
-    return { pos: [b.x * 0.28, 17 + 14 * wide, 30 + 10 * wide], look: [b.x * 0.85, clamp(b.y * 0.5, 0, 14), b.z * 0.9 + (t < 0.3 ? 8 : 0)], hfov: 64 + 16 * wide, ease: [2.4, 6, 1.5] };
+  // the high-home shot after a hit. It watches the ground: it only leans toward the ball, and hardly tilts up for a high one, so the
+  // infield, the runners and the nearest fielder stay in the picture (the radar shows where the ball is if it climbs out of the top)
+  track: (c) => {
+    const b = c.ball, wide = clamp(ballDist(c) / 110, 0, 1), lean = tall(c) ? 0.8 : 0.5;
+    return { pos: [b.x * 0.15, 27 + 13 * wide, 34 + 8 * wide], look: [b.x * lean, clamp(b.y * 0.2, 0, 3), Math.max(-34, -14 + (b.z + 14) * 0.35)], hfov: (58 + 24 * wide) * (tall(c) ? 0.85 : 1), ease: [2, 2.5, 1.2] };
   },
   // the wide shot over the infield for the throws and the runners
-  field: (c) => ({ pos: [0, 24, 33], look: [c.ball.x * 0.3, 0, -24 + c.ball.z * 0.2], hfov: 66, ease: [1, 2, 1] }),
+  // (narrowed on a tall screen, where it leans further toward the ball to keep it in the picture)
+  field: (c) => ({ pos: [0, 24, 33], look: [c.ball.x * (tall(c) ? 0.75 : 0.3), 0, -19 + c.ball.z * (tall(c) ? 0.4 : 0.2)], hfov: tall(c) ? 48 : 56, ease: [1, 2, 1] }),
   // the camera in the seats behind the wall where a home run lands
   bleachers: (c) => {
     const phi = Math.atan2(c.ball.x, -c.ball.z) * 180 / Math.PI, R = wallR(c.park, phi), [x, z] = polar(R + 24, phi), h = wallH(c.park, phi);
@@ -51,7 +57,7 @@ export const SHOTS = {
   },
   // a strikeout or a walk: the batter and catcher from the front side, at a middle distance
   // (from the side, so the catcher is beside him, and aimed a little high so the call sits above his head)
-  midBatter: (c) => ({ pos: [frontSide(c) * 10, 2.6, 2.8], look: [0, 1.6, 0.4], hfov: 40 }),
+  midBatter: (c) => ({ pos: [frontSide(c) * 10, 2.6, 2.8], look: [0, 1.6, 0.4], hfov: tall(c) ? 36 : 40 }),
   // an establishing sweep from behind the plate, out over centre field to the city beyond the stands
   orbit: (c, t) => { const a = -0.9 + t * 0.14; return { pos: [Math.sin(a) * 22, 30 + 4 * Math.cos(a), 12], look: [-Math.sin(a) * 40, 22, -150], hfov: 62 }; },
   // the opening fly-over: from outside the park, down over the stands to the plate
@@ -61,7 +67,7 @@ export const SHOTS = {
   },
   // replay angles
   // inside the dugouts' inner ends (they start 14 m out), on the side the batter faces
-  replaySide: (c) => ({ pos: [frontSide(c) * 12.5, 2.3, 3.5], look: [0, 1.2, -2.5], hfov: 40 }),
+  replaySide: (c) => ({ pos: [frontSide(c) * 12.5, 2.3, 3.5], look: [0, 1.2, -2.5], hfov: tall(c) ? 37 : 40 }),
   replayHigh: (c) => SHOTS.track(c, 1),
   // the final scene
   final: (c, t) => { const a = t * 0.1; return { pos: [Math.sin(a) * 60, 34, 30 - 30 * Math.cos(a) * 0.4], look: [0, 3, -26], hfov: 60 }; },

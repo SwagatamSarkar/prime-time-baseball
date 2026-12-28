@@ -1,4 +1,4 @@
-// The figure sample (step 3): the pitcher and the batter on the engine's shared rig, behind `?rig=new`. View only: it reads the match
+// The figures on the engine's shared rig: the pitcher, the batter and the catcher (the rest follow in step 6). View only: it reads the match
 // and never writes to it. A pose is a set of numbers (hips, torso, hand and foot targets, the bat), a move is a few key poses in order,
 // and the engine carries momentum across a change of move and keeps standing feet planted.
 //
@@ -6,11 +6,12 @@
 //   Pitcher: +z is toward the plate. `hipYaw` -1.5 is side-on (left shoulder to the plate), 0 is square.
 //   Batter: +z is toward the plate, +x toward the pitcher.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createFigure, setBackLight } from '@prime-time/engine/figure/rig.js';
 import { makeCarry } from '@prime-time/engine/figure/motion.js';
 import { makeGait, stepGait } from '@prime-time/engine/figure/gait.js';
-import { buildBat, buildHelmet, buildGlove, wearOnHand } from '@prime-time/engine/figure/props.js';
-import { MOUND_Z, HIT_Z } from './field.js';
+import { buildBat, buildHelmet, buildGlove, buildMitt, wearOnHand } from '@prime-time/engine/figure/props.js';
+import { MOUND_Z, HIT_Z, ZONE } from './field.js';
 import { SWING_LAG } from './bat.js';
 import { METER_T, METER_SWEET } from './game.js';
 
@@ -94,18 +95,66 @@ const swingKeys = (grip, d) => track([
   [2.6, { hipsX: 0.12, hipsY: 0.87, hipYaw: 1.3, yaw: 0.6, pitch: 0.06, gx: 0.1, gy: 1.46, gz: 0.08, dx: -0.75, dy: 0.3, dz: -0.58, erx: -0.4, ery: -0.9, erz: 0.3, elx: 0.9, ely: -0.3, elz: -0.3, krx: 0.6, krz: 0.7, shrp: 0.9, shry: 1.2, frx: -0.28 }],
 ], PLANTED);
 
+// ------------------------------------------------------------------ the catcher
+// A deep squat facing the mound, the mitt held out as the target and the bare hand tucked away behind the right leg.
+const CROUCH = pose_({ hipsY: 0.45, hipsZ: -0.14, pitch: 0.3, rx: -0.34, ry: 0.42, rz: -0.12, lx: 0.1, ly: 0.8, lz: 0.42, frx: -0.34, flx: 0.34, frz: 0.02, flz: 0.02, erx: -0.8, ery: -0.5, erz: -0.4, elx: 0.8, ely: -0.6, elz: 0.1, krx: -0.75, kry: 0.1, krz: 0.65, klx: 0.75, kly: 0.1, klz: 0.65 });
+const CATCH_Z = 1.05;          // where the stage stops a pitch, and so where the mitt has to be
+
 // ------------------------------------------------------------------ building one
 const V = () => new THREE.Vector3();
 const _a = V(), _b = V(), _d = V(), _f = V(), _q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 
+// The catcher's gear. Geometry is shared; the colour is the team's. The protector sits on the torso, the mask on the head, and the
+// shin guards are placed on the solved legs each frame. Pieces that never move apart are joined, to keep the draw calls down.
+const joined = (list) => mergeGeometries(list.map((g) => g.toNonIndexed()));
+const gear = {
+  // the chest protector and its two shoulder flaps
+  chest: joined([
+    new THREE.LatheGeometry([[0.168, -0.25], [0.19, -0.2], [0.212, -0.05], [0.235, 0.1], [0.236, 0.18], [0.2, 0.24]].map(([r, y]) => new THREE.Vector2(r, y)), 22, -1.2, 2.4).scale(1, 1, 0.72).translate(0, 0.37, 0.004),
+    ...[-0.17, 0.17].map((x) => new THREE.BoxGeometry(0.11, 0.035, 0.16).translate(x, 0.65, 0.04)),
+  ]),
+  // the padded bands across it
+  ribs: joined([[0.21, 0.197], [0.31, 0.216], [0.41, 0.232]].map(([y, r]) => new THREE.TorusGeometry(1, 0.035, 5, 24, 2.3).rotateX(Math.PI / 2).rotateY(-(Math.PI - 2.3) / 2).scale(r, 0.16, r * 0.72).translate(0, y, 0.004))),
+  // the mask: three bars across the face and two posts
+  mask: joined([
+    ...[-0.07, -0.02, 0.035].map((y) => new THREE.TorusGeometry(0.135, 0.009, 6, 18, Math.PI * 0.78).rotateX(Math.PI / 2).rotateY(-Math.PI * 0.39).translate(0, y, 0.035)),
+    ...[-0.045, 0.045].map((x) => new THREE.CylinderGeometry(0.008, 0.008, 0.2, 6).translate(x, -0.02, 0.168)),
+  ]),
+  shin: new THREE.CylinderGeometry(0.098, 0.078, 1, 14, 1, true, -1.35, 2.7),
+  knee: new THREE.SphereGeometry(0.095, 14, 10),
+  instep: new THREE.BoxGeometry(0.11, 0.05, 0.1),
+};
+const steel = new THREE.MeshLambertMaterial({ color: 0x3a3f46 });
+function buildCatcherGear(f, rig) {
+  const paint = new THREE.MeshLambertMaterial({ color: 0x16356f, side: THREE.DoubleSide }), add = (parent, geo, mat = paint) => { const m = new THREE.Mesh(geo, mat); parent.add(m); return m; };
+  f.paint = paint; f.pad = new THREE.MeshLambertMaterial({ color: 0x2c4f8f });
+  add(rig.torso, gear.chest); add(rig.torso, gear.ribs, f.pad); add(rig.head, gear.mask, steel);
+  f.shins = ['legR', 'legL'].map((leg) => { const g = new THREE.Group(); rig.body.add(g); return { leg, g, plate: add(g, gear.shin), knee: add(g, gear.knee), instep: add(g, gear.instep) }; });
+}
+const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4();
+/** Lay each shin guard from the knee to the ankle, its face the way the knee points. */
+function wearShins(f) {
+  for (const s of f.shins) {
+    const j = f.rig.joints[s.leg];
+    _y.subVectors(j.b, j.c); const len = _y.length(); _y.normalize();
+    _z.subVectors(j.b, _a.copy(j.a).lerp(j.c, 0.5)); _z.addScaledVector(_y, -_z.dot(_y));       // the knee's bend: forward
+    if (_z.lengthSq() < 1e-5) _z.set(0, 0, 1).transformDirection(f.root.matrixWorld).addScaledVector(_y, -_y.z);
+    _z.normalize(); _x.crossVectors(_y, _z);
+    s.g.position.copy(j.c); s.g.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+    s.plate.position.set(0, len * 0.5, 0.012); s.plate.scale.set(1, len * 0.92, 1);
+    s.knee.position.set(0, len, 0.01); s.instep.position.set(0, 0.01, 0.085);
+  }
+}
+
 /**
- * One rig figure into `group`. `role` is 'pitcher' (glove, cap, a ball for the hand) or 'batter' (helmet, bat). `build` is 'smooth' (one
+ * One rig figure into `group`. `role` is 'pitcher' (glove, cap, a ball for the hand), 'batter' (helmet, bat) or 'catcher' (helmet, mask,
+ * mitt and pads). `build` is 'smooth' (one
  * skinned body, sculpted face, loose fit) or 'classic' (the rig's stacked parts), to compare. The fields the stage reads on every figure
  * (root, x, z, heading, mirrored, vs, px, throwT) are here too.
  */
 export function buildRigFigure(group, { role, build = 'smooth', skin = 0, scale = 1.02 }) {
   const rig = createFigure(group, { skin: SKIN[skin % SKIN.length], shirt: 0xffffff, pants: 0xe8e8ec, shoes: 0x1c1c20, hair: 0x2a1b12, trim: 0xffffff });
-  rig.setKit({ build, figure: 'man', fit: 'loose', face: 'sculpted', legwear: 'long', sleeves: 'short', shirtTrim: 'plain', hands: 'fist', height: scale, headwear: role === 'batter' ? 'none' : 'cap', hairStyle: 'crop' });
+  rig.setKit({ build, figure: 'man', fit: role === 'catcher' ? 'regular' : 'loose', face: 'sculpted', legwear: 'long', sleeves: 'short', shirtTrim: 'plain', hands: 'fist', height: scale, headwear: role === 'pitcher' ? 'cap' : 'none', hairStyle: 'crop' });
   const f = {
     isRig: true, rig, role, root: rig.root, phase: 0, throwT: -1, x: 0, z: 0, heading: 0, vs: 0, kind: 'idle', mirrored: false, baseScale: scale,
     carry: makeCarry(), gait: makeGait(), mode: '', prevAt: null, vel: [0, 0],
@@ -118,7 +167,8 @@ export function buildRigFigure(group, { role, build = 'smooth', skin = 0, scale 
     f.ball = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x555555 })); f.ball.visible = false; rig.body.add(f.ball);
   } else {
     f.helmet = buildHelmet(); rig.head.add(f.helmet);
-    f.bat = buildBat(); rig.body.add(f.bat);
+    if (role === 'batter') { f.bat = buildBat(); rig.body.add(f.bat); }
+    else { f.glove = buildMitt(); rig.body.add(f.glove); buildCatcherGear(f, rig); }
   }
   return f;
 }
@@ -129,6 +179,7 @@ export function dressRig(f, team, { away = false } = {}) {
   f.rig.setKit({ shirt: away ? c.primary : 0xf2f2f2, trim: away ? c.secondary : c.primary, pants: 0xe8e8ec });
   f.rig.setKit({ capColor: c.primary });
   if (f.helmet) for (const m of f.helmet.children) m.material = helmetMat(c.primary);
+  if (f.paint) { f.paint.color.set(c.primary); f.pad.color.set(c.primary).offsetHSL(0, 0, 0.07); }
 }
 const helmets = new Map();
 const helmetMat = (color) => { if (!helmets.has(color)) helmets.set(color, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide })); return helmets.get(color); };
@@ -166,6 +217,7 @@ function apply(f, p, dt, { lookAt = null, holdBat = false } = {}) {
     wearOnHand(f.glove, rig.joints.armL, _f);
     f.glove.scale.x = f.mirrored ? -1 : 1;
   }
+  if (f.shins) wearShins(f);
 }
 
 /** Where the feet are now, in the world, handed to the gait so a standing pose steps from there instead of sliding. */
@@ -239,6 +291,30 @@ export function drivePitcher(f, m, { play, wu, mode, dt, t, ball }) {
   }
   if (f.mode === 'dive') { f.root.rotation.x = 1.35; f.root.position.y += 0.3; apply(f, sample(THROW, 0), 0); } else f.root.rotation.x = 0;
   if (f.ball && f.ball.visible) f.ball.position.copy(f.rig.joints.armR.c);
+}
+
+/**
+ * The catcher for this frame: in the crouch he gives the pitcher a target, then takes the mitt to where the pitch arrives. In a play he
+ * is drawn like any fielder.
+ */
+export function driveCatcher(f, m, { mode, dt, t, ball }) {
+  f.root.position.y = 0;
+  const v = f.vs;
+  if (mode === 'dive') { draw(f, 'dive', pose_({ rx: -0.2, ry: 2.1, rz: 0.15, lx: 0.2, ly: 2.1, lz: 0.15 }), dt, { lookAt: ball }); f.root.rotation.x = 1.35; f.root.position.y = 0.3; apply(f, sample(THROW, 0), 0); return; }
+  f.root.rotation.x = 0;
+  if (mode === 'throw') draw(f, 'throw', sample(THROW, clamp(f.throwT / 0.4, 0, 1)), dt, { rate: 24, lookAt: ball });
+  else if (v > 0.9) draw(f, 'run', running(f, v), dt, { stand: true, lookAt: ball });
+  else if (mode !== 'crouch') draw(f, 'ready', pose_({ hipsY: 0.78, pitch: 0.42, rx: -0.22, ry: 0.8, rz: 0.45, lx: 0.22, ly: 0.8, lz: 0.45, frx: -0.3, flx: 0.3 }), dt, { stand: true, lookAt: ball });
+  else {
+    // the mitt: a target in the middle of the zone, then the spot the pitch will come to
+    let x = 0, y = ZONE.cy, rate = 9;
+    if (m.pitch && (m.phase === 'flight' || m.phase === 'result')) { [x, y] = m.pitch.at(m.pitch.tAtZ(CATCH_Z)); rate = 26; }
+    f.root.updateMatrixWorld(true);
+    const c = f.root.worldToLocal(_d.set(x, y, CATCH_Z));
+    // across the body or down low, he shifts and bends toward it, as the arm alone does not reach
+    const across = clamp(0.1 - c.x, 0, 0.6), low = clamp(0.6 - c.y, 0, 0.4);
+    draw(f, 'crouch', pose_({ lx: clamp(c.x, -0.45, 0.6), ly: clamp(c.y, 0.2, 1.25), lz: clamp(c.z, 0.25, 0.55), hipsX: clamp(c.x - 0.05, -0.28, 0.14), hipsY: 0.45 - 0.2 * low, yaw: -0.5 * across, pitch: 0.3 + 0.35 * low + Math.sin(t * 1.3) * 0.01 }, CROUCH), dt, { stand: true, rate, lookAt: ball });
+  }
 }
 
 /**
