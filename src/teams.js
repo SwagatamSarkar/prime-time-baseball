@@ -1,4 +1,4 @@
-// Eight fictional clubs with generated rosters. The same team id always gives the same roster, and nothing here touches the
+// Fifteen fictional clubs with generated rosters. The same team id always gives the same roster, and nothing here touches the
 // match's random stream (rosters come from `forkRng`), so a replay or a shared seed never depends on how a roster was built.
 import { forkRng } from '@prime-time/engine/core/rng.js';
 
@@ -17,6 +17,7 @@ export const TEAMS = [
   { id: 'riverhawks',level: 'aa', city: 'Chattanooga', nick: 'Riverhawks', abbr: 'CHA', park: 'riverbend', strength: -0.07, colors: { primary: 0x2c4a3a, secondary: 0xf2f2f2, trim: 0xe8a020 } },
   { id: 'firs',      level: 'a', city: 'Eugene', nick: 'Firs', abbr: 'EUG', park: 'pinegrove', strength: -0.1, colors: { primary: 0x1c3a2a, secondary: 0xe0c060, trim: 0xffffff } },
   { id: 'gems',      level: 'a', city: 'Dayton', nick: 'Gems', abbr: 'DAY', park: 'gemcity', strength: -0.1, colors: { primary: 0x3a2a60, secondary: 0xf0e0a0, trim: 0xffffff } },
+  { id: 'lynxes',    level: 'aaa', city: 'Charlotte', nick: 'Lynxes', abbr: 'CLT', park: 'crownfield', strength: -0.04, colors: { primary: 0x7a1f5c, secondary: 0xd9dde3, trim: 0x1a1a1a } },
 ];
 export const teamById = (id) => TEAMS.find((t) => t.id === id) || TEAMS[0];
 export const teamName = (t) => `${t.city} ${t.nick}`;

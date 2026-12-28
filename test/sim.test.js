@@ -4,7 +4,8 @@ import { seedRandom } from '@prime-time/engine/core/rng.js';
 import { PARKS, validatePark, fenceAt, isFair, fromPhi, phiOf, pathXZ, BASE_DIST } from '../src/field.js';
 import { newBall, stepBall, predict, launch, STEP } from '../src/physics.js';
 import * as R from '../src/rules/index.js';
-import { TEAMS, rosterOf, fieldersOf } from '../src/teams.js';
+import { TEAMS, teamById, rosterOf, fieldersOf } from '../src/teams.js';
+import { dailyGame, linkFor, gameFromLink } from '../src/shareplay.js';
 import { simulate, Match } from '../src/game.js';
 import { makePitch, isStrike } from '../src/pitch.js';
 
@@ -49,8 +50,8 @@ test('win probability is a probability and leans to the leader; leverage is non-
   assert.ok(R.leverage(g) >= 0);
 });
 
-test('teams: fourteen teams (eight major, six minor) in cities that have a park, nine hitters and a pitcher each, stable across calls', () => {
-  assert.equal(TEAMS.length, 14); assert.equal(TEAMS.filter((t) => t.level === 'major').length, 8);
+test('teams: fifteen teams (eight major, seven minor) in cities that have a park, nine hitters and a pitcher each, stable across calls', () => {
+  assert.equal(TEAMS.length, 15); assert.equal(TEAMS.filter((t) => t.level === 'major').length, 8);
   for (const t of TEAMS) { assert.ok(PARKS.some((p) => p.id === t.park), t.id); const r = rosterOf(t); assert.equal(r.lineup.length, 9); assert.ok(r.pitcher.types.length >= 3); assert.equal(rosterOf(t), r); assert.ok(fieldersOf(t).SS); }
 });
 
@@ -89,4 +90,10 @@ test('a human at the plate who never swings still gets the game finished (takes 
   const m = new Match({ away: 'foxes', home: 'lynx', innings: 1, human: 'away' });
   let n = 0; while (!m.done && n++ < 2_000_000) { if (m.phase === 'ready' && m.humanPitches) m.pitchStart(); else if (m.phase === 'meter' && m.meterT > 0.8) m.pitchRelease(); m.step(); m.events.length = 0; }
   assert.ok(m.done);
+});
+
+test('the Charlotte Lynxes are a Triple-A club, and adding them leaves the daily game drawing from the first fourteen', () => {
+  assert.equal(teamById('lynxes').level, 'aaa');
+  for (let d = 1; d <= 366; d++) { const g = dailyGame(`2027-${d}`, '0.12.0'); assert.ok(g.away !== 'lynxes' && g.home !== 'lynxes'); }
+  assert.equal(gameFromLink(linkFor({ seed: 1, build: 'x', away: 'lynxes', home: 'gulls', innings: 3 })).away, 'lynxes');
 });

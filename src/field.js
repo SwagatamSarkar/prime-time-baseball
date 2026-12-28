@@ -47,7 +47,7 @@ export function fenceAt(park, phi) {
   return { d: spline(park.fence.d, t), h: spline(park.fence.h, t) };
 }
 
-// Fourteen ballparks in real American cities, eight "major" and six "minor" (Triple-A down to Single-A). The names are generic on purpose
+// Fifteen ballparks in real American cities, eight "major" and seven "minor" (Triple-A down to Single-A). The names are generic on purpose
 // (no real stadium brands). `fence.d` / `fence.h` are the distance and wall height at the left line, left-centre, centre, right-centre and
 // right line. `skyline` picks the city backdrop drawn in view.js; `cap` (0..1) is how full and how big the stands are; `time` is the usual
 // hour and `climate` weights the weather a random or daily game draws.
@@ -82,6 +82,8 @@ export const PARKS = [
     fence: { d: [93, 104, 115, 104, 93], h: [2.4, 2.4, 2.4, 2.4, 2.4] }, look: C(0x2f7a35, 0xa0764c, 0x1c3a2a, 0xe0c060, 0x7a6a58) },
   { id: 'gemcity', name: 'Gem City Field', city: 'Dayton', st: 'OH', level: 'a', skyline: 'steeple', time: 'dusk', cap: 0.25, climate: { clear: 4, overcast: 3, rain: 2 },
     fence: { d: [92, 102, 113, 103, 92], h: [2.4, 2.4, 2.4, 2.4, 2.4] }, look: C(0x3f8a3a, 0xb08052, 0x3a2a60, 0xf0e0a0, 0x908a84) },
+  { id: 'crownfield', name: 'Crown Field', city: 'Charlotte', st: 'NC', level: 'aaa', skyline: 'sunbelt', time: 'dusk', cap: 0.55, climate: { clear: 5, overcast: 2, rain: 2, fog: 1 },
+    fence: { d: [100, 113, 121, 106, 96], h: [3.0, 3.0, 2.6, 4.2, 4.2] }, look: C(0x3f8c3c, 0xaf7a50, 0x3c1436, 0xd9dde3, 0x87808c) },
 ];
 export const TIMES = ['day', 'dusk', 'night'];
 export const WEATHERS = ['clear', 'overcast', 'rain', 'fog'];

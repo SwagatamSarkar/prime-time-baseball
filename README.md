@@ -7,7 +7,7 @@ A TV-broadcast-style baseball game that runs in the browser, on a laptop or a ph
 
 ## What is in the game
 - 3 or 9 inning games, four difficulties, two players on one device or watch the computer play.
-- 14 fictional clubs and 14 parks, day, dusk and night, four kinds of weather.
+- 15 fictional clubs and 15 parks, day, dusk and night, four kinds of weather.
 - TV presentation with replays, a daily game and links that replay the same game.
 - Modern MLB rules, simplified: force outs and tag-ups, infield fly, dropped third strike, foul tips, walks and intentional walks, sacrifice flies, double and triple plays, errors and fielder's choice, walk-offs and the extra-inning runner. See [the rules guide](docs/Baseball%20rules%20guide.md).
 - A line that explains surprising calls, and suggested plays for beginners.
@@ -25,7 +25,7 @@ A TV-broadcast-style baseball game that runs in the browser, on a laptop or a ph
 | Esc or P | pause |
 
 ## Where it stands
-Being upgraded, one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). The rules engine is in progress. Steals, bunts, pitching changes and pinch hitters come later, then new figures, cameras and phone controls, stadiums and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+Being upgraded, one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). The rules engine is done; new figures are next. Steals, bunts, pitching changes and pinch hitters come later, then new figures, cameras and phone controls, stadiums and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
 
 ## Running it
 ```
@@ -39,7 +39,7 @@ URL options: `?quality=low|med|high`, `?park=<id>&time=day|dusk|night&weather=cl
 Checks: `npm run check` runs what CI runs (the browser parts need Playwright: see `tools/lib/browser.cjs`).
 
 ## Layout
-- `src/field.js` geometry and the 14 parks; `teams.js` 14 clubs; `look.js` light and weather
+- `src/field.js` geometry and the 15 parks; `teams.js` 15 clubs; `look.js` light and weather
 - `src/physics.js pitch.js bat.js play.js game.js` the pure, seeded, fixed-step sim; `src/rules/` the rules engine, the only code that decides outs, runs and the count
 - `src/view.js players.js stage.js` ballpark, figures and per-frame staging
 - `src/broadcast.js director.js main.js index.html` TV graphics, cameras, orchestrator, menu

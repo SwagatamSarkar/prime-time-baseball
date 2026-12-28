@@ -1,6 +1,6 @@
 {
   "name": "prime-time-baseball",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -14,7 +14,7 @@
     "test": "node --test \"test/*.test.js\"",
     "check": "npm test && npm run build && node tools/determinism.mjs && node tools/fingerprints.mjs && node tools/balance.mjs --check && node tools/smoke.cjs && node tools/mobile.cjs"
   },
-  "description": "Prime Time Baseball: 14 ballparks, day, dusk and night, weather, TV broadcast presentation.",
+  "description": "Prime Time Baseball: 15 ballparks, day, dusk and night, weather, TV broadcast presentation.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SwagatamSarkar/prime-time-baseball.git"
