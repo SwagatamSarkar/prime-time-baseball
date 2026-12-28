@@ -12,7 +12,7 @@ const PORT = 5263, CPU = Number(process.env.CPU || 1);
   await new Promise((r) => setTimeout(r, 2000));
   const browser = await chromium.launch({ args: process.env.GL === 'metal' ? ['--use-angle=metal'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const rows = {};
-  for (const [name, rig, full] of [['classic figures', '', null], ['sample: 2 smooth', 'new', null], ['sample: 2 parts', 'parts', null], ['full field: 14 smooth', 'new', 'smooth'], ['full field: 14 parts', 'parts', 'classic']]) {
+  for (const [name, rig, full] of [['old figures', 'old', null], ['sample: 2 smooth', 'new', null], ['sample: 2 parts', 'parts', null], ['full field: 14 smooth', 'new', 'smooth'], ['full field: 14 parts', 'parts', 'classic']]) {
     const page = await browser.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
     page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
     const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
@@ -50,7 +50,7 @@ const PORT = 5263, CPU = Number(process.env.CPU || 1);
   for (const build of ['smooth', 'classic']) {
     const page = await browser.newPage();
     const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
-    await page.goto(`http://localhost:${PORT}/?quality=standard`); await page.locator('#play').waitFor({ state: 'visible' }); await page.waitForTimeout(800);
+    await page.goto(`http://localhost:${PORT}/?quality=standard&rig=old`); await page.locator('#play').waitFor({ state: 'visible' }); await page.waitForTimeout(800);
     rows[`first build (${build})`] = await page.evaluate(async (build) => {
       const rf = await import('/src/rigfigures.js'), THREE = await import('/node_modules/.vite/deps/three.js').catch(() => null);
       const group = window.__baseball.stage.group, one = (role) => { const t0 = performance.now(); rf.buildRigFigure(group, { role, build }); return +(performance.now() - t0).toFixed(0); };

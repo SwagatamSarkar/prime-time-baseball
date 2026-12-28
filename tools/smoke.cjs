@@ -63,6 +63,27 @@ const OUT = outDir('smoke'), problems = [];
     await page.locator('#pause').waitFor({ state: 'hidden' });
   });
 
+  // two thumbs: one drags the ring while the other presses the big button
+  await step('touch', async () => {
+    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+    const phone = await context.newPage(); phone.setDefaultTimeout(SLOW);
+    phone.on('pageerror', (e) => bad('page error: ' + e.message));
+    await phone.goto(base + '?quality=low&time=day&weather=clear&cuts=off'); await phone.locator('#play').waitFor({ state: 'visible' });
+    await phone.evaluate(() => window.__baseball.start({ away: 'coyotes', home: 'gulls', innings: 3, seed: 7, human: 'home' }));
+    await phone.locator('#act').waitFor({ state: 'visible', timeout: SLOW });
+    const cdp = await context.newCDPSession(phone), touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y, id]) => ({ x, y, id })) });
+    const aimed = () => phone.evaluate(() => window.__baseball.m.sel.aim.slice());
+    const next = () => phone.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await next(); const before = await aimed();
+    await touch('touchStart', [[300, 200, 1]]); await touch('touchMove', [[340, 170, 1]]); await next();
+    const after = await aimed();
+    if (!(after[0] !== before[0] && after[1] > before[1])) throw new Error(`a drag did not move the aim: ${before} -> ${after}`);
+    const box = await phone.locator('#act').boundingBox(), second = [box.x + box.width / 2, box.y + box.height / 2, 2];
+    await touch('touchStart', [[340, 170, 1], second]); await touch('touchEnd', [[340, 170, 1]]);
+    await phone.waitForFunction(() => window.__baseball.m.phase !== 'ready', null, { timeout: SLOW, polling: 100 });
+    await context.close();
+  });
+
   await step('frame rate readout', async () => {
     await page.goto(base + '?quality=low&fps=1');
     await until(() => /\d+ fps/.test((document.getElementById('fps') || {}).textContent || ''));

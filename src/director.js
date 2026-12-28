@@ -11,10 +11,24 @@ export const vfovFor = (hfovDeg, aspect) => 2 * Math.atan(Math.tan(hfovDeg * Mat
 const ease = (u) => { const k = clamp(u, 0, 1); return k * k * (3 - 2 * k); };
 const ballDist = (c) => Math.hypot(c.ball.x, c.ball.z);
 
+const frontSide = (c) => (c.stage.batter.mirrored ? -1 : 1);
+/** Seconds of play the pitch camera stays on after contact, so the swing and follow-through are seen. */
+export const CONTACT_HOLD = 0.35;
+
+/** The shot to wait for a pitch on: the camera setting, and whether you are the one pitching or batting. */
+export function preShot(m, st) {
+  const pitching = m.humanPitches && !m.humanBats, batting = m.humanBats && !m.humanPitches;
+  if (st.camera === 'gameplay') return batting ? 'batter' : pitching ? 'pitcher' : 'tv';
+  return pitching ? 'mound' : 'tv';
+}
+
 /** The shots. Each gets (ctx, t, opts) and returns { pos, look, hfov, ease? } where `ease` is the follow rate (per second) for position, look and lens; none means locked. */
 export const SHOTS = {
   // the centre-field camera over the pitcher's shoulder: the classic pitch shot
   tv: () => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, 0.4], hfov: 10.5 }),
+  // the same camera raised and widened for when you are pitching: the mound, the batter and more of the ground
+  // (a tall screen already shows plenty of ground up and down, so it is widened less, to keep the strike zone big enough to see)
+  mound: (c) => ({ pos: [4, 14, -52], look: [0, 0, -6.5], hfov: c.aspect < 1 ? 21 : 28 }),
   // gameplay cameras (closer, easier to judge the ball)
   batter: () => ({ pos: [0.3, 2.35, 6.2], look: [0, 1.0, -9], hfov: 52 }),
   pitcher: () => ({ pos: [0.8, 3.1, MOUND_Z - 6.5], look: [0, 1.0, 0], hfov: 38 }),
@@ -35,9 +49,9 @@ export const SHOTS = {
     const phi = o.phi ?? 30, R = wallR(c.park, phi), [x, z] = polar(R - 18, phi), [lx, lz] = polar(R + 14, phi);
     return { pos: [x, 3.2 + t * 0.15, z], look: [lx, wallH(c.park, phi) + 6, lz], hfov: 30 };
   },
-  // a close-up of the batter or the pitcher
-  isoBatter: (c) => { const b = c.stage.batter, s = b.mirrored ? -1 : 1; return { pos: [b.x + s * 3.8, 1.75, 4.4], look: [b.x, 1.5, 0], hfov: 26 }; },
-  isoPitcher: () => ({ pos: [2.6, 1.8, MOUND_Z - 4.4], look: [0, 1.55, MOUND_Z], hfov: 26 }),
+  // a strikeout or a walk: the batter and catcher from the front side, at a middle distance
+  // (from the side, so the catcher is beside him, and aimed a little high so the call sits above his head)
+  midBatter: (c) => ({ pos: [frontSide(c) * 10, 2.6, 2.8], look: [0, 1.6, 0.4], hfov: 40 }),
   // an establishing sweep from behind the plate, out over centre field to the city beyond the stands
   orbit: (c, t) => { const a = -0.9 + t * 0.14; return { pos: [Math.sin(a) * 22, 30 + 4 * Math.cos(a), 12], look: [-Math.sin(a) * 40, 22, -150], hfov: 62 }; },
   // the opening fly-over: from outside the park, down over the stands to the plate
@@ -46,7 +60,8 @@ export const SHOTS = {
     return { pos: [x, y, z], look: [0, 6 * (1 - u) + 2, -20 + 18 * u], hfov: 70 - 20 * u };
   },
   // replay angles
-  replaySide: (c) => ({ pos: [22, 2.4, 9.5], look: [-1, 1.3, -3.5], hfov: 30 }),
+  // inside the dugouts' inner ends (they start 14 m out), on the side the batter faces
+  replaySide: (c) => ({ pos: [frontSide(c) * 12.5, 2.3, 3.5], look: [0, 1.2, -2.5], hfov: 40 }),
   replayHigh: (c) => SHOTS.track(c, 1),
   // the final scene
   final: (c, t) => { const a = t * 0.1; return { pos: [Math.sin(a) * 60, 34, 30 - 30 * Math.cos(a) * 0.4], look: [0, 3, -26], hfov: 60 }; },
@@ -55,7 +70,7 @@ export const SHOTS = {
 export class Director {
   constructor() { this.name = 'tv'; this.t = 0; this.opts = {}; this.fresh = true; this.pos = new THREE.Vector3(0, 3.9, -38); this.look = new THREE.Vector3(0, 1, 0); this.hfov = 15; this.cuts = 0; }
   cut(name, opts = {}) { if (!SHOTS[name]) throw new Error('no shot ' + name); this.name = name; this.t = 0; this.opts = opts; this.fresh = true; this.cuts++; }
-  /** Advance the camera. `ctx` = { ball: {x,y,z}, park, stage }. */
+  /** Advance the camera. `ctx` = { ball: {x,y,z}, park, stage, aspect (width / height of the screen) }. */
   update(dt, ctx) {
     this.t += dt;
     const s = SHOTS[this.name](ctx, this.t, this.opts), p = new THREE.Vector3(...s.pos), l = new THREE.Vector3(...s.look);
@@ -70,20 +85,19 @@ export class Director {
 
 /** Which shot the director should be on for the match's phase. Called once a frame; cuts only when the choice changes. */
 export function chooseShot(d, m, st) {
-  const gameplay = st.camera === 'gameplay', humanBats = m.humanBats, humanPitches = m.humanPitches;
-  const pre = gameplay ? (humanBats && !humanPitches ? 'batter' : humanPitches && !humanBats ? 'pitcher' : 'tv') : 'tv';
+  const pre = preShot(m, st);
   const want = (name, opts) => { if (d.name !== name) d.cut(name, opts); };
   if (st.cutscene || st.lock) return;                                  // a cutscene owns the camera
   switch (m.phase) {
     case 'ready': case 'meter': case 'windup': case 'flight': want(pre); break;
     case 'play': {
-      if (st.homer) break;
+      if (st.homer || (m.play && m.play.t < CONTACT_HOLD && !st.fielded)) break;
       if (st.fielded && d.name === 'track') want('field'); else if (!st.fielded) want('track');
       break;
     }
     case 'result':
       if (st.homer) break;
-      if (!st.hadPlay && (m.lastKind === 'strikeout' || m.lastKind === 'walk') && d.name !== 'isoBatter' && d.t < 0.01) want('isoBatter');
+      if (!st.hadPlay && (m.lastKind === 'strikeout' || m.lastKind === 'walk')) want('midBatter');
       else if (!st.hadPlay && m.lastKind !== 'strikeout' && m.lastKind !== 'walk') want(pre);
       break;
     default: break;
