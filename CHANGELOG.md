@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.5: the Chicago Gales (Dec 28, 2026)
+- The Chicago Lynx are now the Chicago Gales, so the coming Charlotte Lynxes have the name to themselves. Only the name changes: the roster, links, daily games and fingerprints are the same.
+- **Not verified:** nothing on a real phone.
+
 ## 0.9.4: the rules move into one module (Dec 28, 2026)
 - Step 2, first part. `src/rules/` now holds the score book, the force rule and the scoring of a ball in play. `apply(state, event)` returns the new state, what happened, a rule id and a plain-English reason. **No change in play:** fingerprints are identical and balance is unchanged.
 - Known faults are carried over unchanged and fixed in later parts. Two were found in this move: a walk or hit by pitch puts the next batter on first, and a strikeout that ends a half is counted for the wrong team.

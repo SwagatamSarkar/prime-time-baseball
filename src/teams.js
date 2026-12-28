@@ -5,7 +5,7 @@ import { forkRng } from '@prime-time/engine/core/rng.js';
 export const TEAMS = [
   { id: 'gulls', level: 'major',     city: 'San Francisco', nick: 'Gulls', abbr: 'SFO', park: 'bayfront', strength: 0.02,  colors: { primary: 0x14305a, secondary: 0xf2c230, trim: 0xffffff } },
   { id: 'coyotes', level: 'major',   city: 'Phoenix', nick: 'Dust Devils', abbr: 'PHX', park: 'sonoran',    strength: 0.00,  colors: { primary: 0x9a4a2a, secondary: 0xf0d8a8, trim: 0x2a1a12 } },
-  { id: 'lynx', level: 'major',      city: 'Chicago', nick: 'Lynx', abbr: 'CHI', park: 'northside',  strength: 0.03,  colors: { primary: 0x0d6a5a, secondary: 0xc8d4dc, trim: 0xffffff } },
+  { id: 'lynx', level: 'major',      city: 'Chicago', nick: 'Gales', abbr: 'CHI', park: 'northside',  strength: 0.03,  colors: { primary: 0x0d6a5a, secondary: 0xc8d4dc, trim: 0xffffff } },
   { id: 'sentinels', level: 'major', city: 'New York', nick: 'Sentinels', abbr: 'NYC', park: 'midtown',    strength: 0.01,  colors: { primary: 0xb01c2e, secondary: 0x1c3a8a, trim: 0xffffff } },
   { id: 'ironmen', level: 'major',   city: 'Atlanta', nick: 'Ironmen', abbr: 'ATL', park: 'peachtree', strength: -0.01, colors: { primary: 0x3a3f48, secondary: 0xf08a24, trim: 0xffffff } },
   { id: 'scorpions', level: 'major', city: 'Denver', nick: 'Scorpions', abbr: 'DEN', park: 'summit',     strength: -0.02, colors: { primary: 0x1a1a1a, secondary: 0xe8b81c, trim: 0xffffff } },
