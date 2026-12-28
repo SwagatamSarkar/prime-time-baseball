@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const ctx2d = new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) };
+const THREE = await import('three');
 const { Director, SHOTS, vfovFor, chooseShot, preShot, CONTACT_HOLD } = await import('../src/director.js');
 const { PARKS } = await import('../src/field.js');
 
@@ -37,8 +38,9 @@ test('the director follows the match phase', () => {
 test('pitching gets the raised, wider view; batting and watching keep the TV shot', () => {
   const st = { camera: 'broadcast' };
   assert.equal(preShot({ humanPitches: true, humanBats: false }, st), 'mound');
-  for (const [p, b] of [[false, true], [false, false], [true, true]]) assert.equal(preShot({ humanPitches: p, humanBats: b }, st), 'tv');
-  assert.ok(SHOTS.mound({ aspect: 2 }).hfov > 2 * SHOTS.tv().hfov);
+  assert.equal(preShot({ humanPitches: false, humanBats: true }, st), 'plate');
+  for (const both of [false, true]) assert.equal(preShot({ humanPitches: both, humanBats: both }, st), 'tv');
+  assert.ok(SHOTS.mound({ aspect: 2 }).hfov > 2 * SHOTS.tv({ aspect: 2 }).hfov);
   assert.ok(SHOTS.mound({ aspect: 0.5 }).hfov < SHOTS.mound({ aspect: 2 }).hfov, 'widened less on a tall screen');
 });
 
@@ -57,5 +59,27 @@ test('the side replay camera is clear of the dugouts and on the batter\'s front 
   for (const mirrored of [false, true]) {
     const s = SHOTS.replaySide({ ...fake(), stage: { batter: { mirrored } } });
     assert.ok(Math.abs(s.pos[0]) < 13.8, 'the dugouts start 14 m to the side'); assert.equal(Math.sign(s.pos[0]), mirrored ? -1 : 1);
+  }
+});
+
+test('an upright phone gets its own lens: batting wider, the rest closer, and the pitcher and batter still in the picture', () => {
+  assert.ok(SHOTS.plate({ aspect: 0.46 }).hfov > SHOTS.tv({ aspect: 2 }).hfov, 'batting is pulled back');
+  for (const name of ['tv', 'mound', 'midBatter', 'replaySide', 'field', 'track']) {
+    const c = { ...fake(), aspect: 0.46 };
+    assert.ok(SHOTS[name](c, 1).hfov < SHOTS[name]({ ...c, aspect: 2 }, 1).hfov, name);
+  }
+  for (const name of ['tv', 'plate', 'mound']) {
+    const d = new Director(), cam = new THREE.PerspectiveCamera();
+    d.cut(name); d.update(1 / 60, { ...fake(), aspect: 0.46 }); d.apply(cam, 0.46); cam.updateMatrixWorld(true);
+    for (const [x, y, z] of [[0, 1.8, -18.44], [-0.82, 1.6, 0], [0.82, 1.6, 0], [0, 0.6, 1.4]]) assert.ok(Math.abs(new THREE.Vector3(x, y, z).project(cam).x) < 0.95, `${name} ${x},${z}`);
+  }
+});
+
+test('after a hit the camera stays on the ground: the ball and home plate are in the picture for ground balls and ordinary flies', () => {
+  for (const aspect of [2.16, 1.78, 0.46]) for (const [x, y, z] of [[-12, 0.2, -25], [12, 12, -22], [26, 15, -47], [-35, 8, -70], [0, 3, -80]]) {
+    const d = new Director(), cam = new THREE.PerspectiveCamera();
+    d.cut('track'); d.update(1 / 60, { ...fake(x, y, z), aspect }); d.apply(cam, aspect); cam.updateMatrixWorld(true);
+    for (const p of [[x, y, z], [0, 0, -18.44], [0, 0, 0]]) { const v = new THREE.Vector3(...p).project(cam); assert.ok(Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.97, `aspect ${aspect}, ball ${x},${y},${z}: ${p} at ${v.x.toFixed(2)},${v.y.toFixed(2)}`); }
+    assert.ok(d.look.y <= 3);
   }
 });
