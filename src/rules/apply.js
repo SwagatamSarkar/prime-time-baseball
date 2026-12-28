@@ -2,7 +2,10 @@
 //
 // Events (what physically happened):
 //   { type: 'halfStart', lastBatterId }      a half-inning is about to start
-//   { type: 'pitch', kind, runnerId }        kind 'ball' | 'strike' | 'foul': a pitch with no ball in play
+//   { type: 'pitch', kind, runnerId }        a pitch with no ball in play: kind 'ball' | 'strike' | 'foul' |
+//                                            'tip' (foul tip, caught) | 'buntFoul'. A strike may add { dropped, safe }:
+//                                            the catcher did not hold it, and the batter would beat the throw to first
+//   { type: 'intentionalWalk', runnerId }    the fielding side sends the batter to first
 //   { type: 'hbp', runnerId }                the pitch hit the batter
 //   { type: 'play', result }                 a ball in play is dead; `result` comes from scoring.js
 // `runnerId` is who takes first base if the pitch puts someone there.
@@ -10,6 +13,7 @@
 // `outcome` is null when only the count moved; otherwise { kind, label, runs, outs, end, rule, why }.
 import { SIDES, battingSide, fieldingSide } from './state.js';
 import { reason } from './reasons.js';
+import { canRunOnDroppedThird } from './calls.js';
 import { hitKind } from './scoring.js';
 
 function push(g, side, runs) {
@@ -46,6 +50,8 @@ function walkOff(g) {
 /** The batter's turn is finished: next man up, a clean count. */
 function nextBatter(g) { g.pa++; g.order[battingSide(g)]++; g.balls = 0; g.strikes = 0; }
 
+const AWARD = { walk: 'Walk', hbp: 'Hit by pitch', ibb: 'Intentional walk', droppedThird: 'Dropped third strike: safe at first' };
+
 /** Ball four or hit by pitch: the batter takes first, and only forced runners move up. */
 function award(g, kind, runnerId) {
   const b = g.bases;
@@ -54,21 +60,25 @@ function award(g, kind, runnerId) {
   b[0] = runnerId;
   nextBatter(g);
   if (runs) push(g, battingSide(g), runs);
-  return { kind, label: kind === 'walk' ? 'Walk' : 'Hit by pitch', runs, end: walkOff(g), ...reason(kind) };
+  return { kind, label: AWARD[kind], runs, end: walkOff(g), ...reason(kind) };
 }
 
-function strikeOut(g) {
+function strikeOut(g, rule = 'strikeout', label = 'Strikeout') {
   g.outs++; nextBatter(g);
-  const r = { kind: 'strikeout', label: 'Strikeout', outs: 1, runs: 0, end: null, ...reason('strikeout') };
+  const r = { kind: 'strikeout', label, outs: 1, runs: 0, end: null, ...reason(rule) };
   if (g.outs >= 3) r.end = endHalf(g);
   return r;
 }
 
-function pitch(g, kind, runnerId) {
+function pitch(g, { kind, runnerId, dropped, safe }) {
   if (kind === 'ball') { g.balls++; return g.balls >= 4 ? award(g, 'walk', runnerId) : null; }
   if (kind === 'foul') { if (g.strikes < 2) g.strikes++; return null; }
   g.strikes++;
-  return g.strikes >= 3 ? strikeOut(g) : null;
+  if (g.strikes < 3) return null;
+  if (kind === 'tip') return strikeOut(g, 'foulTip');
+  if (kind === 'buntFoul') return strikeOut(g, 'buntFoul');
+  if (dropped && canRunOnDroppedThird(g)) return safe ? award(g, 'droppedThird', runnerId) : strikeOut(g, 'droppedThird', 'Dropped third strike: out at first');
+  return strikeOut(g);
 }
 
 /**
@@ -89,7 +99,7 @@ function trimWalkOff(g, res) {
 function play(g, raw) {
   const res = raw.kind === 'foul' ? raw : trimWalkOff(g, raw);
   const side = battingSide(g);
-  if (res.kind === 'foul') { pitch(g, 'foul'); return { kind: 'foul', label: 'Foul ball', runs: 0, outs: 0, end: null, ...reason('foul') }; }
+  if (res.kind === 'foul') { pitch(g, { kind: 'foul' }); return { kind: 'foul', label: 'Foul ball', runs: 0, outs: 0, end: null, ...reason('foul') }; }
   const outsNow = Math.min(3, g.outs + res.outs), base = [null, null, null];
   for (const r of res.runners) if (r.to >= 1 && r.to <= 3) base[r.to - 1] = r.id;
   nextBatter(g);
@@ -114,7 +124,8 @@ export function apply(state, event) {
       if (g.ghostPending) { g.bases[1] = event.lastBatterId; g.ghost = event.lastBatterId; g.ghostPending = false; }
       else g.ghost = null;
       break;
-    case 'pitch': outcome = pitch(g, event.kind, event.runnerId); break;
+    case 'pitch': outcome = pitch(g, event); break;
+    case 'intentionalWalk': outcome = award(g, 'ibb', event.runnerId); break;
     case 'hbp': outcome = award(g, 'hbp', event.runnerId); break;
     case 'play': outcome = play(g, event.result); break;
     default: throw new Error(`rules: unknown event "${event.type}"`);

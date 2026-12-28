@@ -31,6 +31,8 @@ const SAY = {
   error: ['Booted! And everyone is safe.', 'That is going to be an error.'],
   fc: ['Fielder\'s choice, the lead runner is out.'],
   hbp: ['He is hit by the pitch. Take your base.'],
+  ibb: ['They want no part of him. Intentional walk.'],
+  droppedThird: ['It got away from the catcher, and he beats it to first!'],
   foulout: ['Popped up and caught in foul ground.'],
 };
 export const say = (k, rnd = Math.random) => { const a = SAY[k] || SAY.out; return a[Math.floor(rnd() * a.length)]; };
