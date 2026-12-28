@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.0: a new menu, pressure and momentum (Dec 28, 2026)
+- Menu: a matchup card for the two clubs with contact, power and pitching out of five, one-tap choices for length, difficulty and side, the other settings folded away, and a How to play section. Play is on the first screen of a phone on its side.
+- Score bug: a row showing who has the momentum and how tense the moment is (Calm, Building, Tense, Clutch).
+- A tense at-bat is called out (bases loaded, the tying or winning run, full count), and a play that moves the win probability by 15 points or more says so.
+- Desktop: the caption no longer covers the pitch buttons.
+- No change in play: determinism and fingerprints are unchanged.
+- **Not verified:** a real phone or laptop, and whether the momentum bar feels right over a full game.
+
 ## 0.18.0: help with batting, and turning the phone (Dec 28, 2026)
 - A line at the bottom says what to press or tap right now (menu: Control hints).
 - A white ring closes on your aim at the moment to press, and turns green (menu: Swing timing ring; on for Rookie and Pro).

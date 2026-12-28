@@ -25,9 +25,15 @@
     #bug .bs.on{fill:var(--gold);stroke:#fff}
     #bug .cnt{display:flex;gap:8px;align-items:center;font-weight:700}
     #bug .outs{display:flex;gap:4px}
+    #bug .situ{grid-column:1/3;grid-row:3;display:flex;align-items:center;gap:8px;padding:3px 8px;border-top:1px solid #fff2;font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+    .situ .who{width:34px;font-weight:700}
+    .situ .mo{position:relative;flex:1;min-width:50px;height:6px;border-radius:3px;background:#ffffff26}.situ .mo i{position:absolute;top:0;bottom:0;border-radius:3px;transition:width .5s}
+    .situ .mo::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#fff9}
+    .situ .pr{display:flex;align-items:center;gap:2px}.situ .pr u{width:4px;height:9px;background:#ffffff30;display:block}.situ .pr u.on{background:var(--gold)}.situ .pr b{margin-left:4px;width:58px}
+    .situ.p3 .pr u.on{background:var(--red)}.situ.p3 .pr b{color:var(--red);animation:blink 1s infinite}
     #bug u.o{width:9px;height:9px;border-radius:50%;border:1.5px solid #fff9;display:block}
     #bug u.o.on{background:var(--red);border-color:var(--red)}
-    #wp{top:calc(max(12px,env(safe-area-inset-top)) + 84px);left:14px;width:200px;background:var(--glass);padding:5px 8px;border-radius:6px;font-size:11px}
+    #wp{top:calc(max(12px,env(safe-area-inset-top)) + 106px);left:14px;width:200px;background:var(--glass);padding:5px 8px;border-radius:6px;font-size:11px}
     #wp small{color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
     .wpbar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:3px 0;background:#fff2}.wpbar i{display:block;height:100%}
     .wpt{display:flex;justify-content:space-between;font-weight:600}
@@ -44,6 +50,7 @@
     #lower b{display:block;font-size:20px}#lower span{color:var(--dim);font-size:13px}#lower em{color:var(--gold);font-style:normal;font-size:12px;margin-left:12px}
     #cap{left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--glass);padding:7px 18px;border-radius:30px;font-size:16px;opacity:0;transition:.25s;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
     #cap.show{opacity:1;transform:translateX(-50%)}
+    @media (min-width:641px) and (min-height:501px){#cap{bottom:196px}}
     #banner{position:fixed;pointer-events:none;left:0;right:0;top:30%;text-align:center;opacity:0;transform:scale(.9);transition:.2s}
     #banner.show{opacity:1;transform:none}
     #banner span{display:inline-block;font-size:clamp(28px,6vw,64px);font-weight:900;letter-spacing:.04em;text-transform:uppercase;padding:2px 28px;background:linear-gradient(90deg,#0000,#0b1220e8 20%,#0b1220e8 80%,#0000);text-shadow:0 3px 10px #000a}
@@ -73,9 +80,9 @@
     button,select{font:600 14px "Segoe UI",system-ui,sans-serif;border:0;border-radius:8px;padding:9px 14px;background:#ffffff22;color:#fff;cursor:pointer}
     button:hover{background:#ffffff38}button.on{background:var(--gold);color:#2a2000}
     #act{position:fixed;right:16px;bottom:64px;padding:20px 26px;background:var(--gold);color:#2a2000;font-size:17px;display:none}
-    #coach{left:50%;bottom:122px;transform:translateX(-50%);width:max-content;max-width:min(520px,80vw);box-sizing:border-box;background:#05080dcc;border-radius:18px;padding:6px 16px;text-align:center;font-size:14px;opacity:0}
+    #coach{left:50%;bottom:150px;transform:translateX(-50%);width:max-content;max-width:min(520px,80vw);box-sizing:border-box;background:#05080dcc;border-radius:18px;padding:6px 16px;text-align:center;font-size:14px;opacity:0}
     #coach.show{opacity:1}
-    #why{left:14px;top:calc(max(12px,env(safe-area-inset-top)) + 232px);max-width:250px;background:#05080dcc;border-left:4px solid var(--gold);border-radius:4px;padding:7px 10px;font-size:13px;line-height:1.35;opacity:0;transition:opacity .25s}
+    #why{left:14px;top:calc(max(12px,env(safe-area-inset-top)) + 178px);max-width:250px;background:#05080dcc;border-left:4px solid var(--gold);border-radius:4px;padding:7px 10px;font-size:13px;line-height:1.35;opacity:0;transition:opacity .25s}
     #why.show{opacity:1}
     #o_why,#o_tips{min-height:44px}
     #tools{right:14px;bottom:14px;display:flex;gap:8px;pointer-events:auto;opacity:.9}
@@ -83,6 +90,22 @@
     /* ---- menu */
     .panel{position:fixed;inset:0;display:none;align-items:safe center;justify-content:center;overflow:auto;padding:18px;box-sizing:border-box;background:linear-gradient(100deg,#05080dee 0,#05080dcc 45%,#05080d55 100%)}
     .card{width:min(760px,100%);display:flex;flex-direction:column;gap:12px}
+    #menu .card>*{flex:none}
+    .teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end}
+    .teams label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em}
+    .teams select{width:100%;min-height:44px;background:#1b2535}.teams .at{color:var(--dim);padding-bottom:12px}
+    .match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .club{border-left:5px solid;border-radius:8px;padding:10px 12px;display:grid;gap:2px;text-shadow:0 1px 3px #0009}
+    .club .abbr{font-size:30px;font-weight:900;letter-spacing:.06em;line-height:1}.club>b{font-size:14px;text-transform:uppercase;letter-spacing:.12em}
+    .club dl{display:grid;grid-template-columns:auto 1fr;gap:0 10px;margin:6px 0 2px;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+    .club dd{margin:0}.club dd i{font-style:normal;color:var(--gold);letter-spacing:2px}.club dd s{text-decoration:none;color:#ffffff30}.club small{opacity:.8}
+    #quick{display:flex;flex-wrap:wrap;gap:10px 18px}
+    .seg>span{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}
+    .seg>div{display:flex;flex-wrap:wrap;gap:4px}.seg button{min-height:44px;min-width:44px}
+    details{background:var(--glass);border-radius:8px;padding:0 12px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+    summary::after{content:"+";margin-left:auto;color:var(--gold);font-size:20px}details[open] summary::after{content:"−"}
+    details .grid,.howto{padding-bottom:12px}
+    .howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.howto h3{margin:0;color:var(--gold);font-size:13px;text-transform:uppercase;letter-spacing:.1em}.howto p{margin:4px 0;font-size:13px}.howto .keys{color:var(--dim);font-size:12px}
     .card h1{margin:0;font-size:clamp(34px,6vw,58px);letter-spacing:.04em;text-transform:uppercase;line-height:1}
     .card h1 small{display:block;font-size:.3em;letter-spacing:.4em;color:var(--gold);margin-bottom:6px}
     .card .row{display:flex;flex-wrap:wrap;gap:10px}
@@ -113,22 +136,29 @@
     /* landscape: radar under the score, pitches along the bottom */
     @media (pointer:coarse) and (orientation:landscape),(max-height:500px){
       #tools{left:auto;right:114px;transform:none}
-      #radar{left:14px;right:auto;top:calc(max(12px,env(safe-area-inset-top)) + 96px);width:112px;height:104px}
+      #radar{left:14px;right:auto;top:calc(max(12px,env(safe-area-inset-top)) + 118px);width:112px;height:104px}
       #picker{left:max(10px,env(safe-area-inset-left));transform:none;bottom:max(10px,env(safe-area-inset-bottom))}
       #meter{bottom:64px}
       #coach{bottom:90px;max-width:min(440px,56vw)}
       #lower{bottom:142px}
-      #why{left:134px;top:calc(max(12px,env(safe-area-inset-top)) + 96px);max-width:220px}
+      #why{left:134px;top:calc(max(12px,env(safe-area-inset-top)) + 118px);max-width:220px}
     }
+    /* a phone on its side: Play comes first, and the cards are shorter */
+    @media (max-height:500px){
+      #menu h1{font-size:28px}#menu h1 small{margin-bottom:2px}
+      #menu .card>*{order:1}#menu .card>h1,#menu .card>.teams,#menu .card>.main{order:0}
+      .club dl{display:none}
+    }
+    @media (max-width:520px){.teams{grid-template-columns:1fr}.teams .at{display:none}}
     /* portrait: the radar beside the big button, the pitches in a row above them, the small buttons under the score */
     @media (max-width:640px) and (orientation:portrait){
-      #tools{left:8px;transform:none;top:calc(max(8px,env(safe-area-inset-top)) + 104px)}
-      #cap{top:calc(max(8px,env(safe-area-inset-top)) + 156px);max-width:calc(100vw - 124px);left:8px;transform:none;white-space:normal;border-radius:10px}#cap.show{transform:none}
+      #tools{left:8px;transform:none;top:calc(max(8px,env(safe-area-inset-top)) + 126px)}
+      #cap{top:calc(max(8px,env(safe-area-inset-top)) + 178px);max-width:calc(100vw - 124px);left:8px;transform:none;white-space:normal;border-radius:10px}#cap.show{transform:none}
       #radar{left:10px;right:auto;top:auto;bottom:max(10px,env(safe-area-inset-bottom));width:120px;height:108px}
       #picker{bottom:126px;width:max-content;max-width:calc(100vw - 8px);flex-wrap:wrap;justify-content:center}
       /* (wider fonts wrap the pitches onto two rows: leave room for both) */
       #meter{bottom:228px}#coach{bottom:252px;max-width:calc(100vw - 24px)}#lower{bottom:306px}
-      #why{left:8px;top:calc(max(12px,env(safe-area-inset-top)) + 210px);max-width:calc(100vw - 132px)}
+      #why{left:8px;top:calc(max(12px,env(safe-area-inset-top)) + 232px);max-width:calc(100vw - 132px)}
       #rtag{top:auto;left:10px;transform:none;bottom:366px}
     }
   </style>
@@ -157,10 +187,18 @@
   <div class="hud" id="tools"><button id="bCam" type="button">Camera</button><button id="bRep" type="button">Replay</button><button id="bMute" type="button">Sound</button><button id="bPause" type="button">Menu</button></div>
   <div class="panel" id="menu"><div class="card">
     <h1><small>Broadcast edition</small>Prime Time Baseball</h1>
+    <div class="teams" id="teams"></div>
+    <div class="match" id="match"></div>
     <div id="venue"></div>
-    <div class="grid" id="opts"></div>
-    <div class="row"><button class="big" id="play" type="button">Play ball</button><button class="big alt" id="daily" type="button">Daily game</button><button class="big alt" id="watch" type="button">Watch a game</button><button class="big alt" id="random" type="button">Surprise me</button></div>
-    <div class="note" id="menuNote">Pitch with Space (press to start the meter, press again near the white mark to release), aim with the mouse or arrow keys, pick a pitch with 1–4. Bat by moving the ring over the ball and pressing Space just before it arrives (the white ring shows when). Touch: drag anywhere to move the aim, and press the big button with your other thumb.</div>
+    <div id="quick"></div>
+    <div class="row main"><button class="big" id="play" type="button">Play ball</button><button class="big alt" id="daily" type="button">Daily game</button><button class="big alt" id="watch" type="button">Watch a game</button><button class="big alt" id="random" type="button">Surprise me</button></div>
+    <div class="note" id="menuNote"></div>
+    <details id="more"><summary>Ballpark, weather and settings</summary><div class="grid" id="opts"></div></details>
+    <details id="how"><summary>How to play</summary><div class="howto">
+      <div><h3>Batting</h3><p>Put the gold ring on the ball. Press <b>just before</b> it arrives: the white ring closes and turns green at the moment. Aim a little under the ball to lift it.</p><p class="keys">Mouse or WASD: aim · Space or click: swing<br>Phone: drag anywhere to aim · SWING</p></div>
+      <div><h3>Pitching</h3><p>Pick a pitch, aim, then start the meter and stop it on the white mark. A better release goes closer to your aim.</p><p class="keys">1–4: pitch · I: intentional walk · Space, Space<br>Phone: tap a pitch · drag · PITCH, RELEASE</p></div>
+      <div><h3>The rest</h3><p>Fielding and running are automatic.</p><p class="keys">C: camera · R: replay · M: sound · Esc: pause</p></div>
+    </div></details>
   </div></div>
   <div class="panel" id="pause"><div class="card"><h1>Paused</h1><div class="row"><button class="big" id="resume" type="button">Resume</button><button class="big alt" id="quit" type="button">Back to menu</button></div></div></div>
   <div class="panel" id="over"><div class="card" id="overCard"></div></div>

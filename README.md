@@ -11,6 +11,12 @@ A TV-broadcast-style baseball game that runs in the browser, on a laptop or a ph
 - TV presentation with replays, a daily game and links that replay the same game.
 - Modern MLB rules, simplified: force outs and tag-ups, infield fly, dropped third strike, foul tips, walks and intentional walks, sacrifice flies, double and triple plays, errors and fielder's choice, walk-offs and the extra-inning runner. See [the rules guide](docs/Baseball%20rules%20guide.md).
 - A line that explains surprising calls, and suggested plays for beginners.
+- Momentum and pressure on the score bug, with callouts for the big moments.
+- Help with batting: a line saying what to press, a ring that closes at the moment to swing, and early/late, high/low feedback.
+- A phone layout with touch aim: drag anywhere, and press the big button with the other thumb.
+
+## How to bat
+Put the gold ring on the ball and press **just before** it arrives: the bat takes 0.15 s to get there. The white ring closes and turns green at the right moment. Aim a little under the ball to lift it. If it is still hard, pick Rookie, or "Timing assist" under Batting in the settings.
 
 ## Controls
 | Key | Does |
@@ -25,7 +31,7 @@ A TV-broadcast-style baseball game that runs in the browser, on a laptop or a ph
 | Esc or P | pause |
 
 ## Where it stands
-Being upgraded, one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). The rules engine is done. The pitcher, batter and catcher are new ([notes](docs/Figure%20sample.md)), and the cameras and phone controls are reworked. Steals, bunts, pitching changes and pinch hitters come next, then the other figures, stadiums and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+Version 0.19.0, being upgraded one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). Done: the rules engine, new pitcher, batter and catcher figures ([notes](docs/Figure%20sample.md)), reworked cameras and phone controls, batting help and a new menu. Next: fielders and runners on the new figures, then steals, bunts, pitching changes and pinch hitters, a Charlotte park and the other stadiums, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
 
 ## Running it
 ```
@@ -42,6 +48,7 @@ Checks: `npm run check` runs what CI runs (the browser parts need Playwright: se
 - `src/field.js` geometry and the 15 parks; `teams.js` 15 clubs; `look.js` light and weather
 - `src/physics.js pitch.js bat.js play.js game.js` the pure, seeded, fixed-step sim; `src/rules/` the rules engine, the only code that decides outs, runs and the count
 - `src/view.js players.js stage.js` ballpark, figures and per-frame staging; `src/rigfigures.js` the pitcher, batter and catcher on the shared rig; `src/radar.js` the field radar
+- `src/coach.js` control hints, swing cue and feedback; `src/pressure.js` pressure and momentum (both screen only)
 - `src/broadcast.js director.js main.js index.html` TV graphics, cameras, orchestrator, menu
 - `src/audio.js shareplay.js states.js` sound, daily game and links, screens
 - `test/figuresize.test.js` prints how tall a player appears (px at 1080p, 16:9 and portrait) for each camera shot against cricket's Broadcast figure (110 to 130 px). Report only until the cap is set; needs engine 0.9.0.
