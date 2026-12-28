@@ -102,7 +102,7 @@ jobs:
       - run: npm ci
       - run: npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
       - id: browser
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
@@ -135,7 +135,7 @@ jobs:
       - run: npm ci
       - run: npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
       - id: browser
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
