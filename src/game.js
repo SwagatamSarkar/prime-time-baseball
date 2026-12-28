@@ -55,9 +55,6 @@ export class Match {
 
   /** Hands an event to the rules engine, keeps the new score book and returns its ruling. */
   rule(event) { const { state, outcome } = R.apply(this.g, event); this.g = state; return outcome; }
-  /** Who takes first on a walk or a hit by pitch. Known fault, kept for now: it is the next man up, not the batter. */
-  get awardedRunnerId() { const s = this.batting; return this.rosters[s].lineup[(this.g.order[s] + 1) % 9].id; }
-
   begin() {
     this.rule({ type: 'halfStart', lastBatterId: null });
     this.emit('half', { text: R.halfLabel(this.g), first: true });
@@ -152,10 +149,10 @@ export class Match {
     const [x, y] = this.pitch.at(this.pitch.flight);
     this.lastLoc = [x, y];
     const bx = this.batter.hand === 'L' ? 0.55 : -0.55;
-    if (Math.abs(x - bx) < 0.13 && y > 0.4 && y < 1.5 && rand() < 0.5) { this.pitchEnded(this.rule({ type: 'hbp', runnerId: this.awardedRunnerId }), 'Hit by pitch', 'hbp'); return; }
+    if (Math.abs(x - bx) < 0.13 && y > 0.4 && y < 1.5 && rand() < 0.5) { this.pitchEnded(this.rule({ type: 'hbp', runnerId: this.batter.id }), 'Hit by pitch', 'hbp'); return; }
     const strike = isStrike(x, y);
     this.emit('take', { strike, x, y });
-    this.pitchEnded(this.rule({ type: 'pitch', kind: strike ? 'strike' : 'ball', runnerId: this.awardedRunnerId }), strike ? 'Called strike' : 'Ball', strike ? 'strike' : 'ball');
+    this.pitchEnded(this.rule({ type: 'pitch', kind: strike ? 'strike' : 'ball', runnerId: this.batter.id }), strike ? 'Called strike' : 'Ball', strike ? 'strike' : 'ball');
   }
 
   resolveContact() {

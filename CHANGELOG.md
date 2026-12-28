@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.0: running the bases by the rules (Dec 28, 2026)
+- A forced runner stays forced until they reach the next base, even after the batter passes first.
+- Two runners can no longer end up on one base (one used to vanish), and nobody passes the runner in front.
+- After any caught fly, runners who left their base must go back, and a throw there puts them out. Foul flies are now live: runners may tag up.
+- The player who walks or is hit by a pitch is the one who goes to first (it was the next batter), and walked runners are now drawn on their base.
+- A caught third out never lets a run count.
+- Play has changed, so links shared from earlier versions show the "different version" note and today's daily game changes.
+- Over 1,500 computer games of 3 innings: force outs 5,535 to 6,386, tag outs 853 to 670, runs 3,767 to 3,639. Balance baseline (30 games of 9 innings): runs per team 2.87 to 2.45, strikeouts 17.11% to 16.9%, walks 5.81% to 5.95%, home runs 2.1% to 1.59%. The small sample swings more than the large one.
+- **Not verified:** how runners turning back looks, and anything on a real phone. Computer runners rarely leave early or tag up on a foul, so those two calls are covered by tests more than by play.
+
 ## 0.9.5: the Chicago Gales (Dec 28, 2026)
 - The Chicago Lynx are now the Chicago Gales, so the coming Charlotte Lynxes have the name to themselves. Only the name changes: the roster, links, daily games and fingerprints are the same.
 - **Not verified:** nothing on a real phone.

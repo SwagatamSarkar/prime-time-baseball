@@ -117,10 +117,10 @@ export class Stage {
         if (wait) { f.root.visible = false; }
       }
     } else {
-      this.runnerOf.forEach((f, id) => {
-        const base = m.g.bases.indexOf(id);
-        if (base < 0) { if (m.phase === 'ready' || m.phase === 'flight' || m.phase === 'windup') f.root.visible = false; return; }
-        const bp = BASES[base + 1], nx = BASES[(base + 2) % 4];
+      this.runnerOf.forEach((f, id) => { if (!m.g.bases.includes(id) && (m.phase === 'ready' || m.phase === 'flight' || m.phase === 'windup')) f.root.visible = false; });
+      m.g.bases.forEach((id, base) => {
+        if (!id) return;
+        const f = this.runnerFor(id), bp = BASES[base + 1], nx = BASES[(base + 2) % 4];
         const lead = m.phase === 'flight' ? 1.7 : 0.9, dx = nx[0] - bp[0], dz = nx[1] - bp[1], dl = Math.hypot(dx, dz);
         this._put(f, bp[0] + dx / dl * lead, bp[1] + dz / dl * lead, dt, nx[0], nx[1], 'ready');
         f.root.visible = true;
