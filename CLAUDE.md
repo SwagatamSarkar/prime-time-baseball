@@ -1,5 +1,5 @@
 # Prime Time Baseball: notes for Claude Code
-A game on the shared engine (`@prime-time/engine`, repo prime-time-engine, pinned by tag in `package.json`). Read `README.md`, then `CHANGELOG.md`, then the plan in `docs/Prime Time finer output plan.md` (the Baseball section and its phase). One phase per session.
+A game on the shared engine (`@prime-time/engine`, repo prime-time-engine, pinned by tag in `package.json`). Read `HANDOFF.md`, then `README.md`, `CHANGELOG.md` and `docs/Baseball roadmap.md`. One step per session.
 
 ## Hard rules
 1. Import the engine by package name; never copy engine files in. If the engine needs a change, make it in the engine repo, tag a release, then bump the pin here.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0: engine v0.22.0 and the flagship plan (Dec 28, 2026)
+- Engine pin v0.11.0 to v0.22.0. **No game change:** baseball imports nothing that changed, and the built bundle is byte for byte the same as before the bump. Replays and the crowd checked in headless Chromium.
+- New: `HANDOFF.md`, `PROJECT_STATE.md`, `docs/Baseball roadmap.md`, and the flagship plan, session prompts and rig upgrade guide. The old finer output plan is removed.
+- **Not verified:** a real phone or GPU, audio by ear, touch.
+
 ## Unreleased: engine pin v0.9.0 to v0.11.0 (Dec 24, 2026)
 - `package.json` and the lock now pin engine v0.11.0 (v0.10.0 added the shared figure rig, v0.11.0 improved its face). Baseball imports neither the rig nor anything else that changed, so nothing should look different. `npm test` 20 pass. Not verified: the game in a browser (no smoke or look run here).
 

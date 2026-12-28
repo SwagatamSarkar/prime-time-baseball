@@ -1,11 +1,11 @@
 {
   "name": "prime-time-baseball",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
   "dependencies": {
-    "@prime-time/engine": "github:SwagatamSarkar/prime-time-engine#v0.11.0",
+    "@prime-time/engine": "github:SwagatamSarkar/prime-time-engine#v0.22.0",
     "three": "^0.187.0"
   },
   "scripts": {
