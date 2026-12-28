@@ -1,6 +1,6 @@
 # Project state: Prime Time Baseball
 
-Dec 28, 2026, version 0.12.0, engine v0.22.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
+Dec 28, 2026, version 0.13.0, engine v0.22.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
 
 ## Built
 Full 3 or 9 inning games (you pitch and bat; fielding and running are automatic), 14 parks, 14 clubs, day, dusk and night, four kinds of weather, TV presentation, replays, daily game and share links.

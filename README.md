@@ -9,7 +9,8 @@ A TV-broadcast-style baseball game that runs in the browser, on a laptop or a ph
 - 3 or 9 inning games, four difficulties, two players on one device or watch the computer play.
 - 14 fictional clubs and 14 parks, day, dusk and night, four kinds of weather.
 - TV presentation with replays, a daily game and links that replay the same game.
-- Modern MLB rules, simplified: force outs and tag-ups, infield fly, dropped third strike, foul tips, walks and intentional walks, sacrifice flies, double and triple plays, errors and fielder's choice, walk-offs and the extra-inning runner.
+- Modern MLB rules, simplified: force outs and tag-ups, infield fly, dropped third strike, foul tips, walks and intentional walks, sacrifice flies, double and triple plays, errors and fielder's choice, walk-offs and the extra-inning runner. See [the rules guide](docs/Baseball%20rules%20guide.md).
+- A line that explains surprising calls, and suggested plays for beginners.
 
 ## Controls
 | Key | Does |

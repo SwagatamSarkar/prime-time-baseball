@@ -33,6 +33,7 @@ export function scorePlay(play) {
     if (counts) { res.runs++; res.scorers.push(r.id); }
   }
   scoreBatter(play, res);
+  res.note = surprise(play, res, voidAll);
   return res;
 }
 
@@ -46,6 +47,17 @@ const BASE_NAME = ['', 'Single', 'Double', 'Triple', 'Home run'];
 const PLACE = ['', 'first', 'second', 'third', 'home'];
 const KIND = ['', 'single', 'double', 'triple', 'homer'];
 export const hitKind = (bases) => ({ kind: KIND[bases], label: bases === 4 ? 'Inside-the-park home run!' : BASE_NAME[bases] });
+
+/** What a newcomer might not expect about this play, or null. Used by the "why" line. */
+function surprise(play, res, voidAll) {
+  const has = (how) => play.outs.some((o) => o.how === how);
+  if (voidAll && play.R.some((r) => r.state === 'scored')) return { rule: 'run-not-counted', why: 'No run: the third out was a force, a catch or the batter before first, so nobody can score on this play.' };
+  if (has('infieldfly')) return { rule: 'infield-fly', why: 'Infield fly: an easy pop-up with runners on first and second, so the batter is out even before it is caught.' };
+  if (has('doubled')) return { rule: 'tag-up', why: 'Tag-up: after a catch a runner must touch their base again before moving on, and was thrown out first.' };
+  if (play.outs.some((o) => o.how === 'force' && o.id !== play.R[0].id)) return { rule: 'force-out', why: 'Force out: the runner had to move up, so touching the base ahead with the ball was enough.' };
+  if (res.label === 'Sacrifice fly') return { rule: 'sacrifice-fly', why: 'The runner waited for the catch, then ran home: the run counts.' };
+  return null;
+}
 
 /** The batter's line: a hit and how long, an error, a fielder's choice or an out; and how many errors to charge. */
 function scoreBatter(play, res) {

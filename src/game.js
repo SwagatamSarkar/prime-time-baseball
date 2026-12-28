@@ -34,7 +34,7 @@ export class Match {
     this.park = parkById(this.opts.park || this.teams.home.park);
     this.players = {};
     for (const s of R.SIDES) for (const p of [...this.rosters[s].lineup, this.rosters[s].pitcher]) this.players[p.id] = p;
-    this.g = R.newGame({ innings: this.opts.innings });
+    this.g = R.newGame({ innings: this.opts.innings, profile: R.profileFor(this.teams.home.level) });
     this.t = 0; this.events = []; this.phase = 'ready'; this.timer = 0.9; this.pitch = null; this.play = null; this.swung = null; this.aiPlan = null;
     this.banner = null; this.pitchCount = 0; this.stats = { pitches: { away: 0, home: 0 }, strikeouts: { away: 0, home: 0 }, walks: { away: 0, home: 0 } };
     this.sel = { type: 'FB', aim: [0, 0.8] };            // what a person has chosen to throw
@@ -230,6 +230,14 @@ export class Match {
     if (r && r.runs) this.scored(r.runs, batting);
   }
 
+  /** The plain-English reason for a ruling, and whether a newcomer is likely to be surprised by it. */
+  explain(r) {
+    if (!r) return null;
+    const odd = r.note || (['dropped-third-strike', 'infield-fly', 'foul-tip'].includes(r.rule) ? r : null);
+    const why = odd ? odd.why : r.why;
+    return why ? { why, surprising: !!odd } : null;
+  }
+
   result(text, kind, r, res) {
     this.banner = { text, kind, end: r && r.end ? r.end : null, atBat: !!(r && (r.kind || r.end)) };
     this.lastKind = kind;
@@ -238,6 +246,7 @@ export class Match {
     this.timer = r && r.end ? 2.0 : pa ? 1.9 : 1.0;
     if (res && res.runs) this.timer += 0.6;
     this.endKind = r ? r.end : null;
+    this.lastWhy = this.explain(r);                 // for the screen only; not part of the match record
     this.emit('result', { text, kind, end: this.endKind, pa });
   }
 

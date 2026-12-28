@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0: the "why" line, suggested plays and the rules guide (Dec 28, 2026)
+- A short line explains a surprising call (force out, tag-up, infield fly, dropped third strike, foul tip, a run that did not count). Menu: Explain calls, All, Surprising only (default) or Off.
+- Suggested plays: on for Rookie, off above (menu: Suggested plays). Only actions the game can perform are offered, which today is the intentional walk; steals, bunts and substitutions follow in the depth step.
+- The rules engine now also covers steals, caught stealing, pickoffs, wild pitches, passed balls, substitutions, the three-batter minimum and no re-entry, lists the legal actions, and has MLB and Triple-A profiles.
+- New: `docs/Baseball rules guide.md`.
+- No change in play: fingerprints are identical.
+- **Not verified:** where the "why" line sits on a real phone during a game.
+
 ## 0.12.0: foul tips, dropped third strikes, infield flies and intentional walks (Dec 28, 2026)
 - A foul tip (the catcher holds a nicked ball) is a strike, so it can be strike three.
 - A third strike the catcher does not hold lets the batter run, if first base is empty or there are two out.
