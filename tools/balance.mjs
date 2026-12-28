@@ -1,10 +1,16 @@
 // Plays many matches with computers on both sides (or human:'none' for the AI-only mode) and prints the numbers that show whether
 // the game plays like baseball. Usage: node tools/balance.mjs [games=30] [innings=9] [human=both|none]
+//   --check    compare 30 nine-inning games with tools/balance.baseline.json (exit 1 outside the drift band below, or on any bad match)
+//   --update   rewrite that baseline (only when a change to play is meant; say why in the commit)
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { seedRandom } from '@prime-time/engine/core/rng.js';
 import { Match, autoInput } from '../src/game.js';
 import { TEAMS } from '../src/teams.js';
 
-const N = Number(process.argv[2]) || 30, INN = Number(process.argv[3]) || 9, HUMAN = process.argv[4] || 'both';
+const MODE = process.argv.includes('--update') ? 'update' : process.argv.includes('--check') ? 'check' : null;
+const ARGS = MODE ? [] : process.argv.slice(2);   // the baseline is always the same 30 games
+const N = Number(ARGS[0]) || 30, INN = Number(ARGS[1]) || 9, HUMAN = ARGS[2] || 'both';
 const c = { pa: 0, pitches: 0, k: 0, bb: 0, hbp: 0, hr: 0, h: 0, single: 0, double: 0, triple: 0, out: 0, ground: 0, fly: 0, dp: 0, fc: 0, err: 0, foul: 0, whiff: 0, take: 0, strike: 0, ball: 0, runs: 0, innings: 0, games: 0, plays: 0, playT: 0, maxPlayT: 0, hits: 0, ev: 0, evN: 0, sf: 0 };
 const kinds = {};
 let bad = 0;
@@ -36,3 +42,17 @@ console.log(`games ${c.games}  innings/game ${(c.innings / c.games).toFixed(1)} 
 console.log(`K ${pct(K.strikeout || 0)}  BB ${pct(K.walk || 0)}  HBP ${pct(K.hbp || 0)}  1B ${pct(K.single || 0)}  2B ${pct((K.double || 0))}  3B ${pct(K.triple || 0)}  HR ${pct(K.homer || 0)}  out-in-play ${pct(K.out || 0)}  FC ${pct(K.fc || 0)}  DP ${pct(K.dp || 0)}  E ${pct(K.error || 0)}`);
 console.log('all kinds', JSON.stringify(K));
 console.log(`balls in play/pitch ${(c.hits / c.pitches * 100).toFixed(1)}%  whiffs/pitch ${(c.whiff / c.pitches * 100).toFixed(1)}%  avg EV ${(c.ev / c.evN).toFixed(1)} m/s  play length avg ${(c.playT / c.plays).toFixed(1)} s max ${c.maxPlayT.toFixed(1)} s  bad ${bad}`);
+
+// ---- the baseline and the gate
+const BASE = fileURLToPath(new URL('./balance.baseline.json', import.meta.url));
+const BAND = { runs: 0.3, k: 1, bb: 1, hr: 0.5, pitches: 0.15 };   // runs per team per 9; percent of plate appearances; pitches per plate appearance
+const num = (x) => Number(x.toFixed(2));
+const now = { runs: num(c.runs / c.games / 2 / (c.innings / c.games) * 9), k: num(100 * (K.strikeout || 0) / pa), bb: num(100 * (K.walk || 0) / pa), hr: num(100 * (K.homer || 0) / pa), pitches: num(c.pitches / pa) };
+if (MODE === 'update') { writeFileSync(BASE, JSON.stringify(now, null, 1) + '\n'); console.log('Wrote the balance baseline.', JSON.stringify(now)); }
+let out = 0;
+if (MODE === 'check') {
+  const base = JSON.parse(readFileSync(BASE, 'utf8'));
+  for (const k of Object.keys(BAND)) if (!(Math.abs(now[k] - base[k]) <= BAND[k])) { out++; console.log(`  OUT OF BAND ${k}: ${now[k]} (baseline ${base[k]}, band ${BAND[k]})`); }
+  console.log(out || bad ? `BALANCE MOVED: ${out} outside the band, ${bad} bad matches or plays.` : 'Balance is inside the band.');
+}
+if (MODE && (out || bad)) process.exit(1);
