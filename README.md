@@ -14,7 +14,7 @@ Checks: `npm run check` runs what CI runs (the browser parts need Playwright: se
 
 ## Layout
 - `src/field.js` geometry and the 14 parks; `teams.js` 14 clubs; `look.js` light and weather
-- `src/physics.js pitch.js bat.js play.js rules.js game.js` the pure, seeded, fixed-step sim
+- `src/physics.js pitch.js bat.js play.js game.js` the pure, seeded, fixed-step sim; `src/rules/` the rules engine, the only code that decides outs, runs and the count
 - `src/view.js players.js stage.js` ballpark, figures and per-frame staging
 - `src/broadcast.js director.js main.js index.html` TV graphics, cameras, orchestrator, menu
 - `src/audio.js shareplay.js states.js` sound, daily game and links, screens

@@ -3,7 +3,7 @@
 import { esc } from '@prime-time/engine/core/esc.js';
 import { teamName } from './teams.js';
 import { PITCH_TYPES } from './pitch.js';
-import * as R from './rules.js';
+import * as R from './rules/index.js';
 
 const rate = (v, lo, hi) => lo + (hi - lo) * v;
 const dot3 = (n) => n.toFixed(3).replace(/^0/, '');

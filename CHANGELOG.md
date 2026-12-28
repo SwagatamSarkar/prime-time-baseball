@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.4: the rules move into one module (Dec 28, 2026)
+- Step 2, first part. `src/rules/` now holds the score book, the force rule and the scoring of a ball in play. `apply(state, event)` returns the new state, what happened, a rule id and a plain-English reason. **No change in play:** fingerprints are identical and balance is unchanged.
+- Known faults are carried over unchanged and fixed in later parts. Two were found in this move: a walk or hit by pitch puts the next batter on first, and a strikeout that ends a half is counted for the wrong team.
+- **Not verified:** nothing on a real phone.
+
 ## 0.9.3: logs from failed browser checks (Dec 28, 2026)
 - A failed browser job now uploads logs with its screenshots: the check's own output, the page's console and failed requests, and the preview server's output. **No game change.**
 - **Not verified:** nothing further on a real phone or GPU.

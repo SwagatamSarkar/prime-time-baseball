@@ -10,7 +10,7 @@ import { playMatch } from './lib/trace.mjs';
 import { TEAMS, DIFFICULTIES, rosterOf } from '../src/teams.js';
 import { PARKS } from '../src/field.js';
 import { launch, predict } from '../src/physics.js';
-import * as R from '../src/rules.js';
+import * as R from '../src/rules/index.js';
 import { dailyGame, linkFor, gameFromLink } from '../src/shareplay.js';
 
 const FILE = fileURLToPath(new URL('./fingerprints.baseline.json', import.meta.url));

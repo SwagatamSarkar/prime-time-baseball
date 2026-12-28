@@ -17,7 +17,7 @@ import { judgeSwing, aiSwing, gauss, SWING_LAG, assistedAim } from './bat.js';
 import { startPlay, stepPlay } from './play.js';
 import { parkById } from './field.js';
 import { teamById, rosterOf, fieldersOf, DIFFICULTY, normalizeDifficulty } from './teams.js';
-import * as R from './rules.js';
+import * as R from './rules/index.js';
 
 export const METER_T = 1.05, METER_SWEET = 0.8, WINDUP = 0.85, RELEASE_AFTER_PRESS = 0.28;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -53,8 +53,13 @@ export class Match {
   emit(type, data = {}) { this.events.push({ type, t: this.t, ...data }); }
   drain() { const e = this.events; this.events = []; return e; }
 
+  /** Hands an event to the rules engine, keeps the new score book and returns its ruling. */
+  rule(event) { const { state, outcome } = R.apply(this.g, event); this.g = state; return outcome; }
+  /** Who takes first on a walk or a hit by pitch. Known fault, kept for now: it is the next man up, not the batter. */
+  get awardedRunnerId() { const s = this.batting; return this.rosters[s].lineup[(this.g.order[s] + 1) % 9].id; }
+
   begin() {
-    R.startHalf(this.g, null);
+    this.rule({ type: 'halfStart', lastBatterId: null });
     this.emit('half', { text: R.halfLabel(this.g), first: true });
     this.newBatter();
   }
@@ -147,17 +152,17 @@ export class Match {
     const [x, y] = this.pitch.at(this.pitch.flight);
     this.lastLoc = [x, y];
     const bx = this.batter.hand === 'L' ? 0.55 : -0.55;
-    if (Math.abs(x - bx) < 0.13 && y > 0.4 && y < 1.5 && rand() < 0.5) { this.pitchEnded(R.hitByPitch(this.g), 'Hit by pitch', 'hbp'); return; }
+    if (Math.abs(x - bx) < 0.13 && y > 0.4 && y < 1.5 && rand() < 0.5) { this.pitchEnded(this.rule({ type: 'hbp', runnerId: this.awardedRunnerId }), 'Hit by pitch', 'hbp'); return; }
     const strike = isStrike(x, y);
     this.emit('take', { strike, x, y });
-    this.pitchEnded(R.recordPitch(this.g, strike ? 'strike' : 'ball'), strike ? 'Called strike' : 'Ball', strike ? 'strike' : 'ball');
+    this.pitchEnded(this.rule({ type: 'pitch', kind: strike ? 'strike' : 'ball', runnerId: this.awardedRunnerId }), strike ? 'Called strike' : 'Ball', strike ? 'strike' : 'ball');
   }
 
   resolveContact() {
     const s = this.swung, j = s.j;
     this.lastLoc = [j.bx, j.by];
-    if (j.result === 'miss') { this.emit('whiff', { dt: j.dt }); this.pitchEnded(R.recordPitch(this.g, 'strike'), 'Swing and miss', 'strike'); return; }
-    if (j.result === 'tip') { this.emit('tip', {}); this.pitchEnded(R.recordPitch(this.g, 'foul'), 'Foul tip', 'foul'); return; }
+    if (j.result === 'miss') { this.emit('whiff', { dt: j.dt }); this.pitchEnded(this.rule({ type: 'pitch', kind: 'strike' }), 'Swing and miss', 'strike'); return; }
+    if (j.result === 'tip') { this.emit('tip', {}); this.pitchEnded(this.rule({ type: 'pitch', kind: 'foul' }), 'Foul tip', 'foul'); return; }
     // a hit: launch from where the ball is when the bat arrives
     const p = this.pitch.at(s.tc), from = [clamp(p[0], -0.7, 0.7), clamp(p[1], 0.25, 1.5), clamp(p[2], -1.1, -0.15)];
     const b = j.ball, ball = launch(b.ev, b.la, b.phi, b.backspin, from);
@@ -178,23 +183,21 @@ export class Match {
   }
 
   finishPlay() {
-    const res = this.play.result, g = this.g, side = this.batting;
+    const res = this.play.result, side = this.batting;
     this.lastResult = res;
-    if (res.kind === 'foul') { this.lastLoc = this.lastLoc || [0, 0.8]; this.pitchEnded(R.recordPitch(g, 'foul'), 'Foul ball', 'foul'); return; }
-    const batterId = this.batter.id, before = { ...g.score };
-    const r = R.applyPlay(g, res, batterId);
+    if (res.kind === 'foul') { this.lastLoc = this.lastLoc || [0, 0.8]; this.pitchEnded(this.rule({ type: 'pitch', kind: 'foul' }), 'Foul ball', 'foul'); return; }
+    const batterId = this.batter.id;
+    const r = this.rule({ type: 'play', result: res }), g = this.g;
     this.g.last = { text: res.label };
     const text = res.label + (res.runs ? ` · ${res.runs} run${res.runs > 1 ? 's' : ''}` : '');
     this.history.push({ inning: g.inning, half: g.half, batter: batterId, text: res.label, runs: res.runs });
     this.result(text, res.kind, r, res);
     if (res.runs) this.emit('runs', { runs: res.runs, side, score: { ...g.score }, tied: g.score.home === g.score.away });
-    void before;
   }
 
   /** The pitch ended without a ball in play (or the at-bat ended on it). `r` is rules' answer: null, or { kind, label, end, ... }. */
   pitchEnded(r, text, kind) {
     const g = this.g;
-    if (r && r.needsBatterId) R.fixBatterId(g, this.batter.id);
     if (r && r.kind === 'strikeout') this.stats.strikeouts[this.fielding]++;
     if (r && r.kind === 'walk') this.stats.walks[this.fielding]++;
     if (r) this.result(r.kind === 'strikeout' ? (this.swung ? 'Strikeout swinging' : 'Strikeout looking') : r.label, r.kind, r, null);
@@ -213,12 +216,12 @@ export class Match {
   }
 
   afterResult() {
-    const g = this.g;
+    let g = this.g;
     if (g.over) { this.phase = 'over'; this.emit('over', { winner: g.winner }); return; }
     if (this.endKind === 'half' || this.endKind === 'inning') {
       this.phase = 'between'; this.timer = 0; this.endKind = null;
       const lastId = this.lastBatterBeforeHalf();
-      R.startHalf(g, lastId);
+      this.rule({ type: 'halfStart', lastBatterId: lastId }); g = this.g;
       this.emit('half', { text: R.halfLabel(g), ghost: g.ghost });
       this.newBatter();
       return;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { seedRandom } from '@prime-time/engine/core/rng.js';
 import { PARKS, validatePark, fenceAt, isFair, fromPhi, phiOf, pathXZ, BASE_DIST } from '../src/field.js';
 import { newBall, stepBall, predict, launch, STEP } from '../src/physics.js';
-import * as R from '../src/rules.js';
+import * as R from '../src/rules/index.js';
 import { TEAMS, rosterOf, fieldersOf } from '../src/teams.js';
 import { simulate, Match } from '../src/game.js';
 import { makePitch, isStrike } from '../src/pitch.js';
@@ -31,17 +31,19 @@ test('a ball hit hard at a good angle clears the fence; a grounder stays in the 
   assert.equal(ball.state, 'stop');
 });
 
-test('rules: three strikes, four balls, three outs end the half; the score only changes by runs', () => {
-  const g = R.newGame({ innings: 3 }); R.startHalf(g, null);
-  R.recordPitch(g, 'strike'); R.recordPitch(g, 'strike');
-  const k = R.recordPitch(g, 'strike'); assert.equal(k.kind, 'strikeout'); assert.equal(g.outs, 1);
-  for (let i = 0; i < 3; i++) R.recordPitch(g, 'ball');
-  const w = R.recordPitch(g, 'ball'); assert.equal(w.kind, 'walk'); R.fixBatterId(g, 'x'); assert.equal(g.bases[0], 'x');
+test('rules: three strikes, four balls; the old score book is left alone', () => {
+  let g = R.newGame({ innings: 3 });
+  const pitch = (kind) => { const r = R.apply(g, { type: 'pitch', kind, runnerId: 'x' }); g = r.state; return r.outcome; };
+  pitch('strike'); pitch('strike');
+  const before = g, k = pitch('strike');
+  assert.equal(k.kind, 'strikeout'); assert.equal(g.outs, 1); assert.equal(before.outs, 0);
+  for (let i = 0; i < 3; i++) pitch('ball');
+  const w = pitch('ball'); assert.equal(w.kind, 'walk'); assert.equal(w.rule, 'walk'); assert.equal(g.bases[0], 'x');
   assert.equal(g.score.away + g.score.home, 0);
 });
 
 test('win probability is a probability and leans to the leader; leverage is non-negative', () => {
-  const g = R.newGame({ innings: 9 }); R.startHalf(g, null);
+  const g = R.newGame({ innings: 9 });
   const p0 = R.winProbability(g); assert.ok(p0 > 0.3 && p0 < 0.7);
   g.score.home = 5; assert.ok(R.winProbability(g) > p0 || R.winProbability(g) < p0);
   assert.ok(R.leverage(g) >= 0);

@@ -19,7 +19,7 @@ import { PITCH_TYPES } from './pitch.js';
 import { isStrike } from './pitch.js';
 import { AIM_RADIUS } from './bat.js';
 import { HIT_Z, PLATE_Z, ZONE } from './field.js';
-import * as R from './rules.js';
+import * as R from './rules/index.js';
 import { buildPark, buildSky } from './view.js';
 import { Stage } from './stage.js';
 import { Broadcast, say, pitchName } from './broadcast.js';
