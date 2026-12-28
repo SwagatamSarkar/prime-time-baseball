@@ -12,7 +12,7 @@ import { collectNodes, frameSize, capture, apply } from '@prime-time/engine/came
 import { esc } from '@prime-time/engine/core/esc.js';
 import { Match, METER_T, METER_SWEET } from './game.js';
 import { snapshot } from './play.js';
-import { TEAMS, teamById, teamName, DIFFICULTY } from './teams.js';
+import { TEAMS, teamById, teamName, rosterOf, DIFFICULTY } from './teams.js';
 import { PARKS, parkById, LEVELS, TIMES, WEATHERS, weatherFor } from './field.js';
 import { TIME_LABEL, WEATHER_LABEL, lookFor, timeFor } from './look.js';
 import { PITCH_TYPES } from './pitch.js';
@@ -29,6 +29,7 @@ import { Director, chooseShot, preShot } from './director.js';
 import { drawRadar, radarMarks } from './radar.js';
 import { SoundFX } from './audio.js';
 import { canChange } from './states.js';
+import { pressureOf, Momentum } from './pressure.js';
 import { controlsHint, swingCue, swingFeedback } from './coach.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
@@ -166,6 +167,7 @@ async function startGame(setup) {
     bigA: { a: 1, b: -0.8, neutral: 0.9, hold: 4 }, bigB: { a: -0.8, b: 1, neutral: 0.9, hold: 4 },
     tense: { a: 0.3, b: 0.3, neutral: 0.35, hold: 1.4 }, groan: { a: -0.4, b: -0.4, neutral: -0.2, hold: 1.2 } } });
   sound.rain(weather === 'rain' ? 1 : weather === 'fog' ? 0.1 : 0); thunderAt = weather === 'rain' && time === 'night' ? 8 + Math.random() * 20 : 1e9;
+  momentum = new Momentum(m.g);
   stage.group.visible = true; stage.t = 0; stage.dressAll(m); rec.reset(); nodes = collectNodes(stage.roots);
   st.camera = cfg.camera; st.homer = false; st.fielded = false; st.hadPlay = false; scenes = []; rplay = null; overShown = false; paused = false;
   acc = 0; simT = 0; hideWhy(); bc.clearDots(); bc.hidePitchInfo(); bc.setSpeech(cfg.speech === 'on');
@@ -178,7 +180,8 @@ async function startGame(setup) {
 
 // ------------------------------------------------------------ match events -> sound, crowd, graphics
 const homeSide = () => m.batting === 'home';
-const refreshBug = () => { bc.bug(m); parkView.board.draw({ home: m.g.score.home, away: m.g.score.away, text: `${R.halfLabel(m.g)} · ${m.g.outs} out · ${m.g.balls}-${m.g.strikes}` }); };
+let momentum = null;
+const refreshBug = () => { bc.bug(m, { pressure: pressureOf(m.g), momentum: momentum.value }); parkView.board.draw({ home: m.g.score.home, away: m.g.score.away, text: `${R.halfLabel(m.g)} · ${m.g.outs} out · ${m.g.balls}-${m.g.strikes}` }); };
 function goodFor(side, big) { mood.hit((big ? 'big' : 'good') + (side === 'home' ? 'A' : 'B')); }
 function cheerLevel(kind) { return { homer: 1, triple: 0.8, double: 0.65, single: 0.45, walk: 0.3, strikeout: 0.45, dp: 0.7, out: 0.2 }[kind] ?? 0.25; }
 
@@ -195,7 +198,7 @@ function onEvent(e) {
       sound.setPressure(noiseBase(R.leverage(m.g)));
       if (!st.cutscene && !st.homer && !st.lock) director.cut(preShot(m, st));
       bc.hidePitchInfo();
-      if (state === 'game') showTip();
+      if (state === 'game') { showTip(); callPressure(); }
       break;
     case 'windup': sound.whoosh(); note_ = ''; break;
     case 'release': {
@@ -244,17 +247,25 @@ function showTip() {
   const tip = suggest(m.g, { power: m.batter.power }).find((t) => (t.side === m.fielding ? m.humanPitches : m.humanBats));
   if (tip) showWhy(`Suggested: intentional walk (I). ${tip.reason}`, 6000);
 }
+/** A tense at-bat is called out as the batter steps in. */
+function callPressure() {
+  const p = pressureOf(m.g);
+  if (p.level >= 2 && p.note && !st.cutscene) bc.caption(`${p.label}: ${p.note}`, 2600);
+}
 function onResult(e) {
   const w = m.lastWhy;
   if (w && cfg.why !== 'off' && (w.surprising || cfg.why === 'all')) showWhy(w.why);
   const k = e.kind, bat = m.batting, fld = m.fielding;
   const small = k === 'strike' || k === 'ball' || k === 'foul';
+  const swing = momentum.update(m.g, e.pa);
   refreshBug();
   if (small) { bc.caption(`${say(k === 'strike' && m.swung ? 'whiff' : k)}  ${R.countText(m.g)}`, 1800); return; }
   const hitKinds = ['single', 'double', 'triple', 'homer'], goodBat = hitKinds.includes(k) || k === 'walk' || k === 'ibb' || k === 'droppedThird' || k === 'hbp' || k === 'error';
   const label = e.text.startsWith('Strikeout') ? 'STRIKEOUT' : e.text;
   if (m.lastResult?.end !== 'homer') bc.banner(label, goodBat ? 'good' : 'bad', 1900);
-  bc.caption(say(k === 'foulout' ? 'foulout' : k), 2600);
+  // a play that moves the game a long way says so
+  const team = m.teams[swing >= 0 ? 'home' : 'away'];
+  bc.caption(Math.abs(swing) >= 0.15 && !m.g.over ? `Big swing to ${team.nick}: now ${Math.round((swing >= 0 ? momentum.wp : 1 - momentum.wp) * 100)}% to win` : say(k === 'foulout' ? 'foulout' : k), 2600);
   if (goodBat) goodFor(bat, hitKinds.includes(k) && k !== 'single'); else goodFor(fld, k === 'dp');
   if (k === 'strikeout') { sound.call(true); sound.clap(6, 0.8); }
   sound[goodBat ? 'cheer' : 'clap'](...(goodBat ? [cheerLevel(k)] : [4, 0.7]));
@@ -419,15 +430,20 @@ function zone(g, dpr, color) {
 function cross(g, x, y, r) { g.lineWidth = 2.5; g.strokeStyle = '#4cc3ff'; g.beginPath(); g.arc(x, y, r, 0, 7); g.moveTo(x - r * 1.6, y); g.lineTo(x + r * 1.6, y); g.moveTo(x, y - r * 1.6); g.lineTo(x, y + r * 1.6); g.stroke(); }
 
 // ------------------------------------------------------------ the menu
+const seg = (id, label, items) => `<div class="seg" role="group" aria-label="${label}"><span>${label}</span><div>${items.map(([v, t]) => `<button type="button" data-k="${id}" data-v="${v}" class="${String(v) === String(cfg[id]) ? 'on' : ''}" aria-pressed="${String(v) === String(cfg[id])}">${esc(t)}</button>`).join('')}</div></div>`;
 const opt = (id, label, items, value) => `<label>${label}<select id="o_${id}">${items.map(([v, t, g]) => `<option value="${v}" ${String(v) === String(value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 function teamItems() { return TEAMS.map((t) => [t.id, `${t.city} ${t.nick} (${t.level === 'major' ? 'Major' : LEVELS[t.level]})`]); }
 function renderMenu() {
   const parks = [['home', "Home team's park"], ...PARKS.map((p) => [p.id, `${p.name} — ${p.city}, ${p.st} (${LEVELS[p.level]})`])];
+  $('teams').innerHTML = [opt('away', 'Away team', teamItems(), cfg.away), '<b class="at">at</b>', opt('home', 'Home team', teamItems(), cfg.home)].join('');
+  $('quick').innerHTML = [
+    seg('innings', 'Length', [[3, '3 innings'], [9, '9 innings']]), seg('difficulty', 'Difficulty', Object.entries(DIFFICULTY).map(([k, v]) => [k, v.label])),
+    seg('human', 'You play', [['home', 'Home'], ['away', 'Away'], ['both', 'Two players']]),
+  ].join('');
   $('opts').innerHTML = [
-    opt('away', 'Away team', teamItems(), cfg.away), opt('home', 'Home team', teamItems(), cfg.home), opt('park', 'Ballpark', parks, cfg.park),
+    opt('park', 'Ballpark', parks, cfg.park),
     opt('time', 'Time of day', [['auto', "Park's usual"], ...TIMES.map((t) => [t, TIME_LABEL[t]])], cfg.time), opt('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((w) => [w, WEATHER_LABEL[w]])], cfg.weather),
-    opt('innings', 'Length', [[3, 'Quick: 3 innings'], [9, 'Full: 9 innings']], cfg.innings), opt('difficulty', 'Difficulty', Object.entries(DIFFICULTY).map(([k, v]) => [k, v.label]), cfg.difficulty),
-    opt('human', 'You play', [['home', 'Home team'], ['away', 'Away team'], ['both', 'Both (two players)']], cfg.human), opt('assist', 'Batting', [['full', 'Full aim (ring + timing)'], ['timing', 'Timing assist (easier)']], cfg.assist),
+    opt('assist', 'Batting', [['full', 'Full aim (ring + timing)'], ['timing', 'Timing assist (easier)']], cfg.assist),
     opt('camera', 'Camera', [['broadcast', 'Broadcast (centre field)'], ['gameplay', 'Gameplay (close)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
     opt('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
     opt('why', 'Explain calls', [['surprising', 'Surprising only'], ['all', 'All'], ['off', 'Off']], cfg.why),
@@ -436,7 +452,21 @@ function renderMenu() {
     `<label>Volume<select id="o_volume">${[0, 25, 50, 80, 100].map((v) => `<option value="${v}" ${v === Number(cfg.volume) ? 'selected' : ''}>${v}%</option>`).join('')}</select></label>`,
   ].join('');
   for (const k of Object.keys(DEFAULTS)) { const el = $('o_' + k); if (el) el.onchange = () => { cfg[k] = ['innings', 'volume'].includes(k) ? Number(el.value) : el.value; if (cfg.away === cfg.home) { cfg[k === 'home' ? 'away' : 'home'] = TEAMS.find((t) => t.id !== cfg[k]).id; renderMenu(); } saveCfg(); venueCard(); schedulePreview(); }; }
-  venueCard();
+  for (const b of $('quick').querySelectorAll('button')) b.onclick = () => { const k = b.dataset.k; cfg[k] = k === 'innings' ? Number(b.dataset.v) : b.dataset.v; saveCfg(); renderMenu(); $('quick').querySelector(`[data-k="${k}"][data-v="${b.dataset.v}"]`).focus(); };
+  venueCard(); matchCard();
+}
+/** The two clubs, rated out of five from their rosters. */
+function matchCard() {
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const side = (id) => {
+    const t = teamById(id), r = rosterOf(t), c = '#' + t.colors.primary.toString(16).padStart(6, '0'), c2 = '#' + t.colors.secondary.toString(16).padStart(6, '0');
+    const stars = (v) => { const n = Math.max(1, Math.min(5, Math.round((v - 0.3) * 10))); return `<i aria-label="${n} of 5">${'●'.repeat(n)}<s>${'●'.repeat(5 - n)}</s></i>`; };
+    const p = r.pitcher;
+    return `<div class="club" style="border-color:${c2};background:linear-gradient(135deg,${c}ee,${c}66)"><span class="abbr">${esc(t.abbr)}</span><b>${esc(t.nick)}</b>
+      <dl><dt>Contact</dt><dd>${stars(mean(r.lineup.map((x) => x.contact)))}</dd><dt>Power</dt><dd>${stars(mean(r.lineup.map((x) => x.power)))}</dd><dt>Pitching</dt><dd>${stars(mean([p.velocity, p.control, p.movement]))}</dd></dl>
+      <small>${esc(p.name)} starts</small></div>`;
+  };
+  $('match').innerHTML = side(cfg.away) + side(cfg.home);
 }
 function venueCard() {
   const p = pickPark(cfg), t = timeFor(p, cfg.time), w = cfg.weather === 'auto' ? Object.keys(p.climate).sort((a, b) => p.climate[b] - p.climate[a])[0] : cfg.weather;

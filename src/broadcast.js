@@ -46,7 +46,7 @@ export class Broadcast {
   speak(text) { if (!this.speech || !text) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.pitch = 0.9; u.volume = 0.8; speechSynthesis.speak(u); } catch { /* no speech here */ } }
 
   // ------------------------------------------------------------ the score bug
-  bug(m) {
+  bug(m, mood = null) {
     const g = m.g, a = m.teams.away, h = m.teams.home, bat = m.batting;
     const row = (t, side) => `<div class="tm ${bat === side ? 'at' : ''}"><i style="background:#${t.colors.primary.toString(16).padStart(6, '0')};border-color:#${t.colors.secondary.toString(16).padStart(6, '0')}"></i><b>${esc(t.abbr)}</b><span>${g.score[side]}</span></div>`;
     const dots = (n, max, cls) => Array.from({ length: max }, (_, i) => `<u class="${cls} ${i < n ? 'on' : ''}"></u>`).join('');
@@ -56,10 +56,19 @@ export class Broadcast {
       <div class="mid"><div class="inn">${esc(tag)}</div>
       <svg viewBox="0 0 40 34" class="dia"><rect class="bs ${on(1)}" x="22" y="12" width="9" height="9" transform="rotate(45 26.5 16.5)"/><rect class="bs ${on(1) ? 'on' : ''}" x="0" y="0" width="0" height="0"/><rect class="bs ${on(1) && false ? '' : ''}" x="0" y="0" width="0" height="0"/><rect class="bs ${b[1] ? 'on' : ''}" x="15.5" y="3" width="9" height="9" transform="rotate(45 20 7.5)"/><rect class="bs ${b[2] ? 'on' : ''}" x="4" y="12" width="9" height="9" transform="rotate(45 8.5 16.5)"/></svg>
       <div class="cnt"><span>${g.balls}-${g.strikes}</span><span class="outs">${dots(g.outs, 2, 'o')}</span></div></div>`;
+    if (mood) this.situation(m, mood);
     // bases are drawn above: 1B on the right, 2B on top, 3B on the left (b[0] is first)
     this.$('bug').querySelector('.dia').innerHTML = `<rect class="bs ${b[1] ? 'on' : ''}" x="15.5" y="3" width="9" height="9" transform="rotate(45 20 7.5)"/><rect class="bs ${b[0] ? 'on' : ''}" x="26" y="14" width="9" height="9" transform="rotate(45 30.5 18.5)"/><rect class="bs ${b[2] ? 'on' : ''}" x="5" y="14" width="9" height="9" transform="rotate(45 9.5 18.5)"/>`;
     const wp = R.winProbability(g), hw = Math.round(wp * 100);
     this.$('wp').innerHTML = `<small>Win probability</small><div class="wpbar"><i style="width:${100 - hw}%;background:#${a.colors.primary.toString(16).padStart(6, '0')}"></i><i style="width:${hw}%;background:#${h.colors.primary.toString(16).padStart(6, '0')}"></i></div><div class="wpt"><span>${esc(a.abbr)} ${100 - hw}%</span><span>${esc(h.abbr)} ${hw}%</span></div>`;
+  }
+  /** The bottom row of the score bug: who has the momentum, and how tense it is. */
+  situation(m, { pressure, momentum }) {
+    const hex = (t) => '#' + t.colors.secondary.toString(16).padStart(6, '0'), side = momentum >= 0 ? 'home' : 'away', t = m.teams[side];
+    const size = Math.round(Math.abs(momentum) * 50), has = size >= 6;
+    this.$('bug').insertAdjacentHTML('beforeend', `<div class="situ p${pressure.level}">
+      <span class="who">${has ? esc(t.abbr) : 'Even'}</span><span class="mo" title="Momentum"><i style="${side === 'home' ? 'left' : 'right'}:50%;width:${has ? size : 0}%;background:${hex(t)}"></i></span>
+      <span class="pr" title="Pressure">${[0, 1, 2].map((i) => `<u class="${i < pressure.level ? 'on' : ''}"></u>`).join('')}<b>${pressure.label}</b></span></div>`);
   }
   linescore(m) {
     const g = m.g, n = Math.max(g.innings, g.line.away.length, g.line.home.length), cols = Array.from({ length: n }, (_, i) => i + 1);
