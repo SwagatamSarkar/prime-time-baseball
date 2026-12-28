@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.0: figure sample, one pitcher and one batter on the shared rig (Dec 28, 2026)
+- `?rig=new` puts the pitcher and batter on the engine's rig with the smooth body: a full delivery, and a stance, load, swing and follow-through with the bat in both hands. `?rig=parts` uses the stacked-part body. Without the option the game looks as before.
+- Engine v0.23.0 (planted feet, carried momentum, baseball props, elbow and knee directions, cap colour).
+- New: `tools/motion.mjs`, `tools/figurecost.cjs`, `docs/Figure sample.md`.
+- No change in play: determinism and fingerprints are unchanged.
+- **Not verified:** a real phone or GPU, how the motion looks by eye on a device, touch.
+
 ## 0.14.0: the Charlotte Lynxes (Dec 28, 2026)
 - A fifteenth club, the Charlotte Lynxes (CLT), Triple-A, with a generated roster and their own park, Crown Field.
 - Added at the end, so other rosters, matches and share links are unchanged. The daily game still draws from the first 14 clubs.

@@ -25,7 +25,7 @@ A TV-broadcast-style baseball game that runs in the browser, on a laptop or a ph
 | Esc or P | pause |
 
 ## Where it stands
-Being upgraded, one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). The rules engine is done; new figures are next. Steals, bunts, pitching changes and pinch hitters come later, then new figures, cameras and phone controls, stadiums and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+Being upgraded, one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). The rules engine is done. A sample of the new pitcher and batter is behind `?rig=new` ([notes](docs/Figure%20sample.md)) and awaits a verdict. Steals, bunts, pitching changes and pinch hitters come later, then new figures, cameras and phone controls, stadiums and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
 
 ## Running it
 ```
@@ -34,14 +34,14 @@ npm test
 npm run build
 ```
 
-URL options: `?quality=low|med|high`, `?park=<id>&time=day|dusk|night&weather=clear|overcast|rain|fog`, `?autostart=play|watch`, `?cuts=off`, `?fps=1` (frame-rate readout).
+URL options: `?quality=low|med|high`, `?park=<id>&time=day|dusk|night&weather=clear|overcast|rain|fog`, `?autostart=play|watch`, `?cuts=off`, `?fps=1` (frame-rate readout), `?rig=new|parts` (figure sample).
 
 Checks: `npm run check` runs what CI runs (the browser parts need Playwright: see `tools/lib/browser.cjs`).
 
 ## Layout
 - `src/field.js` geometry and the 15 parks; `teams.js` 15 clubs; `look.js` light and weather
 - `src/physics.js pitch.js bat.js play.js game.js` the pure, seeded, fixed-step sim; `src/rules/` the rules engine, the only code that decides outs, runs and the count
-- `src/view.js players.js stage.js` ballpark, figures and per-frame staging
+- `src/view.js players.js stage.js` ballpark, figures and per-frame staging; `src/rigfigures.js` the sample pitcher and batter
 - `src/broadcast.js director.js main.js index.html` TV graphics, cameras, orchestrator, menu
 - `src/audio.js shareplay.js states.js` sound, daily game and links, screens
 - `test/figuresize.test.js` prints how tall a player appears (px at 1080p, 16:9 and portrait) for each camera shot against cricket's Broadcast figure (110 to 130 px). Report only until the cap is set; needs engine 0.9.0.

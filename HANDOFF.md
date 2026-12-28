@@ -1,11 +1,11 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 28, 2026, at 0.14.0. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 28, 2026, at 0.15.0. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-Step 2 (rules engine and the Charlotte Lynxes) is built, merged and live. Next is **step 3, the rig upgrade and figure sample: prompt 3** in `docs/Prime Time Baseball Claude Code prompts.md`. It stops for the owner's verdict before any other figure changes.
+Step 3's figure sample is built and live behind `?rig=new`: see `docs/Figure sample.md`. **Wait for the owner's verdict before changing any other figure.** If it fails, the roadmap says to stop and choose between more engine rig work and tennis-level figures.
 
-Step 1's gate is still open: the owner's frame-rate reading from a phone (https://swagatamsarkar.github.io/prime-time-baseball/?fps=1 , play a half-inning, note the line at the left). Ask for it: step 3 needs a baseline.
+Step 1's gate is still open: the owner's frame-rate reading from a phone (https://swagatamsarkar.github.io/prime-time-baseball/?fps=1 , play a half-inning, note the line at the left). Ask for it, with `?rig=new&fps=1` too.
 
 ## How the work is done
 - A feature branch and a pull request for each change. Never push to `main`. Merge when `gate` is green.
@@ -26,7 +26,7 @@ Step 1's gate is still open: the owner's frame-rate reading from a phone (https:
 - Triple-A's extra-inning, three-batter and pickoff rules are unverified.
 
 ## Where things stand
-- Engine v0.22.0. CI: `.github/workflows/checks.yml`; push to `gate` takes about 2 minutes.
+- Engine v0.23.0. CI: `.github/workflows/checks.yml`; push to `gate` takes about 2 minutes.
 - Branch protection on `main` was not set on Dec 28: see "Repository settings" in `DEPLOY.md`.
 - Known faults are in `PROJECT_STATE.md`; the phone layout ones are listed in `tools/mobile.known.json`.
 

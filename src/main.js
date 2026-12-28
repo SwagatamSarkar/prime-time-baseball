@@ -23,6 +23,7 @@ import * as R from './rules/index.js';
 import { suggest } from './suggest.js';
 import { buildPark, buildSky } from './view.js';
 import { Stage } from './stage.js';
+import { lightFigures } from './rigfigures.js';
 import { Broadcast, say, pitchName } from './broadcast.js';
 import { Director, chooseShot } from './director.js';
 import { SoundFX } from './audio.js';
@@ -43,7 +44,9 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 2400);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.4); scene.add(sun); scene.add(sun.target);
-const stage = new Stage(scene);
+// ?rig=new puts the pitcher and batter on the engine's shared rig (the step 3 sample); ?rig=parts is the same rig with its stacked-part body
+const rigBuild = { new: 'smooth', parts: 'classic' }[params.get('rig')] || null;
+const stage = new Stage(scene, { rig: rigBuild });
 const sound = new SoundFX();
 const bc = new Broadcast($);
 const director = new Director();
@@ -74,6 +77,7 @@ function applyLook() {
   hemi.color.set(look.hemiSky); hemi.groundColor.set(look.hemiGround); hemi.intensity = look.hemi;
   sun.color.set(look.sunColor); sun.intensity = look.sun; sun.position.set(...look.sunDir); sun.target.position.set(0, 0, -30);
   renderer.toneMappingExposure = look.exposure;
+  if (rigBuild) lightFigures(time);
 }
 let skyView = null;
 function buildScene(parkObj, home, away, seed) {
@@ -506,7 +510,7 @@ if (linked) {
   $('play').textContent = 'Play shared game'; $('play').onclick = () => begin({ ...linked, kind: 'shared' });
 }
 window.__baseball = {
-  get m() { return m; }, get state() { return state; }, stage, director, cfg, scenes: () => scenes, camera, scene,
+  get m() { return m; }, get state() { return state; }, stage, director, cfg, scenes: () => scenes, camera, scene, renderer,
   lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), skip: () => skipScene(), replay: startReplay, step(n = 1) { if (m) { for (let i = 0; i < n; i++) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); } } },
 };
 renderMenu(); buildPreview(); toMenu();

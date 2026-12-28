@@ -8,7 +8,7 @@ Scope: figures, cameras, phone controls, depth (pitching changes, steals, bunts,
 |---|---|---|---|
 | 1 | Foundations and CI: engine v0.22.0, test tools, one required check, frame-rate readout | CI green; phone frame rate reported | Built; phone reading owed |
 | 2 | Rules engine; Charlotte Aviators | Rules gap report approved; game still plays | Done, Dec 28 (the club is the Charlotte Lynxes) |
-| 3 | One pitcher and batter figure sample behind `?rig=new` | Approved on a phone | |
+| 3 | One pitcher and batter figure sample behind `?rig=new` | Approved on a phone | Built, Dec 28; verdict owed (`Figure sample.md`) |
 | 4 | Cameras and phone controls | A full inning pitched and batted on phone and laptop | |
 | 5 | Depth | Balance targets met; 9 innings played | |
 | 6 | All figures | Frame rate held | |
