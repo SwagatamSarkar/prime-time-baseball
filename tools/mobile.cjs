@@ -15,7 +15,7 @@ function measure() {
   // Buttons that sit in one row are named as a group: a wider font (CI is Linux) moves which of them touches what.
   const name = (el) => (el.closest('#tools') ? 'tools' : el.dataset.i !== undefined ? 'pitch' : el.id ? '#' + el.id : el.textContent.trim().slice(0, 20));
   const controls = [...(panel || document).querySelectorAll('button, select')].filter(visible).map((el) => ({ n: name(el), r: el.getBoundingClientRect() }));
-  const covers = panel ? [] : ['bug', 'wp', 'tracker', 'pinfo', 'radar', 'rtag', 'hint', 'why', 'lower', 'cap', 'meter'].map((id) => document.getElementById(id)).filter(visible).map((el) => ({ n: '#' + el.id, r: el.getBoundingClientRect() }));
+  const covers = panel ? [] : ['bug', 'wp', 'tracker', 'pinfo', 'radar', 'rtag', 'coach', 'why', 'lower', 'cap', 'meter'].map((id) => document.getElementById(id)).filter(visible).map((el) => ({ n: '#' + el.id, r: el.getBoundingClientRect() }));
   const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
   const faults = [];
   for (const c of controls) {
