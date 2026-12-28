@@ -1,9 +1,9 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 28, 2026 (night), at 0.21.0 on `main`; 0.22.0 waits in PR 29. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 28, 2026 (night), at 0.22.0 on `main`. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-1. **Ask what the owner thought of the PR 29 frames** (fielders and runners on the new body, and a Graphics setting). Merge only on a yes; do not merge it before. Branch `figures-fielders-runners`, already rebased on 0.21.0.
+1. **Check the deploy of 0.22.0** and ask for the owner's play test of it. PR 29 (fielders and runners on the new body, a Graphics setting) was merged on the owner's word, to merge everything that night.
 2. **New menu ideas from cricket.** The owner said the new menu and momentum row are better and asked for ideas from the cricket menu. Not looked at yet. Read `../prime-time-cricket` only (never change it); show frames if the look changes.
 3. **Step 5, depth:** steals, bunts, pinch hitters, pitching changes. One change to the simulation per pull request, with before and after numbers.
 4. **Charlotte park** (step 7). Show frames.
@@ -11,9 +11,9 @@ Last updated Dec 28, 2026 (night), at 0.21.0 on `main`; 0.22.0 waits in PR 29. R
 The owner asked for this order: figures, then step 5, then the park.
 
 **Owed by the owner:**
-- The PR 29 frames. Raise two points: in the after-hit view the new figures are thinner than the old ones and a little harder to see (a larger scale is an easy change); and computers now start on High graphics.
+- A look at the 0.22.0 figures. Raise two points: in the after-hit view they are thinner than the old ones and a little harder to see (a larger scale is an easy change); and computers now start on High graphics.
 - Does batting feel fair now on Rookie and Pro (0.21.0), and is the computer batter still too weak or now too strong?
-- Phone frame rate with `?fps=1` once PR 29 is live (before: 30 fps, worst 34 ms, 181 draws).
+- Phone frame rate with `?fps=1` on 0.22.0 (before: 30 fps, worst 34 ms, 181 draws).
 
 ## Owner's 0.20.0 play test (Dec 28)
 Camera after a hit better; upright batting distance better; PITCH after turning upright works (that fault is closed); batting with hints and ring still hard to connect (answered in 0.21.0); new menu and momentum row better (cricket ideas, above); pitching too easy on Rookie, computer batter hardly hits (answered in 0.21.0).
@@ -29,6 +29,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - 0.19.0: matchup menu, momentum and pressure on the score bug (`src/pressure.js`), README and state docs.
 - 0.20.0: one steady shot after a hit with the ball marked; closer batting on an upright phone.
 - 0.21.0: easier to hit on Rookie and Pro, a better computer batter (PR 30).
+- 0.22.0: every player on the shared rig, a Graphics setting (PR 29). Step 6 is done but for the phone frame rate.
 - Old merged branches deleted, local and on GitHub.
 
 ## How the work is done

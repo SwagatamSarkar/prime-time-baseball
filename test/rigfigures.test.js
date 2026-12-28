@@ -49,3 +49,26 @@ test('the catcher squats, and his mitt is on the pitch when it arrives', async (
     for (const s of f.shins) assert.ok(Number.isFinite(s.g.position.x + s.g.quaternion.w) && s.g.position.y < 0.4, 'shin guard on the leg');
   }
 });
+
+test('the whole field is on the rig and stays finite through computer play; dives, catches and runners all happen', async () => {
+  const { Stage } = await import('../src/stage.js'), { Match } = await import('../src/game.js'), { snapshot } = await import('../src/play.js');
+  const { seedRandom } = await import('@prime-time/engine/core/rng.js');
+  seedRandom(7);
+  const m = new Match({ away: 'coyotes', home: 'gulls', innings: 9, human: 'none' }), scene = new THREE.Scene(), stage = new Stage(scene, { rig: 'smooth' });
+  const all = [...Object.values(stage.fielders), stage.batter, ...stage.runnerPool], seen = new Set();
+  assert.ok(all.every((f) => f.isRig), 'no old figures left');
+  const events = () => { for (const e of m.drain()) stage.onEvent(e, m); };
+  stage.dressAll(m); events();
+  for (let i = 0; i < 60 * 240 && !m.done; i++) {
+    m.step(); m.step(); events();
+    stage.update(m, m.play && stage.activePlay ? snapshot(m.play) : null, 1 / 60);
+    if (i % 6) continue;
+    scene.updateMatrixWorld(true);
+    for (const f of all) {
+      if (!f.root.visible) continue;
+      seen.add(`${f.role}:${f.mode}`);
+      for (const limb of Object.values(f.rig.joints)) assert.ok(Number.isFinite(limb.c.x + limb.c.y + limb.c.z), `${f.role} ${f.mode}`);
+    }
+  }
+  for (const want of ['fielder:run', 'fielder:ready', 'fielder:throw', 'fielder:catch', 'fielder:field', 'runner:run', 'runner:lead']) assert.ok(seen.has(want), `never saw ${want}: ${[...seen]}`);
+});

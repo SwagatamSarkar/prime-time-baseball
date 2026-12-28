@@ -4,20 +4,28 @@ import * as THREE from 'three';
 import { buildFigure, dress, pose, buildBall } from './players.js';
 import { FIELD_POS, POSITIONS, BASES, MOUND_Z, PLATE_Z } from './field.js';
 import { SWING_LAG } from './bat.js';
-import { buildRigFigure, dressRig, drivePitcher, driveBatter, driveCatcher } from './rigfigures.js';
+import { buildRigFigure, dressRig, reuseRig, drivePitcher, driveBatter, driveCatcher, driveFielder, driveRunner } from './rigfigures.js';
 import { teamById } from './teams.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
 export class Stage {
-  /** `rig` is null (the old figures), 'smooth' or 'classic': the pitcher, batter and catcher on the engine's rig. */
-  constructor(scene, { rig = null } = {}) {
+  /** `rig` is null (the old figures), or 'smooth' or 'classic': everyone on the engine's rig. `detail` is the graphics level. */
+  constructor(scene, { rig = null, detail = 'standard' } = {}) {
     this.group = new THREE.Group(); scene.add(this.group);
     this.fielders = {}; this.runnerPool = []; this.runnerOf = new Map();
-    POSITIONS.forEach((pos, i) => { const role = rig && { P: 'pitcher', C: 'catcher' }[pos];
-      const f = role ? buildRigFigure(this.group, { role, build: rig, skin: role === 'catcher' ? 2 : 0 }) : buildFigure({ skin: i % 5, scale: pos === 'P' || pos === '1B' ? 1.04 : 1 }); f.pos = pos; this.fielders[pos] = f; this.group.add(f.root); const h = FIELD_POS[pos]; f.x = h[0]; f.z = h[1]; });
+    POSITIONS.forEach((pos, i) => {
+      const role = { P: 'pitcher', C: 'catcher' }[pos] || 'fielder', scale = pos === '1B' ? 1.04 : 1.02;
+      const f = rig ? buildRigFigure(this.group, { role, build: rig, skin: pos === 'P' ? 0 : pos === 'C' ? 2 : i % 5, scale, detail })
+        : buildFigure({ skin: i % 5, scale: pos === 'P' || pos === '1B' ? 1.04 : 1 });
+      f.pos = pos; this.fielders[pos] = f; this.group.add(f.root); const h = FIELD_POS[pos]; f.x = h[0]; f.z = h[1];
+    });
     this.batter = rig ? buildRigFigure(this.group, { role: 'batter', build: rig, skin: 1 }) : buildFigure({ skin: 1, scale: 1.02 }); this.group.add(this.batter.root);
-    for (let i = 0; i < 6; i++) { const f = buildFigure({ skin: (i + 2) % 5 }); f.root.visible = false; this.runnerPool.push(f); this.group.add(f.root); }
+    // a play has at most three runners and the batter
+    for (let i = 0; i < (rig ? 4 : 6); i++) {
+      const f = rig ? buildRigFigure(this.group, { role: 'runner', build: rig, skin: (i + 2) % 5, detail }) : buildFigure({ skin: (i + 2) % 5 });
+      this._show(f, false); this.runnerPool.push(f); this.group.add(f.root);
+    }
     this.ball = buildBall(); this.group.add(this.ball.group);
     this.ballPos = new THREE.Vector3(0, 1, MOUND_Z); this.ballShown = false; this.ballKind = 'none';
     this.wu = null; this.follow = 0; this.activePlay = null; this.swingDone = 0; this.cheer = 0;
@@ -31,25 +39,25 @@ export class Stage {
     const fa = m.fielding === 'away', ba = m.batting === 'away';
     for (const f of Object.values(this.fielders)) (f.isRig ? dressRig : dress)(f, this.teams.fielding, { away: fa });
     (this.batter.isRig ? dressRig : dress)(this.batter, this.teams.batting, { away: ba, batting: true });
-    for (const f of this.runnerPool) dress(f, this.teams.batting, { away: ba, batting: true });
+    for (const f of this.runnerPool) (f.isRig ? dressRig : dress)(f, this.teams.batting, { away: ba, batting: true });
   }
   /** A new batter steps in. */
   newBatter(m) {
     this.activePlay = null; this.ballShown = false; this.ball.clearTrail(); this.ballKind = 'none'; this.wu = null; this.follow = 0; this.swingDone = 0;
-    for (const [id, f] of [...this.runnerOf]) if (!m.g.bases.includes(id)) { this.runnerOf.delete(id); f.used = false; f.root.visible = false; }
+    for (const [id, f] of [...this.runnerOf]) if (!m.g.bases.includes(id)) { this.runnerOf.delete(id); f.used = false; this._show(f, false); }
     m.g.bases.forEach((id) => { if (id) this.runnerFor(id); });
     const b = this.batter, left = m.batter.hand === 'L';
     this._show(b, true); b.mirrored = left; if (b.isRig) { b.rig.setMirror(left); b.b = 0; b.swingT = null; b.mode = ''; b.carry.reset(); } else b.root.scale.x = left ? -1.02 : 1.02; b.x = left ? 0.82 : -0.82; b.z = 0.05; b.root.rotation.y = left ? -Math.PI / 2 : Math.PI / 2;
     b.root.position.set(b.x, 0, b.z);
   }
   _show(f, on) { if (f.isRig) f.show(on); else f.root.visible = on; }
-  runnerFor(id) { let f = this.runnerOf.get(id); if (!f) { f = this.runnerPool.find((r) => !r.used) || this.runnerPool[0]; f.used = true; f.id = id; this.runnerOf.set(id, f); f.phase = 0; f.px = null; } f.root.visible = true; return f; }
+  runnerFor(id) { let f = this.runnerOf.get(id); if (!f) { f = this.runnerPool.find((r) => !r.used) || this.runnerPool[0]; f.used = true; f.id = id; this.runnerOf.set(id, f); f.phase = 0; f.px = null; if (f.isRig) reuseRig(f); } this._show(f, true); return f; }
   onEvent(e, m) {
     if (e.type === 'half') { this.dressAll(m); }
     else if (e.type === 'batter') this.newBatter(m);
     else if (e.type === 'windup') { this.wu = { t: 0, dur: Math.max(0.2, m.timer) }; this.ball.clearTrail(); }
     else if (e.type === 'release') { this.follow = 0.55; this.ballShown = true; this.ballKind = 'pitch'; this.wu = null; }
-    else if (e.type === 'hit') { this.activePlay = m.play; this.ballKind = 'play'; this.ball.clearTrail(); const r = this.runnerFor(m.batter.id); r.px = null; }
+    else if (e.type === 'hit') { this.activePlay = m.play; this.ballKind = 'play'; this.ball.clearTrail(); const r = this.runnerFor(m.batter.id); r.px = null; if (r.isRig) reuseRig(r, { skin: 1 }); }   // the batter's own skin
     else if (e.type === 'swing') { this.swingStart = m.tFlight; }
     else if (e.type === 'result' && !this.activePlay && this.ballKind === 'pitch') this.ballKind = 'glove';
   }
@@ -65,7 +73,7 @@ export class Stage {
     const v = f.px == null || dt <= 0 ? 0 : Math.hypot(x - f.px, z - f.pz) / dt;
     f.vs = (f.vs ?? 0) + (v - (f.vs ?? 0)) * Math.min(1, dt * 10);
     f.root.position.x = x; f.root.position.z = z; this._face(f, x, z, f.vs, dt, tx, tz);
-    if (f.isRig) { f.px = x; f.pz = z; f.x = x; f.z = z; (f.role === 'catcher' ? driveCatcher : drivePitcher)(f, this.match, { play: this.activePlay, wu: this.wu, mode, dt, t: this.t, ball: this.ballPos }); return; }
+    if (f.isRig) { f.px = x; f.pz = z; f.x = x; f.z = z; ({ pitcher: drivePitcher, catcher: driveCatcher, fielder: driveFielder, runner: driveRunner })[f.role](f, this.match, { play: this.activePlay, wu: this.wu, mode, dt, t: this.t, ball: this.ballPos }); return; }
     const y = f.root.position.y; pose(f, mode || (f.vs > 0.9 ? 'run' : 'ready'), { v: f.vs, dt, t: this.t, ...extra }); f.root.position.y += y * 0; f.px = x; f.pz = z; f.x = x; f.z = z;
   }
 
@@ -120,20 +128,19 @@ export class Stage {
     // runners
     if (live) {
       for (const r of snap.R) {
-        const f = this.runnerFor(r.id); f.root.visible = true;
-        if (r.state === 'out') { f.root.visible = r.s < 4 && snap.t - (r.outT ?? 0) < 3; }
+        const f = this.runnerFor(r.id);
+        if (r.state === 'out') this._show(f, r.s < 4 && snap.t - (r.outT ?? 0) < 3);
         const wait = r.isBatter && r.delay > 0 && r.s === 0;
         this._put(f, r.x, r.z, dt, r.x, r.z - 5, wait ? 'stance' : null);
-        if (wait) { f.root.visible = false; }
+        if (wait) this._show(f, false);
       }
     } else {
-      this.runnerOf.forEach((f, id) => { if (!m.g.bases.includes(id) && (m.phase === 'ready' || m.phase === 'flight' || m.phase === 'windup')) f.root.visible = false; });
+      this.runnerOf.forEach((f, id) => { if (!m.g.bases.includes(id) && (m.phase === 'ready' || m.phase === 'flight' || m.phase === 'windup')) this._show(f, false); });
       m.g.bases.forEach((id, base) => {
         if (!id) return;
         const f = this.runnerFor(id), bp = BASES[base + 1], nx = BASES[(base + 2) % 4];
         const lead = m.phase === 'flight' ? 1.7 : 0.9, dx = nx[0] - bp[0], dz = nx[1] - bp[1], dl = Math.hypot(dx, dz);
         this._put(f, bp[0] + dx / dl * lead, bp[1] + dz / dl * lead, dt, nx[0], nx[1], 'ready');
-        f.root.visible = true;
       });
     }
 
