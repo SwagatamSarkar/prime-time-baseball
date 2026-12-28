@@ -2,7 +2,7 @@
 // named position with its own lens; a cut snaps to the new shot, and inside a shot the camera only eases after the ball.
 // Shots are described by a position, a look-at point and a *horizontal* field of view (the vertical one follows the screen shape).
 import * as THREE from 'three';
-import { MOUND_Z } from './field.js';
+import { MOUND_Z, BASES } from './field.js';
 import { wallR, wallH } from './view.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -14,7 +14,7 @@ const ballDist = (c) => Math.hypot(c.ball.x, c.ball.z);
 const frontSide = (c) => (c.stage.batter.mirrored ? -1 : 1);
 /** Seconds of play the pitch camera stays on after contact, so the swing and follow-through are seen. */
 export const CONTACT_HOLD = 0.35;
-/** A phone held upright: most shots are narrowed a little there; batting is widened, as the close view felt too near. */
+/** A phone held upright: most shots are narrowed a little there; batting is a little wider than pitching's zoom. */
 const tall = (c) => !!c && c.aspect < 1;
 
 /** The shot to wait for a pitch on: the camera setting, and whether you are the one pitching or batting. */
@@ -29,18 +29,28 @@ export const SHOTS = {
   // the centre-field camera over the pitcher's shoulder: the classic pitch shot
   tv: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, 0.4], hfov: tall(c) ? 9 : 10.5 }),
   // the same camera pulled wider for when you are batting
-  plate: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, -2], hfov: tall(c) ? 14 : 15 }),
+  plate: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, -2], hfov: tall(c) ? 11 : 15 }),
   // the same camera raised and widened for when you are pitching: the mound, the batter and more of the ground
   // (a tall screen already shows plenty of ground up and down, so it is widened less, to keep the players and the zone big)
   mound: (c) => ({ pos: [4, 14, -52], look: [0, 0, -6.5], hfov: tall(c) ? 17 : 28 }),
   // gameplay cameras (closer, easier to judge the ball)
   batter: () => ({ pos: [0.3, 2.35, 6.2], look: [0, 1.0, -9], hfov: 52 }),
   pitcher: () => ({ pos: [0.8, 3.1, MOUND_Z - 6.5], look: [0, 1.0, 0], hfov: 38 }),
-  // the high-home shot after a hit. It watches the ground: it only leans toward the ball, and hardly tilts up for a high one, so the
-  // infield, the runners and the nearest fielder stay in the picture (the radar shows where the ball is if it climbs out of the top)
+  // the high-home shot for a whole play. It frames the diamond, the ball over the ground and, while the ball is up, where it will
+  // come down (`c.land`), so it is set early and then hardly moves. An upright screen is looked at from higher up, to use its height.
   track: (c) => {
-    const b = c.ball, wide = clamp(ballDist(c) / 110, 0, 1), lean = tall(c) ? 0.8 : 0.5;
-    return { pos: [b.x * 0.15, 27 + 13 * wide, 34 + 8 * wide], look: [b.x * lean, clamp(b.y * 0.2, 0, 3), Math.max(-34, -14 + (b.z + 14) * 0.35)], hfov: (58 + 24 * wide) * (tall(c) ? 0.85 : 1), ease: [2, 2.5, 1.2] };
+    const b = c.ball, up = tall(c), aspect = c.aspect || 16 / 9, pos = up ? [b.x * 0.08, 52, 30] : [b.x * 0.08, 30, 38];
+    const pts = [...BASES.map(([x, z]) => [x, 0, z]), [b.x, 0, b.z], [b.x, clamp(b.y, 0, 12), b.z]];
+    if (c.land) pts.push([c.land.x, 0, c.land.z]);
+    let y0 = Infinity, y1 = -Infinity, p0 = Infinity, p1 = -Infinity;
+    for (const [x, y, z] of pts) {
+      const dx = x - pos[0], dz = z - pos[2], yaw = Math.atan2(dx, -dz), pitch = Math.atan2(y - pos[1], Math.hypot(dx, dz));
+      y0 = Math.min(y0, yaw); y1 = Math.max(y1, yaw); p0 = Math.min(p0, pitch); p1 = Math.max(p1, pitch);
+    }
+    const yaw = (y0 + y1) / 2, pitch = Math.min(-0.15, (p0 + p1) / 2), far = pos[1] / -Math.sin(pitch), flat = far * Math.cos(pitch);
+    // leave a margin for the graphics round the edges
+    const tan = Math.max(Math.tan((y1 - y0) / 2) / 0.84, Math.tan((p1 - p0) / 2) * aspect / (up ? 0.6 : 0.7));
+    return { pos, look: [pos[0] + Math.sin(yaw) * flat, 0, pos[2] - Math.cos(yaw) * flat], hfov: clamp(2 * Math.atan(tan) * 180 / Math.PI, 36, 92), ease: [2, 2.2, 1.6] };
   },
   // the wide shot over the infield for the throws and the runners
   // (narrowed on a tall screen, where it leans further toward the ball to keep it in the picture)
@@ -98,7 +108,7 @@ export function chooseShot(d, m, st) {
     case 'ready': case 'meter': case 'windup': case 'flight': want(pre); break;
     case 'play': {
       if (st.homer || (m.play && m.play.t < CONTACT_HOLD && !st.fielded)) break;
-      if (st.fielded && d.name === 'track') want('field'); else if (!st.fielded) want('track');
+      want('track');
       break;
     }
     case 'result':

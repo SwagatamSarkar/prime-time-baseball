@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.0: following the ball, closer batting on an upright phone (Dec 28, 2026)
+- After a hit there is one high shot for the whole play. It is framed on the diamond and where the ball will come down, so it hardly moves; there is no second cut when the ball is fielded.
+- The ball is marked with a ring of one size, a line to the ground under it and a circle where it will land. A ball out of the picture gets a ring at the edge.
+- The batter card and the "why" line clear at contact.
+- Upright phone, batting: about a quarter closer.
+- No change in play: determinism and fingerprints are unchanged.
+- **Not verified:** how it moves on a real device.
+
 ## 0.19.0: a new menu, pressure and momentum (Dec 28, 2026)
 - Menu: a matchup card for the two clubs with contact, power and pitching out of five, one-tap choices for length, difficulty and side, the other settings folded away, and a How to play section. Play is on the first screen of a phone on its side.
 - Score bug: a row showing who has the momentum and how tense the moment is (Calm, Building, Tense, Clutch).

@@ -31,7 +31,7 @@ Put the gold ring on the ball and press **just before** it arrives: the bat take
 | Esc or P | pause |
 
 ## Where it stands
-Version 0.19.0, being upgraded one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). Done: the rules engine, new pitcher, batter and catcher figures ([notes](docs/Figure%20sample.md)), reworked cameras and phone controls, batting help and a new menu. Next: fielders and runners on the new figures, then steals, bunts, pitching changes and pinch hitters, a Charlotte park and the other stadiums, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+Version 0.20.0, being upgraded one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). Done: the rules engine, new pitcher, batter and catcher figures ([notes](docs/Figure%20sample.md)), reworked cameras and phone controls, batting help and a new menu. Next: fielders and runners on the new figures, then steals, bunts, pitching changes and pinch hitters, a Charlotte park and the other stadiums, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
 
 ## Running it
 ```

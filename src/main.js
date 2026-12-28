@@ -145,7 +145,7 @@ function homerScene() {
   const crowd = (s) => mood.hit(s);
   crowd(m.batting === 'home' ? 'bigA' : 'bigB');
   fx.trigger({ flash: 0.5, shake: 0.5, shakeDur: 0.4, punch: 0.04, punchDur: 0.3 });
-  scene_({ block: false, dur: dur(4.2), steps: [{ at: dur(1.9), fn: () => director.cut('crowd', { phi: clampPhi(phi) }) }, { at: dur(3.3), fn: () => { if (m.phase === 'play') director.cut('field'); } }], onEnd: () => { st.homer = false; } });
+  scene_({ block: false, dur: dur(4.2), steps: [{ at: dur(1.9), fn: () => director.cut('crowd', { phi: clampPhi(phi) }) }, { at: dur(3.3), fn: () => { if (m.phase === 'play') director.cut('track'); } }], onEnd: () => { st.homer = false; } });
 }
 const clampPhi = (p) => Math.max(-70, Math.min(70, p));
 
@@ -210,6 +210,7 @@ function onEvent(e) {
     case 'whiff': { const l = m.lastLoc || [0, 0.8]; bc.addDot(l[0], l[1], isStrike(l[0], l[1])); sound.pop(0.8); mood.hit(m.fielding === 'home' ? 'goodA' : 'goodB'); break; }
     case 'tip': sound.crack(0.15); break;
     case 'hit': {
+      $('lower').classList.remove('show'); hideWhy();
       flags |= 2; st.hadPlay = true; st.fielded = false; st.homer = false;
       const l = m.lastLoc || [0, 0.8]; bc.addDot(l[0], l[1], isStrike(l[0], l[1]));
       sound.crack(e.q); fx.trigger({ hitStop: 0.03 + 0.05 * e.q, slowDur: 0.55, slowScale: 0.5, shake: 0.15 + 0.25 * e.q, shakeDur: 0.25 });
@@ -312,7 +313,7 @@ function stepReplay(raw) {
 }
 function endReplay() {
   if (!rplay) return; apply(nodes, rplay.saved); rplay = null; bc.replayTag(false);
-  const s = $('rtag'); s.className = ''; go(m.done ? 'over' : 'game'); director.cut(m.phase === 'play' ? 'field' : preShot(m, st));
+  const s = $('rtag'); s.className = ''; go(m.done ? 'over' : 'game'); director.cut(m.phase === 'play' ? 'track' : preShot(m, st));
 }
 
 // ------------------------------------------------------------ input
@@ -393,6 +394,7 @@ function renderCoach() {
 function proj(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x * 0.5 + 0.5) * ov.width, (-v.y * 0.5 + 0.5) * ov.height]; }
 function drawOverlay() {
   const dpr = ov.width / innerWidth; octx.clearRect(0, 0, ov.width, ov.height);
+  drawPlayMarks(dpr);
   const act = $('act'), meter = $('meter'); let label = '';
   const pitching = m && m.humanPitches && !m.humanBats, batting = m && m.humanBats;
   const active = humanTurn() && state === 'game';
@@ -422,6 +424,28 @@ function drawOverlay() {
   act.style.display = label ? 'block' : 'none'; if (label) act.textContent = label;
   if (batting && !pitching) { const lx = keys; void lx; }
   if (m && state === 'game' && m.humanPitches && !m.humanBats && m.phase === 'flight' && m.pitch) { /* the tracker shows where it went */ }
+}
+/** Where a ball in the air will come down, until someone has it. */
+function landing() {
+  if (state !== 'game' || !m.play || m.phase !== 'play' || st.fielded || lastSnap?.ball.state !== 'air') return null;
+  return m.play.pred.landed || null;
+}
+/** After a hit the ball is a few pixels wide from up here, so it is marked: a ring of one size, a line to the ground under it, and
+ * where it will come down. A ball out of the picture gets a mark at the edge. */
+function drawPlayMarks(dpr) {
+  if (!m || (state !== 'game' && state !== 'replay') || director.name !== 'track' || !stage.ball.group.visible || st.cutscene) return;
+  const b = stage.ballPos, land = landing(), w = ov.width, h = ov.height, edge = 18 * dpr;
+  const ring = (x, y, r, color, width) => { octx.beginPath(); octx.arc(x, y, r, 0, 7); octx.lineWidth = (width + 2.5) * dpr; octx.strokeStyle = 'rgba(0,0,0,0.55)'; octx.stroke(); octx.lineWidth = width * dpr; octx.strokeStyle = color; octx.stroke(); };
+  if (land) {
+    octx.beginPath();
+    for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2, p = proj(land.x + Math.cos(a) * 2.2, 0.05, land.z + Math.sin(a) * 2.2); if (i) octx.lineTo(...p); else octx.moveTo(...p); }
+    octx.lineWidth = 3 * dpr; octx.strokeStyle = '#ffd04a'; octx.stroke(); octx.fillStyle = 'rgba(255,208,74,0.25)'; octx.fill();
+  }
+  const [x, y] = proj(b.x, b.y, b.z), cx = Math.max(edge, Math.min(w - edge, x)), cy = Math.max(edge, Math.min(h - edge, y));
+  if (cx !== x || cy !== y) { ring(cx, cy, 8 * dpr, '#ffd04a', 3); return; }
+  if (b.y > 1.5) { const [gx, gy] = proj(b.x, 0.05, b.z); octx.beginPath(); octx.moveTo(x, y); octx.lineTo(gx, gy); octx.lineWidth = 1.5 * dpr; octx.strokeStyle = 'rgba(255,255,255,0.6)'; octx.stroke(); ring(gx, gy, 3 * dpr, '#fff', 1.5); }
+  ring(x, y, 11 * dpr, '#fff', 2.5);
+  octx.beginPath(); octx.arc(x, y, 4 * dpr, 0, 7); octx.fillStyle = '#fff'; octx.fill();
 }
 function zone(g, dpr, color) {
   const c = [[ZONE.x0, ZONE.y0], [ZONE.x1, ZONE.y0], [ZONE.x1, ZONE.y1], [ZONE.x0, ZONE.y1]].map(([x, y]) => proj(x, y, PLATE_Z));
@@ -548,7 +572,7 @@ function frame(now) {
       if (autoReplayAt > 0 && m.phase === 'result') { autoReplayAt -= raw; if (autoReplayAt <= 0) { autoReplayAt = -1; if (!st.homer) startReplay(); } }
     } else if (state === 'replay' && rplay) { stepReplay(raw); stage.update(m, null, 0); apply(nodes, rplay.tmp); }
     else if (state === 'over') { runScenes(raw); stage.update(m, lastSnap, raw); director.name !== 'final' && director.cut('final'); }
-    director.update(raw, { ball: stage.ballShown || true ? { x: stage.ballPos.x, y: stage.ballPos.y, z: stage.ballPos.z } : stage.ballPos, park, stage, aspect: innerWidth / innerHeight });
+    director.update(raw, { ball: stage.ballShown || true ? { x: stage.ballPos.x, y: stage.ballPos.y, z: stage.ballPos.z } : stage.ballPos, park, stage, aspect: innerWidth / innerHeight, land: landing() });
     if (mood) { const wv = mood.step(raw, { pressure: R.leverage(m.g), allowWave: m.phase === 'ready' }); if (wv) { waveT = 0; waveDur = wv; } }
     if (waveT >= 0) { waveT += raw; if (waveT > waveDur) waveT = -1; }
     parkView.step(now, mood.v, waveT >= 0 ? -3.14 + (waveT / waveDur) * 6.28 : -9);
