@@ -1,19 +1,25 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 28, 2026, at 0.21.0 on `main`. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 28, 2026 (night), at 0.21.0 on `main`; 0.22.0 waits in PR 29. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-1. **Fielders and runners on the new body** (rest of step 6). Not started. Use a lighter level of detail (`rig.setLod`), measure with `tools/figurecost.cjs`, watch the phone frame rate. Show frames before merging.
-2. **Step 5, depth:** steals, bunts, pinch hitters, pitching changes. One change to the simulation per pull request, with before and after numbers.
-3. **Charlotte park** (step 7).
+1. **Ask what the owner thought of the PR 29 frames** (fielders and runners on the new body, and a Graphics setting). Merge only on a yes; do not merge it before. Branch `figures-fielders-runners`, already rebased on 0.21.0.
+2. **New menu ideas from cricket.** The owner said the new menu and momentum row are better and asked for ideas from the cricket menu. Not looked at yet. Read `../prime-time-cricket` only (never change it); show frames if the look changes.
+3. **Step 5, depth:** steals, bunts, pinch hitters, pitching changes. One change to the simulation per pull request, with before and after numbers.
+4. **Charlotte park** (step 7). Show frames.
 
-The owner asked for that order.
+The owner asked for this order: figures, then step 5, then the park.
 
 **Owed by the owner:**
-- How the new after-hit camera and closer upright batting (0.20.0, merged on the frames) feel on a real device.
-- On a real phone: does PITCH answer after turning from landscape to upright? If not, open with `?fps=1` and report the whole line: it shows what the last tap landed on.
-- Does batting feel fair with the hints and the timing ring?
-- A look at the new menu and the momentum row.
+- The PR 29 frames. Raise two points: in the after-hit view the new figures are thinner than the old ones and a little harder to see (a larger scale is an easy change); and computers now start on High graphics.
+- Does batting feel fair now on Rookie and Pro (0.21.0), and is the computer batter still too weak or now too strong?
+- Phone frame rate with `?fps=1` once PR 29 is live (before: 30 fps, worst 34 ms, 181 draws).
+
+## Owner's 0.20.0 play test (Dec 28)
+Camera after a hit better; upright batting distance better; PITCH after turning upright works (that fault is closed); batting with hints and ring still hard to connect (answered in 0.21.0); new menu and momentum row better (cricket ideas, above); pitching too easy on Rookie, computer batter hardly hits (answered in 0.21.0).
+
+## Difficulty (0.21.0)
+`diff.reach` in `src/teams.js` widens a person's aim circle; `aiSkill` is the computer batter. Measure with `node tools/difficulty.mjs` (the table is in the CHANGELOG). Cost of it: computer-against-computer strikeouts are 9.5% (real baseball about 22%), runs 4.78 per team per 9. Revisit in step 5 if the owner finds contact too easy.
 
 ## Owner's 0.17.0 play test (answered)
 Pitching view good; upright batting a little far; camera after a hit hard to follow; PITCH dead after landscape to upright; catcher good; phone 30 fps, worst 34 ms, low, 181 draws; full inning done on phone and laptop (step 4's gate is met); batting hard, pitching easy.
@@ -22,6 +28,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - 0.18.0: control hints, swing timing ring, early/late and high/low feedback (`src/coach.js`); hardening for phone rotation (not reproduced in emulation).
 - 0.19.0: matchup menu, momentum and pressure on the score bug (`src/pressure.js`), README and state docs.
 - 0.20.0: one steady shot after a hit with the ball marked; closer batting on an upright phone.
+- 0.21.0: easier to hit on Rookie and Pro, a better computer batter (PR 30).
 - Old merged branches deleted, local and on GitHub.
 
 ## How the work is done
@@ -51,5 +58,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - `BUILD` in `src/main.js` is the simulation build (it seeds the daily game and marks share links), not the package version. Change it only when the simulation changes.
 - A new club goes at the end of `TEAMS`; the daily game draws from the first 14.
 - Browser checks on the owner's Mac: `PLAYWRIGHT=/Users/swagatamsarkar/Games/Repos/.tennis-tools/node_modules/playwright`. A killed run can leave a preview server on port 5199.
-- `test-output/frames/hit.cjs` and `sheet.cjs` capture a play frame by frame and lay the frames out in one picture (they contain this machine's paths). No PIL here.
+- `test-output/frames/hit.cjs` and `sheet.cjs` capture a play frame by frame and lay the frames out in one picture (they contain this machine's paths; `test-output` is not in git). No PIL here.
+- A preview server from an earlier session may still hold port 5199 (`lsof -iTCP:5199`); while it does, `vite preview` refuses to start in this folder. Capture from a worktree copy, or ask the owner before stopping it.
+- Never write `cat > file` without input in a command: it waits forever.
 - CI's Linux fonts are wider than a Mac's: a layout that passes here can fail there.
