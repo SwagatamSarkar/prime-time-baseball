@@ -3,6 +3,8 @@
 // random source. Stepped at a fixed rate (STEP) so a replay of the same seed is identical.
 import { BASE_DIST, baseXZ, pathXZ, FIELD_POS, POSITIONS, isFair, fenceAt } from './field.js';
 import { stepBall, predict, STEP, R_BALL } from './physics.js';
+import { isForced } from './rules/running.js';
+import { scorePlay } from './rules/scoring.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -189,13 +191,6 @@ function recordOut(play, r, how, force, by) {
   if (play.outsBefore + play.outs.length >= 3 && play.endT === null) play.endT = play.t + 0.9;
 }
 
-function isForced(play, r) {
-  if (r.state === 'out' || r.state === 'scored') return false;
-  if (r.isBatter && r.base === 0) return true;
-  for (let k = 0; k < r.base; k++) if (!play.R.some((o) => o !== r && o.state !== 'out' && o.state !== 'scored' && Math.round(o.base) === k && (k > 0 || o.isBatter))) return false;
-  return !r.isBatter || r.base === 0;
-}
-
 function armOf(play, idx) { return play.F[idx] ? play.F[idx].arm : 36; }
 
 /** Seconds until the ball could be at base X (1..4), from the ball as it is now. Includes the catch and the tag. */
@@ -222,7 +217,7 @@ function decideRunners(play) {
   const fly = play.expectCatch && !play.caught && play.ball.state === 'air' && play.ball.bounces === 0;
   for (const r of live) {
     if (r.back) { r.state = 'back'; continue; }
-    const atBase = r.s - r.base < 1e-6, X = r.base + 1, forced = isForced(play, r);
+    const atBase = r.s - r.base < 1e-6, X = r.base + 1, forced = isForced(play.R, r);
     const tRun = (X - r.s) / r.speed, threat = ballThreat(play, X);
     const blocked = live.some((o) => o !== r && Math.abs(o.s - X) < 1e-6 && o.state !== 'run' && o.base === X);
     let go;
@@ -265,11 +260,11 @@ function chooseThrow(play, f) {
     for (const r of play.R) {
       if (r.state === 'out' || r.state === 'scored') continue;
       const moving = r.state === 'run' || (r.state === 'back' && r.base + 1 === X) || (r.isBatter && r.base === 0);
-      if (!(r.base + 1 === X && (moving || isForced(play, r)) && r.s < X - 1e-6)) continue;
+      if (!(r.base + 1 === X && (moving || isForced(play.R, r)) && r.s < X - 1e-6)) continue;
       if (r.state === 'back') continue;
       const tr = (X - r.s) / r.speed + Math.max(0, r.delay);
       if (tr < arrive) { arrive = tr; who = r; }
-      if (isForced(play, r)) anyForce = true;
+      if (isForced(play.R, r)) anyForce = true;
     }
     if (!who) continue;
     const bp = pos(X), tBall = Math.max(0, (f.release || play.t) - play.t) + dist(f.x, f.z, bp[0], bp[1]) / f.arm + 0.1;
@@ -337,7 +332,7 @@ function stepHolder(play) {
     const [rx, rz] = pathXZ(r.s), onBase = Math.abs(r.s - Math.round(r.s)) < 1e-6;
     for (let X = 1; X <= 4; X++) {
       const bp = baseXZ(X);
-      if (r.base + 1 === X && r.s < X - 1e-6 && isForced(play, r) && dist(f.x, f.z, bp[0], bp[1]) < 1.1) { recordOut(play, r, 'force', true, f); break; }
+      if (r.base + 1 === X && r.s < X - 1e-6 && isForced(play.R, r) && dist(f.x, f.z, bp[0], bp[1]) < 1.1) { recordOut(play, r, 'force', true, f); break; }
     }
     if (r.state !== 'out' && !onBase && dist(f.x, f.z, rx, rz) < 1.1) recordOut(play, r, 'tag', false, f);
   }
@@ -393,56 +388,7 @@ export function stepPlay(play) {
 
 function finish(play) {
   play.over = true;
-  const end = play.end;
-  const batter = play.R[0];
-  const outsAll = play.outsBefore + play.outs.length;
-  const res = { end, outs: play.outs.length, runs: 0, scorers: [], runners: [], batterBase: 0, kind: 'out', label: '', fielded: null, errors: play.errors };
-  if (end === 'foul' || end === 'foulout') {
-    res.kind = end; res.label = end === 'foulout' ? 'Foul out' : 'Foul ball'; res.foulReset = true;
-    for (const r of play.R) res.runners.push({ id: r.id, to: r.isBatter ? 0 : r.start });
-    if (end === 'foulout') res.outs = 1;
-    return void (play.result = res);
-  }
-  if (end === 'homer') {
-    res.kind = 'homer'; res.batterBase = 4;
-    for (const r of play.R) { res.runners.push({ id: r.id, to: 4 }); res.scorers.push(r.id); }
-    res.runs = play.R.length; res.label = res.runs === 4 ? 'GRAND SLAM!' : res.runs === 1 ? 'Home run!' : `${res.runs}-run homer!`;
-    return void (play.result = res);
-  }
-  // runs: counted unless the third out is a force or the batter-runner before first, in which case none on the play
-  const third = outsAll >= 3 ? play.outs[2 - play.outsBefore] : null;
-  const voidAll = third && (third.force || third.beforeFirst);
-  for (const r of play.R) {
-    let to;
-    if (r.state === 'out') to = 0;
-    else if (r.state === 'scored') to = 4;
-    else to = Math.round(r.s * 1e6) / 1e6 === Math.round(r.s) ? Math.round(r.s) : r.base;
-    if (end === 'groundrule') to = r.isBatter ? 2 : Math.min(4, r.start + 2);
-    const outOnPlay = r.state === 'out';
-    let counts = to === 4 && !voidAll;
-    if (counts && third && !outOnPlay) { const sc = play.scored.find((s) => s.id === r.id); if (end !== 'groundrule' && sc && sc.t > third.t + 1e-9) counts = false; }
-    res.runners.push({ id: r.id, to, scores: counts });
-    if (counts) { res.runs++; res.scorers.push(r.id); }
-  }
-  const bres = res.runners[0];
-  res.batterBase = bres.to;
-  const la = play.la;
-  if (end === 'groundrule') { res.kind = 'double'; res.label = 'Ground-rule double'; }
-  else if (batter.state === 'out') {
-    res.kind = 'out';
-    const how = play.outs.find((o) => o.id === batter.id);
-    const type = la === null ? 'groundout' : la > 50 ? 'popout' : la > 22 ? 'flyout' : la > 8 ? 'lineout' : 'groundout';
-    const dp = play.outs.length >= 2 && how && how.how !== 'flyout';
-    res.label = dp ? 'Double play' : how && how.how === 'flyout' ? ({ popout: 'Pop out', flyout: 'Fly out', lineout: 'Line out', groundout: 'Fly out' }[type]) : 'Ground out';
-    res.double = !!dp;
-    if (dp) res.kind = 'dp';
-  } else if (play.outs.length) { res.kind = 'fc'; res.label = play.outs.length >= 2 ? 'Double play' : "Fielder's choice"; res.double = play.outs.length >= 2; if (res.double) res.kind = 'dp'; }
-  else if (bres.to >= 1) {
-    res.kind = ['', 'single', 'double', 'triple'][Math.min(3, bres.to)];
-    res.label = ['', 'Single', 'Double', 'Triple'][Math.min(3, bres.to)];
-    if (play.errors && bres.to === 1 && play.R.length === 1 && play.firstTouchT !== null && la !== null && la < 22) { res.kind = 'error'; res.label = 'Reached on an error'; }
-  }
-  play.result = res;
+  play.result = scorePlay(play);
 }
 
 /** Everything the view needs to draw a frame: the ball, the fielders and the runners as plain numbers. */
