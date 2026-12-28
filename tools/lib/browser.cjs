@@ -3,7 +3,11 @@
 // so run `npm run build` first. Software GL is the default, as on CI; GL=metal uses a Mac's GPU.
 const { spawn } = require('child_process'), path = require('path'), fs = require('fs'), http = require('http');
 const ROOT = path.join(__dirname, '..', '..');
-const { chromium } = require(process.env.PLAYWRIGHT || path.join(ROOT, 'node_modules', 'playwright'));
+let chromium;
+try { ({ chromium } = require(process.env.PLAYWRIGHT || path.join(ROOT, 'node_modules', 'playwright'))); } catch {
+  console.error('Playwright was not found. Set PLAYWRIGHT to its folder, or run: npm install --no-save --no-package-lock playwright@1.65.2 && npx playwright install chromium');
+  process.exit(1);
+}
 const PORT = Number(process.env.PORT || 5199);
 const SLOW = Number(process.env.SLOW || 60000);
 

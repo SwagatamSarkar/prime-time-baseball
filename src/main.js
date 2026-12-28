@@ -426,7 +426,19 @@ function updateAim(raw) {
   aim.x = Math.max(-0.75, Math.min(0.75, aim.x)); aim.y = Math.max(0.1, Math.min(1.7, aim.y));
 }
 
+// ?fps=1: frames a second and the longest frame over the last half second, to report from a real phone
+const fpsBox = params.get('fps') === '1' ? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'fps', className: 'hud' })) : null;
+if (fpsBox) fpsBox.style.cssText = 'left:8px;top:45%;background:#000b;padding:4px 8px;border-radius:4px;font:12px monospace;z-index:9';
+let fpsN = 0, fpsT = 0, fpsMax = 0;
+function readFps(dt) {
+  fpsN++; fpsT += dt; fpsMax = Math.max(fpsMax, dt);
+  if (fpsT < 0.5) return;
+  fpsBox.textContent = `${Math.round(fpsN / fpsT)} fps · worst ${Math.round(fpsMax * 1000)} ms · ${tier} · ${renderer.info.render.calls} draws`;
+  fpsN = 0; fpsT = 0; fpsMax = 0;
+}
+
 function frame(now) {
+  if (fpsBox) readFps((now - last) / 1000);
   const raw = Math.min(0.1, (now - last) / 1000); last = now;
   const f = fx.step(raw), tsec = now / 1000;
   if (state === 'menu') {

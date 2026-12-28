@@ -1,4 +1,7 @@
-# Tests and a production build on every pull request (and by hand); pages.yml calls this before it deploys.
+# Checks on every pull request (and by hand); pages.yml calls this before it deploys.
+# The jobs run side by side. "gate" needs them all and is the only check to require in branch protection.
+# A change that touches only docs skips the two browser jobs; gate still reports.
+# Runners have no GPU: the browser jobs use software GL. Playwright is not a dependency of the game, so they install it with --no-save.
 name: Checks
 on:
   pull_request:
@@ -9,16 +12,158 @@ permissions:
 concurrency:
   group: checks-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+env:
+  PLAYWRIGHT_VERSION: 1.65.2
 jobs:
-  test:
-    name: Tests and build
+  changes:
+    name: What changed
     runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          code=true
+          if [ -n "$BASE" ]; then
+            files=$(git diff --name-only "$BASE"...HEAD)
+            echo "$files" | grep -qvE '\.md$|^docs/|^LICENSE$' || code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
+        with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm test
+      - if: failure()
+        run: echo 'Unit tests failed. Reproduce with `npm test`.' >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
       - run: npm run build
+      - if: failure()
+        run: echo 'The build failed. Reproduce with `npm run build`.' >> "$GITHUB_STEP_SUMMARY"
+
+  sim:
+    name: Determinism and fingerprints
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node tools/determinism.mjs
+      - run: node tools/fingerprints.mjs
+      - if: failure()
+        run: echo 'Simulation check failed. Reproduce with `node tools/determinism.mjs` and `node tools/fingerprints.mjs`.' >> "$GITHUB_STEP_SUMMARY"
+
+  balance:
+    name: Balance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node tools/balance.mjs --check
+      - if: failure()
+        run: echo 'Balance moved. Reproduce with `node tools/balance.mjs --check`.' >> "$GITHUB_STEP_SUMMARY"
+
+  smoke:
+    name: Browser smoke
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
+      - id: browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
+      - if: steps.browser.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.browser.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npm run build
+      - run: node tools/smoke.cjs
+        env: { SLOW: 90000 }
+      - if: failure()
+        run: echo 'Smoke run failed. Reproduce with `npm run build && node tools/smoke.cjs`. Screenshots are in the smoke artifact.' >> "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke
+          path: test-output/smoke
+          if-no-files-found: ignore
+
+  phone:
+    name: Phone layout
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
+      - id: browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
+      - if: steps.browser.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.browser.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npm run build
+      - run: node tools/mobile.cjs
+        env: { SLOW: 90000 }
+      - if: failure()
+        run: echo 'Phone layout has new faults. Reproduce with `npm run build && node tools/mobile.cjs`. Screenshots are in the phone artifact.' >> "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phone
+          path: test-output/mobile
+          if-no-files-found: ignore
+
+  gate:
+    name: gate
+    needs: [changes, unit, build, sim, balance, smoke, phone]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"' | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null

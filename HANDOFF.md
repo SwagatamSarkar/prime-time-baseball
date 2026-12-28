@@ -1,9 +1,9 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 28, 2026, at 0.9.1. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 28, 2026, at 0.9.2. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-The flagship upgrade is under way. Step 1 (foundations and CI) is in progress: engine, docs and test tools are done; CI and the frame-rate readout follow. The next step after it is the rules engine, which starts with a gap report that needs approval before any code (prompt 2 in `docs/Prime Time Baseball Claude Code prompts.md`).
+The flagship upgrade is under way. Step 1 (foundations and CI) is built. Its gate is still open: the owner's frame-rate reading from a phone (`?fps=1`). The next step is the rules engine, which starts with a gap report that needs approval before any code (prompt 2 in `docs/Prime Time Baseball Claude Code prompts.md`).
 
 ## How the work is done
 - A feature branch and a pull request for each change. Never push to `main`. Merge when every check is green.
