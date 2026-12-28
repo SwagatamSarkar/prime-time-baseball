@@ -28,7 +28,7 @@ import { SoundFX } from './audio.js';
 import { canChange } from './states.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
-const BUILD = '0.5.0';
+const BUILD = '0.10.0';
 const $ = (id) => document.getElementById(id);
 const canvas = $('c'), ov = $('ov'), octx = ov.getContext('2d');
 let renderer;

@@ -73,12 +73,6 @@ function pitch(g, kind, runnerId) {
 function play(g, res) {
   const side = battingSide(g);
   if (res.kind === 'foul') { pitch(g, 'foul'); return { kind: 'foul', label: 'Foul ball', runs: 0, outs: 0, end: null, ...reason('foul') }; }
-  if (res.kind === 'foulout') {
-    g.outs++; nextBatter(g);
-    const r = { kind: 'out', label: 'Foul out', runs: 0, outs: 1, end: null, ...reason('flyout') };
-    if (g.outs >= 3) r.end = endHalf(g);
-    return r;
-  }
   const outsNow = Math.min(3, g.outs + res.outs), base = [null, null, null];
   for (const r of res.runners) if (r.to >= 1 && r.to <= 3) base[r.to - 1] = r.id;
   nextBatter(g);
@@ -87,7 +81,7 @@ function play(g, res) {
   if (res.kind === 'homer') g.hrs[side]++;
   if (res.kind === 'error') g.errors[fieldingSide(g)]++;
   g.outs = outsNow;
-  const out = { kind: res.kind, label: res.label, runs: res.runs, outs: res.outs, end: null, scorers: res.scorers, hit, ...reason(res.kind) };
+  const out = { kind: res.kind === 'foulout' ? 'out' : res.kind, label: res.label, runs: res.runs, outs: res.outs, end: null, scorers: res.scorers, hit, ...reason(res.kind === 'foulout' ? 'flyout' : res.kind) };
   if (res.runs) push(g, side, res.runs);
   if (g.outs >= 3) { out.end = endHalf(g); return out; }
   g.bases = base;

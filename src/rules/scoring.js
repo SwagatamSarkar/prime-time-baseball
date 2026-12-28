@@ -6,10 +6,9 @@ export function scorePlay(play) {
   const batter = play.R[0];
   const outsAll = play.outsBefore + play.outs.length;
   const res = { end, outs: play.outs.length, runs: 0, scorers: [], runners: [], batterBase: 0, kind: 'out', label: '', fielded: null, errors: play.errors };
-  if (end === 'foul' || end === 'foulout') {
-    res.kind = end; res.label = end === 'foulout' ? 'Foul out' : 'Foul ball'; res.foulReset = true;
+  if (end === 'foul') {                                   // dead ball: runners go back
+    res.kind = 'foul'; res.label = 'Foul ball'; res.foulReset = true;
     for (const r of play.R) res.runners.push({ id: r.id, to: r.isBatter ? 0 : r.start });
-    if (end === 'foulout') res.outs = 1;
     return res;
   }
   if (end === 'homer') {
@@ -36,7 +35,8 @@ export function scorePlay(play) {
   const bres = res.runners[0];
   res.batterBase = bres.to;
   const la = play.la;
-  if (end === 'groundrule') { res.kind = 'double'; res.label = 'Ground-rule double'; }
+  if (play.foulCatch) { res.kind = 'foulout'; res.label = 'Foul out'; }
+  else if (end === 'groundrule') { res.kind = 'double'; res.label = 'Ground-rule double'; }
   else if (batter.state === 'out') {
     res.kind = 'out';
     const how = play.outs.find((o) => o.id === batter.id);

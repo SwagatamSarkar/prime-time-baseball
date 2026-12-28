@@ -3,7 +3,7 @@
 // random source. Stepped at a fixed rate (STEP) so a replay of the same seed is identical.
 import { BASE_DIST, baseXZ, pathXZ, FIELD_POS, POSITIONS, isFair, fenceAt } from './field.js';
 import { stepBall, predict, STEP, R_BALL } from './physics.js';
-import { isForced } from './rules/running.js';
+import { isForced, runnerAhead, nextBaseTaken, retreatTaken, mustGiveBack, mustRetouch } from './rules/running.js';
 import { scorePlay } from './rules/scoring.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
@@ -173,20 +173,22 @@ function onCatch(play, f) {
   play.caught = true;
   const batter = play.R[0];
   if (play.fair === false || !isFair(ball.x, ball.z)) {
-    play.fair = false; play.events.push({ t: play.t, type: 'foulout' });
-    play.end = 'foulout'; play.endT = play.t + 0.6; recordOut(play, batter, 'foulout', false);
-    return;
+    play.fair = false; play.foulCatch = true; play.events.push({ t: play.t, type: 'foulout' });
+    recordOut(play, batter, 'flyout', false, f);
+  } else recordOut(play, batter, 'flyout', false, f);
+  // a foul fly that is caught is live too: runners may tag up and advance
+  for (const r of play.R) {
+    if (!mustRetouch(r)) continue;
+    if (r.state === 'scored') { r.state = 'hold'; play.scored = play.scored.filter((s) => s.id !== r.id); }
+    r.base = r.start; r.back = true;
   }
-  recordOut(play, batter, 'flyout', false, f);
-  // runners who left their base early must get back
-  for (const r of play.R) if (r !== batter && r.state !== 'out' && r.s > r.base + 1e-6) r.back = true;
 }
 
 // ------------------------------------------------------------------------------------------------ outs and runs
 function recordOut(play, r, how, force, by) {
   if (r.state === 'out' || r.state === 'scored' || play.outsBefore + play.outs.length >= 3) return;
   r.state = 'out'; r.outT = play.t;
-  play.outs.push({ id: r.id, how, force: !!force, t: play.t, base: Math.round(r.s), by: by && by.pos, batter: !!r.isBatter, beforeFirst: !!r.isBatter && r.s < 1 });
+  play.outs.push({ id: r.id, how, force: !!force, t: play.t, base: Math.round(r.s), by: by && by.pos, batter: !!r.isBatter, beforeFirst: !!r.isBatter && (how === 'flyout' || r.s < 1) });
   play.events.push({ t: play.t, type: 'out', how, id: r.id });
   if (play.outsBefore + play.outs.length >= 3 && play.endT === null) play.endT = play.t + 0.9;
 }
@@ -214,12 +216,12 @@ function ballThreat(play, X) {
 // ------------------------------------------------------------------------------------------------ runners
 function decideRunners(play) {
   const live = play.R.filter((r) => r.state !== 'out' && r.state !== 'scored').sort((a, b) => b.base - a.base || b.s - a.s);
-  const fly = play.expectCatch && !play.caught && play.ball.state === 'air' && play.ball.bounces === 0;
+  const fly = !play.caught && play.ball.state === 'air' && play.ball.bounces === 0 && (play.expectCatch || play.fair === false);
   for (const r of live) {
     if (r.back) { r.state = 'back'; continue; }
     const atBase = r.s - r.base < 1e-6, X = r.base + 1, forced = isForced(play.R, r);
     const tRun = (X - r.s) / r.speed, threat = ballThreat(play, X);
-    const blocked = live.some((o) => o !== r && Math.abs(o.s - X) < 1e-6 && o.state !== 'run' && o.base === X);
+    const blocked = nextBaseTaken(play.R, r);
     let go;
     if (r.isBatter && r.base === 0 && !play.over) go = true;
     else if (fly) go = false;
@@ -227,18 +229,23 @@ function decideRunners(play) {
     else go = !blocked && tRun + (play.caught ? 0.15 : 0.25) < threat;
     if (atBase) { r.state = go ? 'run' : 'hold'; }
     else if (r.state === 'run' || r.state === 'back') {
-      if (go || r.s - r.base > 0.5) r.state = 'run';
+      if (go || r.s - r.base > 0.5 || retreatTaken(play.R, r)) r.state = 'run';
       else r.state = 'back';
     }
   }
 }
 
 function moveRunners(play, dt) {
-  for (const r of play.R) {
+  for (const r of [...play.R].sort((a, b) => b.start - a.start)) {
     if (r.state === 'out' || r.state === 'scored') continue;
     if (r.delay > 0) { r.delay -= dt; continue; }
+    // nobody shares a base or passes the runner in front: wait, or go back
+    const ahead = runnerAhead(play.R, r);
+    if (mustGiveBack(play.R, r)) { r.base -= 1; r.state = 'back'; }
+    if (r.state === 'run' && nextBaseTaken(play.R, r) && !isForced(play.R, r)) r.state = r.s > r.base ? 'back' : 'hold';
     if (r.state === 'run') {
       r.s = Math.min(r.base + 1, r.s + r.speed * dt);
+      if (ahead) r.s = Math.max(r.base, Math.min(r.s, ahead.s - 0.04));
       if (r.s >= r.base + 1 - 1e-9) {
         r.s = r.base + 1; r.base += 1; r.state = 'hold';
         if (r.base >= 4) { r.state = 'scored'; r.scoreT = play.t; play.scored.push({ id: r.id, t: play.t }); play.events.push({ t: play.t, type: 'score', id: r.id }); }
@@ -259,6 +266,11 @@ function chooseThrow(play, f) {
     let arrive = Infinity, anyForce = false, who = null;
     for (const r of play.R) {
       if (r.state === 'out' || r.state === 'scored') continue;
+      if (r.back && r.start === X && r.s > X + 1e-6) {                       // throw back to the base they left
+        const tr = (r.s - X) / r.speed;
+        if (tr < arrive) { arrive = tr; who = r; }
+        continue;
+      }
       const moving = r.state === 'run' || (r.state === 'back' && r.base + 1 === X) || (r.isBatter && r.base === 0);
       if (!(r.base + 1 === X && (moving || isForced(play.R, r)) && r.s < X - 1e-6)) continue;
       if (r.state === 'back') continue;
@@ -329,6 +341,8 @@ function stepHolder(play) {
   // outs by contact: a force at a base the holder stands on, or a tag on a runner who is not on a base
   for (const r of play.R) {
     if (r.state === 'out' || r.state === 'scored') continue;
+    // a runner caught off base by a fly is out if the ball reaches the base they left before they do
+    if (r.back && r.s > r.start + 1e-6 && dist(f.x, f.z, ...baseXZ(r.start)) < 1.1) { recordOut(play, r, 'doubled', false, f); continue; }
     const [rx, rz] = pathXZ(r.s), onBase = Math.abs(r.s - Math.round(r.s)) < 1e-6;
     for (let X = 1; X <= 4; X++) {
       const bp = baseXZ(X);
