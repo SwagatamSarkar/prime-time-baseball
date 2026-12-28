@@ -39,7 +39,9 @@ const canvas = $('c'), ov = $('ov'), octx = ov.getContext('2d');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { showNoWebGL(); throw new Error('no WebGL'); }
 const params = new URLSearchParams(location.search);
-const tier = normalizeTier(params.get('quality') || (startsLowUa(navigator.userAgent) ? 'low' : 'standard'));
+// The graphics level: ?quality=, else the menu's choice, else Low on a phone or tablet and High on a computer.
+const savedGraphics = () => { try { const v = JSON.parse(localStorage.getItem('baseball-cfg'))?.graphics; return v === 'auto' ? null : v; } catch { return null; } };
+const tier = normalizeTier(params.get('quality') || savedGraphics() || (startsLowUa(navigator.userAgent) ? 'low' : 'high'));
 renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio, startsLowUa(navigator.userAgent)));
 const guard = createGlGuard(canvas, { onRestored() { /* the park is rebuilt on the next game */ } });
 
@@ -50,7 +52,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.4); scene.add(sun); scene.add
 // The pitcher and batter are on the engine's shared rig with the smooth body. ?rig=parts is the same rig with its stacked-part
 // body; ?rig=old is the earlier figures, for comparing frame rates and looks.
 const rigBuild = params.get('rig') === 'old' ? null : params.get('rig') === 'parts' ? 'classic' : 'smooth';
-const stage = new Stage(scene, { rig: rigBuild });
+const stage = new Stage(scene, { rig: rigBuild, detail: tier });
 const sound = new SoundFX();
 const bc = new Broadcast($);
 const director = new Director();
@@ -60,7 +62,7 @@ const rec = new BallRecorder((size) => new FrameRing(1000, size));
 let nodes = null;
 
 // ------------------------------------------------------------ settings
-const DEFAULTS = { away: 'coyotes', home: 'gulls', park: 'home', time: 'auto', weather: 'auto', innings: 3, difficulty: 'pro', human: 'home', assist: 'full', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80, why: 'surprising', tips: 'auto', hints: 'on', ring: 'auto' };
+const DEFAULTS = { away: 'coyotes', home: 'gulls', park: 'home', time: 'auto', weather: 'auto', innings: 3, difficulty: 'pro', human: 'home', assist: 'full', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80, why: 'surprising', tips: 'auto', hints: 'on', ring: 'auto', graphics: 'auto' };
 let cfg = { ...DEFAULTS };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('baseball-cfg') || '{}')); } catch { /* storage may be off */ }
 const saveCfg = () => { try { localStorage.setItem('baseball-cfg', JSON.stringify(cfg)); } catch { /* storage may be off */ } };
@@ -469,13 +471,14 @@ function renderMenu() {
     opt('time', 'Time of day', [['auto', "Park's usual"], ...TIMES.map((t) => [t, TIME_LABEL[t]])], cfg.time), opt('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((w) => [w, WEATHER_LABEL[w]])], cfg.weather),
     opt('assist', 'Batting', [['full', 'Full aim (ring + timing)'], ['timing', 'Timing assist (easier)']], cfg.assist),
     opt('camera', 'Camera', [['broadcast', 'Broadcast (centre field)'], ['gameplay', 'Gameplay (close)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
+    opt('graphics', 'Graphics', [['auto', 'Auto (High on a computer, Low on a phone)'], ['low', 'Low'], ['standard', 'Standard'], ['high', 'High (most detail)']], cfg.graphics),
     opt('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
     opt('why', 'Explain calls', [['surprising', 'Surprising only'], ['all', 'All'], ['off', 'Off']], cfg.why),
     opt('tips', 'Suggested plays', [['auto', 'On for Rookie'], ['on', 'On'], ['off', 'Off']], cfg.tips),
     opt('hints', 'Control hints', [['on', 'On'], ['off', 'Off']], cfg.hints), opt('ring', 'Swing timing ring', [['auto', 'On for Rookie and Pro'], ['on', 'On'], ['off', 'Off']], cfg.ring),
     `<label>Volume<select id="o_volume">${[0, 25, 50, 80, 100].map((v) => `<option value="${v}" ${v === Number(cfg.volume) ? 'selected' : ''}>${v}%</option>`).join('')}</select></label>`,
   ].join('');
-  for (const k of Object.keys(DEFAULTS)) { const el = $('o_' + k); if (el) el.onchange = () => { cfg[k] = ['innings', 'volume'].includes(k) ? Number(el.value) : el.value; if (cfg.away === cfg.home) { cfg[k === 'home' ? 'away' : 'home'] = TEAMS.find((t) => t.id !== cfg[k]).id; renderMenu(); } saveCfg(); venueCard(); schedulePreview(); }; }
+  for (const k of Object.keys(DEFAULTS)) { const el = $('o_' + k); if (el) el.onchange = () => { cfg[k] = ['innings', 'volume'].includes(k) ? Number(el.value) : el.value; if (cfg.away === cfg.home) { cfg[k === 'home' ? 'away' : 'home'] = TEAMS.find((t) => t.id !== cfg[k]).id; renderMenu(); } saveCfg(); if (k === 'graphics') { location.reload(); return; } venueCard(); schedulePreview(); }; }   // the renderer and figures are built at load
   for (const b of $('quick').querySelectorAll('button')) b.onclick = () => { const k = b.dataset.k; cfg[k] = k === 'innings' ? Number(b.dataset.v) : b.dataset.v; saveCfg(); renderMenu(); $('quick').querySelector(`[data-k="${k}"][data-v="${b.dataset.v}"]`).focus(); };
   venueCard(); matchCard();
 }
