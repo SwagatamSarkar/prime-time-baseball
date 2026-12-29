@@ -83,6 +83,9 @@
     #steal{position:fixed;right:16px;bottom:138px;display:none;touch-action:none;background:#0a101ae0;border:2px solid var(--gold)}#steal:hover{background:#1a2436}#steal.on{background:var(--gold);color:#2a2000}
     #bunt{position:fixed;right:16px;bottom:194px;display:none;touch-action:none;background:#0a101ae0;border:2px solid #ffffff80}#bunt:hover{background:#1a2436}#bunt.on{background:var(--gold);color:#2a2000}
     #pinch{position:fixed;right:16px;bottom:246px;display:none;touch-action:none;background:#0a101ae0;border:2px solid #ffffff80}#pinch:hover{background:#1a2436}
+    #pen{position:fixed;right:16px;bottom:138px;display:none;touch-action:none;background:#0a101ae0;border:2px solid #ffffff80;line-height:1.2}#pen:hover{background:#1a2436}
+    #pen small{display:block;font-weight:400;font-size:11px;color:var(--dim)}#pen.tiring{border-color:var(--gold)}#pen.tiring small{color:var(--gold)}#pen.tired{border-color:var(--red)}#pen.tired small{color:var(--red)}
+    button.hitter:disabled{opacity:.5;cursor:default}
     #benchPanel{background:#05080df2}
     #benchPanel .card{width:min(440px,100%);text-align:center}#benchPanel h1{font-size:30px}#benchList{display:grid;gap:8px}
     button.hitter{display:grid;gap:2px;text-align:left;min-height:56px;background:#1b2535}button.hitter b{font-size:16px}button.hitter span{font-weight:400;color:var(--dim);font-size:13px}
@@ -131,7 +134,8 @@
       #tools{top:max(8px,env(safe-area-inset-top));bottom:auto;right:auto;left:50%;transform:translateX(-50%);gap:4px}
       #tools button{min-width:52px;min-height:44px;padding:6px 5px;background:#0a101ad0}
       #act{right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:112px;height:76px;padding:0}
-      #steal{right:calc(max(10px,env(safe-area-inset-right)) + 120px);bottom:max(20px,env(safe-area-inset-bottom));min-width:104px;min-height:56px;padding:0 8px}
+      #steal{right:calc(max(10px,env(safe-area-inset-right)) + 116px);bottom:max(20px,env(safe-area-inset-bottom));min-width:104px;min-height:56px;padding:0 8px}
+      #pen{right:calc(max(10px,env(safe-area-inset-right)) + 116px);bottom:max(20px,env(safe-area-inset-bottom));width:104px;min-height:56px;padding:0}
       #bunt{right:max(10px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 88px);width:112px;min-height:48px;padding:0}
       #pinch{right:max(10px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 144px);width:112px;min-height:44px;padding:0}
       #picker{gap:4px}#picker button{min-height:44px;min-width:44px;padding:9px 9px;background:#0a101ad0}#picker button.on{background:var(--gold)}
@@ -196,6 +200,7 @@
   <button id="steal" type="button">STEAL 2ND</button>
   <button id="bunt" type="button">BUNT</button>
   <button id="pinch" type="button" title="Pinch hitter (H)">PINCH HIT</button>
+  <button id="pen" type="button" title="Bullpen (N)">BULLPEN<small></small></button>
   <div class="hud" id="tools"><button id="bCam" type="button">Camera</button><button id="bRep" type="button">Replay</button><button id="bMute" type="button">Sound</button><button id="bPause" type="button">Menu</button></div>
   <div class="panel" id="menu"><div class="card">
     <h1><small>Broadcast edition</small>Prime Time Baseball</h1>
@@ -208,12 +213,12 @@
     <details id="more"><summary>Ballpark, weather and settings</summary><div class="grid" id="opts"></div></details>
     <details id="how"><summary>How to play</summary><div class="howto">
       <div><h3>Batting</h3><p>Put the gold ring on the ball. Press <b>just before</b> it arrives: the white ring closes and turns green at the moment. Aim a little under the ball to lift it.</p><p class="keys">Mouse or WASD: aim · Space or click: swing<br>Phone: drag anywhere to aim · SWING<br><b>B</b> or BUNT: hold the bat out, no timing needed; again to pull back<br><b>H</b> or PINCH HIT: late on, send a bench bat up before the first pitch<br>Runner on: <b>G</b> or STEAL sends them on the next pitch</p></div>
-      <div><h3>Pitching</h3><p>Pick a pitch, aim, then start the meter and stop it on the white mark. A better release goes closer to your aim.</p><p class="keys">1–4: pitch · I: intentional walk · Space, Space<br>Runner on: <b>T</b> or Pick throws over (twice a batter)<br>Phone: tap a pitch · drag · PITCH, RELEASE</p></div>
+      <div><h3>Pitching</h3><p>Pick a pitch, aim, then start the meter and stop it on the white mark. A better release goes closer to your aim.</p><p class="keys">1–4: pitch · I: intentional walk · Space, Space<br>Runner on: <b>T</b> or Pick throws over (twice a batter)<br><b>N</b> or BULLPEN: change pitcher when yours tires (after three batters)<br>Phone: tap a pitch · drag · PITCH, RELEASE</p></div>
       <div><h3>The rest</h3><p>Fielding and running are automatic.</p><p class="keys">C: camera · R: replay · M: sound · Esc: pause</p></div>
     </div></details>
   </div></div>
   <div class="panel" id="pause"><div class="card"><h1>Paused</h1><div class="row"><button class="big" id="resume" type="button">Resume</button><button class="big alt" id="quit" type="button">Back to menu</button></div></div></div>
-  <div class="panel" id="benchPanel" role="dialog" aria-label="Bench"><div class="card"><h1>Pinch hitter</h1><div class="note" id="benchNow"></div><div id="benchList"></div><div class="note">The player taken out cannot come back.</div><div class="row"><button class="big alt" id="benchBack" type="button">Keep the batter</button></div></div></div>
+  <div class="panel" id="benchPanel" role="dialog" aria-label="Bench"><div class="card"><h1 id="benchTitle">Pinch hitter</h1><div class="note" id="benchNow"></div><div id="benchList"></div><div class="note">The player taken out cannot come back.</div><div class="row"><button class="big alt" id="benchBack" type="button">Keep the batter</button></div></div></div>
   <div class="panel" id="over"><div class="card" id="overCard"></div></div>
   <script type="module" src="/src/main.js"></script>
 </body>

@@ -89,7 +89,7 @@ export class Broadcast {
   }
   pitcherCard(m, ms = 4200) {
     const p = m.pitcher, t = m.teams[m.fielding];
-    this.lower(`<div class="chip" style="background:#${t.colors.primary.toString(16).padStart(6, '0')}">${esc(t.abbr)}</div><div><b>#${p.num} ${esc(p.name)}</b><span>${esc(statLine(p))}</span></div><em>Pitch count ${m.stats.pitches[m.fielding]}</em>`, ms);
+    this.lower(`<div class="chip" style="background:#${t.colors.primary.toString(16).padStart(6, '0')}">${esc(t.abbr)}</div><div><b>#${p.num} ${esc(p.name)}</b><span>${esc(statLine(p))}</span></div><em>Pitch count ${m.work[m.fielding].pitches}</em>`, ms);
   }
   banner(text, kind = '', ms = 1700) {
     const el = this.$('banner'); el.className = 'show ' + kind; el.innerHTML = `<span>${esc(text)}</span>`; clearTimeout(this.bannerT); this.bannerT = setTimeout(() => { el.className = ''; }, ms);

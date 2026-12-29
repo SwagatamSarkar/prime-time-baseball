@@ -18,10 +18,11 @@ import { PITCH_TYPES, makePitch, isStrike, chooseAiPitch, errorRadius, scatter, 
 import { judgeSwing, judgeBunt, aiSwing, gauss, SWING_LAG, assistedAim } from './bat.js';
 import { buntChance } from './bunt.js';
 import { pinchChoice, pinchFrom } from './pinch.js';
+import { reliefChoice, staminaFor, tiredness, worn } from './bullpen.js';
 import { startPlay, stepPlay } from './play.js';
 import { parkById, BASE_DIST } from './field.js';
 import { stealFrom, runTime, throwTime, stealAt, stealChance, LEAD, pickoffChance, pickoffTry, PICK, HELD } from './steal.js';
-import { teamById, rosterOf, benchOf, fieldersOf, DIFFICULTY, normalizeDifficulty } from './teams.js';
+import { teamById, rosterOf, benchOf, bullpenOf, fieldersOf, DIFFICULTY, normalizeDifficulty } from './teams.js';
 import * as R from './rules/index.js';
 
 export const PINCH_WAIT = 3;    // seconds a late-inning batter waits before the computer's first pitch
@@ -42,11 +43,15 @@ export class Match {
     // the nine and the bench as they stand in this game: a pinch hitter changes these, never the club's roster
     this.lineups = { away: [...this.rosters.away.lineup], home: [...this.rosters.home.lineup] };
     this.benches = { away: [...benchOf(this.teams.away)], home: [...benchOf(this.teams.home)] };
+    // who is on the mound and who is left in the bullpen, and what the one pitching has done so far
+    this.mound = { away: bullpenOf(this.teams.away).starter, home: bullpenOf(this.teams.home).starter };
+    this.bullpens = { away: [...bullpenOf(this.teams.away).relievers], home: [...bullpenOf(this.teams.home).relievers] };
+    this.work = { away: { pitches: 0, runs: 0 }, home: { pitches: 0, runs: 0 } };
     this.players = {};
-    for (const s of R.SIDES) for (const p of [...this.lineups[s], this.rosters[s].pitcher, ...this.benches[s]]) this.players[p.id] = p;
+    for (const s of R.SIDES) for (const p of [...this.lineups[s], this.mound[s], ...this.benches[s], ...this.bullpens[s]]) this.players[p.id] = p;
     this.g = R.newGame({ innings: this.opts.innings, profile: R.profileFor(this.teams.home.level) });
     this.t = 0; this.events = []; this.phase = 'ready'; this.timer = 0.9; this.pitch = null; this.play = null; this.swung = null; this.aiPlan = null;
-    this.banner = null; this.pitchCount = 0; this.stats = { pitches: { away: 0, home: 0 }, strikeouts: { away: 0, home: 0 }, walks: { away: 0, home: 0 }, steals: { away: 0, home: 0 }, caught: { away: 0, home: 0 }, pickedOff: { away: 0, home: 0 }, pinchHits: { away: 0, home: 0 }, bunts: { away: 0, home: 0 }, sacrifices: { away: 0, home: 0 }, buntHits: { away: 0, home: 0 } };
+    this.banner = null; this.pitchCount = 0; this.stats = { pitches: { away: 0, home: 0 }, strikeouts: { away: 0, home: 0 }, walks: { away: 0, home: 0 }, steals: { away: 0, home: 0 }, caught: { away: 0, home: 0 }, pickedOff: { away: 0, home: 0 }, changes: { away: 0, home: 0 }, pinchHits: { away: 0, home: 0 }, bunts: { away: 0, home: 0 }, sacrifices: { away: 0, home: 0 }, buntHits: { away: 0, home: 0 } };
     this.stealOrder = false; this.running = null; this.throwDown = null; this.held = null; this.pick = null; this.bunting = false; this.bunted = null;
     this.sel = { type: 'FB', aim: [0, 0.8] };            // what a person has chosen to throw
     this.reticle = [0, 0.8];                              // where a person is aiming the bat
@@ -60,8 +65,13 @@ export class Match {
   get batter() { return this.lineups[this.batting][R.batterIndex(this.g)]; }
   get bench() { return this.benches[this.batting]; }
   /** Who is in the field for a side now. A pinch hitter takes over the position of the player they batted for. */
-  fieldersFor(side) { return fieldersOf(this.teams[side], this.lineups[side]); }
-  get pitcher() { return this.rosters[this.fielding].pitcher; }
+  fieldersFor(side) { return { ...fieldersOf(this.teams[side], this.lineups[side]), P: this.mound[side] }; }
+  get pitcher() { return this.mound[this.fielding]; }
+  /** Pitches the pitcher on the mound can throw before tiring, and how tired they are now (0..1). */
+  get stamina() { return staminaFor(this.pitcher, this.g.innings); }
+  get tired() { return tiredness(this.work[this.fielding].pitches, this.stamina); }
+  /** The pitcher as they are throwing now: the same person, worn down. */
+  get throwing() { return worn(this.pitcher, this.tired); }
   get humanBats() { return this.opts.human === 'both' || this.opts.human === this.batting; }
   get humanPitches() { return this.opts.human === 'both' || this.opts.human === this.fielding; }
   emit(type, data = {}) { this.events.push({ type, t: this.t, ...data }); }
@@ -75,6 +85,8 @@ export class Match {
     this.newBatter();
   }
   newBatter() {
+    const relief = (!this.humanPitches || this.autoSteals) && this.managerChoice();
+    if (relief) this.bringIn(relief);
     this.sel.type = this.pitcher.types[0];
     this.swung = null; this.aiPlan = null; this.pitch = null;
     this.running = null; this.throwDown = null; this.pick = null; this.bunting = false; this.bunted = null; this.lastResult = null;
@@ -84,6 +96,36 @@ export class Match {
     // late on, the computer pitcher gives a person time to look down the bench
     else if (!this.humanPitches && !this.autoSteals && this.canPinchHit()) this.timer = PINCH_WAIT;
     this.emit('batter', { batter: this.batter, side: this.batting });
+  }
+
+  // ------------------------------------------------------------------ the bullpen
+  /** The reliever the computer would bring in now for the side in the field, or null. */
+  managerChoice() {
+    const side = this.fielding;
+    return reliefChoice(this.g, { role: this.pitcher.role, ...this.work[side], stamina: this.stamina }, this.bullpens[side]);
+  }
+  /** May the person pitching change pitcher now? */
+  canChangePitcher() {
+    return this.humanPitches && !this.g.over && this.phase === 'ready' && this.bullpens[this.fielding].length > 0 && R.canChangePitcher(this.g, this.fielding);
+  }
+  /** A person picks a reliever by id. */
+  changePitcher(id) {
+    const player = this.bullpens[this.fielding].find((p) => p.id === id);
+    if (!player || !this.canChangePitcher() || !this.bringIn(player)) return false;
+    if (!this.humanBats) this.timer = 0.2;
+    return true;
+  }
+  /** Puts a reliever on the mound. The one taken out cannot come back. */
+  bringIn(player) {
+    const side = this.fielding, out = this.mound[side];
+    const o = this.rule({ type: 'changePitcher', side, inId: player.id, outId: out.id });
+    if (o && o.refused) return false;
+    this.mound[side] = player; this.work[side] = { pitches: 0, runs: 0 };
+    this.bullpens[side] = this.bullpens[side].filter((p) => p.id !== player.id);
+    this.stats.changes[side]++;
+    this.sel.type = player.types[0];
+    this.emit('pitchingChange', { side, pitcher: player, out });
+    return true;
   }
 
   // ------------------------------------------------------------------ the bench
@@ -197,13 +239,13 @@ export class Match {
     return true;
   }
   aiStartPitch() {
-    const p = this.pitcher, bats = this.batter.hand;
+    const p = this.throwing, bats = this.batter.hand;
     const c = chooseAiPitch(rand, { pitcher: p, balls: this.g.balls, strikes: this.g.strikes, bats });
     const rel = clamp(Math.abs(gauss(rand)) * 0.22 * (1.25 - p.control * 0.6) / this.diff.aiControl, 0, 1);
     this.launchPitch(c.type, c.aim, rel, WINDUP);
   }
   launchPitch(type, aim, release, delay) {
-    const p = this.pitcher;
+    const p = this.throwing;
     const rad = errorRadius(p.control, release, this.humanPitches ? 1 : this.diff.aiControl);
     const target = scatter(rand, aim, rad);
     this.pendingPitch = { type, aim, target, release };
@@ -213,10 +255,10 @@ export class Match {
     if (!this.humanBats || this.autoSteals) this.bunting = this.aiWantsBunt();
   }
   releaseNow() {
-    const { type, target, release } = this.pendingPitch, p = this.pitcher;
+    const { type, target, release } = this.pendingPitch, p = this.throwing;
     this.pitch = makePitch({ type, pitcher: p, aim: target, difficulty: this.diff });
     this.pitch.aim = this.pendingPitch.aim; this.pitch.release = release;
-    this.tFlight = 0; this.swung = null; this.aiPlan = null; this.phase = 'flight'; this.pitchCount++; this.stats.pitches[this.fielding]++;
+    this.tFlight = 0; this.swung = null; this.aiPlan = null; this.phase = 'flight'; this.pitchCount++; this.stats.pitches[this.fielding]++; this.work[this.fielding].pitches++;
     this.lastPitchInfo = { type, mph: this.pitch.mph, name: PITCH_TYPES[type].name };
     this.emit('release', { ptype: type, mph: this.pitch.mph, pitch: this.pitch });
     if (this.bunting && (!this.humanBats || this.autoSteals)) {
@@ -386,7 +428,7 @@ export class Match {
     if (r.runs) this.scored(r.runs, side);
   }
 
-  scored(runs, side) { const g = this.g; this.emit('runs', { runs, side, score: { ...g.score }, tied: g.score.home === g.score.away }); }
+  scored(runs, side) { const g = this.g; this.work[R.other(side)].runs += runs; this.emit('runs', { runs, side, score: { ...g.score }, tied: g.score.home === g.score.away }); }
 
   /** The pitch ended without a ball in play (or the at-bat ended on it). `r` is rules' answer: null, or { kind, label, end, ... }. */
   pitchEnded(r, text, kind) {

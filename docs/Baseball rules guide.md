@@ -58,7 +58,7 @@ The pitcher may throw over twice to a batter; a runner who moves up starts the c
 |---|---|---|
 | Wild pitch and passed ball | The pitch gets away, by the pitcher's or the catcher's fault, and runners move up. | A pitch in the dirt rolls to the backstop. |
 
-## Substitutions (pinch hitters are playable; the rest not yet)
+## Substitutions (pinch hitters and pitching changes are playable; pinch runners are not)
 | Rule | Meaning | Example |
 |---|---|---|
 | Pitching change | A new pitcher must face at least three batters, unless the half ends. | No bringing someone in for one batter. |

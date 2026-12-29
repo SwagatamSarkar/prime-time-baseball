@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.28.0: pitching changes (Dec 29, 2026)
+- Every club has three relievers: a long one, a set-up one and a closer. Rosters and daily matchups are unchanged.
+- Pitchers tire with their pitch count: slower, wilder, with less movement. A starter is good for 76 to 93 pitches in 9 innings and about 32 to 39 in 3.
+- When you pitch, **N** or BULLPEN opens the bullpen. The button shows the pitch count and says when your pitcher is tiring. A pitcher must face three batters first, and the one taken out cannot come back. Nobody changes your pitcher for you.
+- The computer manages its own: it takes out a tired or a battered pitcher, and brings its closer in to hold a small lead in the last inning. About 2.0 changes per team in 9 innings and 1.2 in 3 (`node tools/bullpen.mjs`).
+- A new pitcher jogs in, in a close shot with their card. Cutscenes Off shows the card only.
+- Suggested plays can now suggest a pitching change.
+- Phone: STEAL sits 4 px further right, clear of the radar on a 360 px screen.
+- Computer against computer, 1,500 games of 9 innings:
+
+| | 0.27.0 | 0.28.0 | Target |
+|---|---|---|---|
+| Runs per team per 9 | 4.56 | 4.55 | 4.48 |
+| Strikeouts | 21.7% | 21.7% | 22.1% |
+| Walks | 9.0% | 9.1% | 8.9% |
+| Home runs | 3.2% | 3.2% | 3.0% |
+
+- What you meet in a 3-inning game (`node tools/difficulty.mjs 200`), changing pitchers as the computer would. `KEEP=1` leaves your starter in:
+
+| | Rookie | Pro | All-Star | Legend |
+|---|---|---|---|---|
+| Computer runs against you, 0.27.0 | 1.48 | 2.05 | 2.32 | 2.87 |
+| 0.28.0, you change pitchers | 1.41 | 1.97 | 2.17 | 2.79 |
+| 0.28.0, starter left in | 1.57 | 2.13 | 2.18 | 2.83 |
+| Your strikeouts at bat, 0.27.0 to 0.28.0 | 9% to 9% | 25% to 26% | 43% to 45% | 49% to 49% |
+
+- Fingerprints, the balance baseline and the simulation build moved, so daily games and old share links play differently.
+- **Not verified:** a real device, how the jog looks in motion, and whether tiredness is strong enough to feel by hand. A left-handed pitcher is still drawn throwing right-handed, as before.
+
 ## 0.27.0: the balance targets are met (Dec 29, 2026)
 - The computer batter mistimes more, so it strikes out more, and meets the ball squarer when it does connect. The computer pitcher misses the zone a little more often.
 - Computer against computer, 1,500 games of 9 innings, against the targets (MLB 2026):

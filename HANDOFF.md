@@ -1,17 +1,18 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 29, 2026, at 0.27.0 (balance targets met, engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 29, 2026, at 0.28.0 (pitching changes, engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
 1. **Ask for the owner's play test** of stolen bases and pickoffs: does the STEAL button give enough time, and do the runner and the catcher's throw look right in motion? The owner approved the frames and had PR 32 merged.
 2. **Menu ideas from cricket** (looked at Dec 29, waiting for the owner to pick): the Daily button names the day's matchup; a "your record" line; the two folded sections become small tiles. Series, tournament and nets are out of scope.
-3. **The rest of step 5: pitching changes** (bullpen, fatigue from pitch count, a computer manager; `canChangePitcher` in `src/rules/bench.js` is ready). Bunts (0.25.0) and pinch hitters (0.26.0) are merged. `node tools/bunts.mjs` and `node tools/pinch.mjs` measure what the computer does with them. Pinch runners are not planned.
+3. **Step 5 is built** (steals, bunts, pinch hitters, and pitching changes in 0.28.0). Its gate still needs the owner to play 9 innings. `node tools/bunts.mjs`, `pinch.mjs` and `bullpen.mjs` measure what the computer does. Pinch runners are not planned. Stamina and tiredness are in `src/bullpen.js`.
 4. **Charlotte park** (step 7). Show frames.
 
 The owner asked for this order: figures, then step 5, then the park.
 
 **Owed by the owner:**
 - Does pitching feel too hard now (0.27.0: the computer scores more against you)?
+- A play test of pitching changes (0.28.0: does a tired pitcher feel it, and is the button easy to find?).
 - A play test of stolen bases (0.23.0), bunts (0.25.0) and pinch hitters (0.26.0: is 3 seconds enough to reach PINCH HIT?).
 - A look at the 0.22.0 figures. Raise two points: in the after-hit view they are thinner than the old ones and a little harder to see (a larger scale is an easy change); and computers now start on High graphics.
 - Does batting feel fair now on Rookie and Pro (0.21.0), and is the computer batter still too weak or now too strong?
@@ -20,8 +21,8 @@ The owner asked for this order: figures, then step 5, then the park.
 ## Owner's 0.20.0 play test (Dec 28)
 Camera after a hit better; upright batting distance better; PITCH after turning upright works (that fault is closed); batting with hints and ring still hard to connect (answered in 0.21.0); new menu and momentum row better (cricket ideas, above); pitching too easy on Rookie, computer batter hardly hits (answered in 0.21.0).
 
-## Difficulty and balance (0.27.0)
-`diff.reach` in `src/teams.js` widens a person's aim circle; `aiSkill` is the computer batter. `node tools/difficulty.mjs 200` measures what a person meets (table in the CHANGELOG). `node tools/balance.mjs 1500 9` measures the computer against itself, which is what the flagship targets describe: they are met (4.56 runs, strikeouts 21.7%, walks 9.0%, home runs 3.2%). The computer's knobs are its timing and aim spread in `aiSwing` (`src/bat.js`) and where `chooseAiPitch` aims (`src/pitch.js`).
+## Difficulty and balance (0.28.0)
+`diff.reach` in `src/teams.js` widens a person's aim circle; `aiSkill` is the computer batter. `node tools/difficulty.mjs 200` measures what a person meets (table in the CHANGELOG). `node tools/balance.mjs 1500 9` measures the computer against itself, which is what the flagship targets describe: they are met (4.55 runs, strikeouts 21.7%, walks 9.1%, home runs 3.2%). The computer's knobs are its timing and aim spread in `aiSwing` (`src/bat.js`) and where `chooseAiPitch` aims (`src/pitch.js`).
 
 ## Owner's 0.17.0 play test (answered)
 Pitching view good; upright batting a little far; camera after a hit hard to follow; PITCH dead after landscape to upright; catcher good; phone 30 fps, worst 34 ms, low, 181 draws; full inning done on phone and laptop (step 4's gate is met); batting hard, pitching easy.
@@ -46,7 +47,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - `src/rules/` is the only code that decides outs, runs, the count and substitutions. `apply(state, event)` returns the new state and a ruling with a rule id and a reason. `play.js` and `game.js` report what physically happened.
 - `src/suggest.js` suggests plays; `GAME_CAN` in it lists what the game can perform. Add to it in step 5.
 - `docs/Baseball rules guide.md` is the plain-English reference.
-- Pinch hitters are playable (`src/pinch.js`, `Match.lineups` and `benches`; rosters are never changed). Steals and pickoffs are playable (`src/steal.js`, `node tools/steals.mjs`). Bunts are playable (`src/bunt.js`, `judgeBunt` in `src/bat.js`). Written and tested but not playable yet: wild pitches, passed balls, pinch runners, pitching changes.
+- Pinch hitters are playable (`src/pinch.js`, `Match.lineups` and `benches`; rosters are never changed). Steals and pickoffs are playable (`src/steal.js`, `node tools/steals.mjs`). Bunts are playable (`src/bunt.js`, `judgeBunt` in `src/bat.js`). Pitching changes are playable (`src/bullpen.js`, `Match.mound`). Written and tested but not playable yet: wild pitches, passed balls, pinch runners.
 
 ## Carried into later steps
 - Inside-the-park home runs turn up about once in 11 games and errors at roughly twice the real rate: running and fielding tuning (step 5).
