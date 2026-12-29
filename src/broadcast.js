@@ -34,6 +34,7 @@ const SAY = {
   ibb: ['They want no part of him. Intentional walk.'],
   droppedThird: ['It got away from the catcher, and he beats it to first!'],
   stolenBase: ['He takes off... and he is in there!', 'Safe! He steals it.'],
+  pickoff: ['Picked off! They caught him napping.', 'Snap throw, and he is out!'],
   caughtStealing: ['The throw has him! Caught stealing.', 'Gunned down.'],
   foulout: ['Popped up and caught in foul ground.'],
 };

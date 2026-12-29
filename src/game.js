@@ -2,6 +2,7 @@
 //
 //   ready   -> waiting for the pitcher (a person presses a key; the AI starts by itself)
 //   meter   -> a person's release meter is running
+//   pickoff -> the pitcher throws to a base, and the runner gets back or is out (steal.js)
 //   windup  -> the pitcher's delivery, up to the release
 //   flight  -> the ball is on its way; the batter may swing (a person) or has decided already (the AI)
 //   steal   -> a runner went on the pitch and the catcher is throwing (steal.js)
@@ -17,7 +18,7 @@ import { PITCH_TYPES, makePitch, isStrike, chooseAiPitch, errorRadius, scatter }
 import { judgeSwing, aiSwing, gauss, SWING_LAG, assistedAim } from './bat.js';
 import { startPlay, stepPlay } from './play.js';
 import { parkById, BASE_DIST } from './field.js';
-import { stealFrom, runTime, throwTime, stealAt, stealChance } from './steal.js';
+import { stealFrom, runTime, throwTime, stealAt, stealChance, pickoffChance, pickoffTry, PICK, HELD } from './steal.js';
 import { teamById, rosterOf, fieldersOf, DIFFICULTY, normalizeDifficulty } from './teams.js';
 import * as R from './rules/index.js';
 
@@ -38,8 +39,8 @@ export class Match {
     for (const s of R.SIDES) for (const p of [...this.rosters[s].lineup, this.rosters[s].pitcher]) this.players[p.id] = p;
     this.g = R.newGame({ innings: this.opts.innings, profile: R.profileFor(this.teams.home.level) });
     this.t = 0; this.events = []; this.phase = 'ready'; this.timer = 0.9; this.pitch = null; this.play = null; this.swung = null; this.aiPlan = null;
-    this.banner = null; this.pitchCount = 0; this.stats = { pitches: { away: 0, home: 0 }, strikeouts: { away: 0, home: 0 }, walks: { away: 0, home: 0 }, steals: { away: 0, home: 0 }, caught: { away: 0, home: 0 } };
-    this.stealOrder = false; this.running = null; this.throwDown = null; this.held = null;
+    this.banner = null; this.pitchCount = 0; this.stats = { pitches: { away: 0, home: 0 }, strikeouts: { away: 0, home: 0 }, walks: { away: 0, home: 0 }, steals: { away: 0, home: 0 }, caught: { away: 0, home: 0 }, pickedOff: { away: 0, home: 0 } };
+    this.stealOrder = false; this.running = null; this.throwDown = null; this.held = null; this.pick = null;
     this.sel = { type: 'FB', aim: [0, 0.8] };            // what a person has chosen to throw
     this.reticle = [0, 0.8];                              // where a person is aiming the bat
     this.meterT = 0; this.release = 0.3; this.lastBatter = null; this.lastPitchInfo = null; this.history = [];
@@ -66,7 +67,7 @@ export class Match {
   newBatter() {
     this.sel.type = this.pitcher.types[0];
     this.swung = null; this.aiPlan = null; this.pitch = null;
-    this.running = null; this.throwDown = null; this.lastResult = null;
+    this.running = null; this.throwDown = null; this.pick = null; this.lastResult = null;
     this.phase = 'ready'; this.timer = this.humanPitches ? 0.2 : 0.9;
     this.emit('batter', { batter: this.batter, side: this.batting });
   }
@@ -88,7 +89,7 @@ export class Match {
     const from = stealFrom(this.g);
     if (!from) { this.stealOrder = false; return; }
     const id = this.g.bases[from - 1], speed = (this.players[id] || { speed: 0.5 }).speed;
-    this.running = { id, from, t: 0, total: runTime(speed, from, Math.max(0.2, 0.43 + gauss(rand) * 0.08)) - early };
+    this.running = { id, from, t: 0, total: runTime(speed, from, Math.max(0.2, 0.43 + gauss(rand) * 0.08) + HELD * this.g.throwsOver) - early };
     this.emit('runnerGoes', { from });
   }
   /** The computer decides for its own side, once a pitch. */
@@ -98,6 +99,39 @@ export class Match {
     const speed = (this.players[this.g.bases[from - 1]] || { speed: 0.5 }).speed;
     const p = stealChance(this.g, speed, this.g.score[this.batting] - this.g.score[this.fielding]);
     return p > 0 && rand() < p;
+  }
+
+  // ------------------------------------------------------------------ throwing over
+  /** May the pitcher throw to the runner's base now? */
+  canPickoff() { return this.phase === 'ready' && !this.g.over && !!stealFrom(this.g) && this.g.throwsOver < R.MAX_THROWS_OVER; }
+  /** A person throws over. */
+  pickoff() {
+    if (!this.humanPitches || !this.canPickoff()) return false;
+    this.throwOver(); return true;
+  }
+  /** The computer decides for its own side, before a pitch. */
+  aiWantsPickoff() {
+    if (!this.canPickoff()) return false;
+    return rand() < pickoffTry(this.g, this.runnerSpeed(stealFrom(this.g)));
+  }
+  runnerSpeed(from) { return (this.players[this.g.bases[from - 1]] || { speed: 0.5 }).speed; }
+  /** The throw is on its way. A runner is leaning if they are going on this pitch: ordered by a person, or the computer's intention. */
+  throwOver() {
+    const from = stealFrom(this.g), speed = this.runnerSpeed(from);
+    const leaning = this.stealOrder || ((!this.humanBats || this.autoSteals) && rand() < stealChance(this.g, speed, this.g.score[this.batting] - this.g.score[this.fielding]));
+    this.pick = { from, id: this.g.bases[from - 1], t: 0, out: rand() < pickoffChance(speed, leaning) };
+    this.phase = 'pickoff'; this.emit('pickoffThrow', { from });
+  }
+  settlePickoff() {
+    const { from, out } = this.pick, side = this.batting;
+    const o = this.rule({ type: 'pickoff', from, out });
+    if (!out) {
+      this.phase = 'ready'; this.timer = this.humanPitches ? 0.2 : 0.9;
+      this.emit('pickoffSafe', { from });
+      return;
+    }
+    this.stealOrder = false; this.stats.pickedOff[side]++;
+    this.result(o.end ? 'Picked off' : `Picked off · ${R.countText(this.g)}`, o.kind, { ...o, runner: true }, null);
   }
 
   // ------------------------------------------------------------------ the pitcher
@@ -165,7 +199,8 @@ export class Match {
     const dt = STEP; this.t += dt;
     if (this.running && (this.phase === 'windup' || this.phase === 'flight' || this.phase === 'steal')) this.running.t += dt;
     switch (this.phase) {
-      case 'ready': this.timer -= dt; if (this.timer <= 0 && !this.humanPitches) { if (this.aiWantsWalk()) this.walkOnPurpose(); else this.aiStartPitch(); } break;
+      case 'ready': this.timer -= dt; if (this.timer <= 0 && !this.humanPitches) { if (this.aiWantsWalk()) this.walkOnPurpose(); else if (this.aiWantsPickoff()) this.throwOver(); else this.aiStartPitch(); } break;
+      case 'pickoff': this.pick.t += dt; if (this.pick.t >= PICK.call) this.settlePickoff(); break;
       case 'meter': this.meterT += dt; if (this.meterT / METER_T > 1.04) this.pitchRelease(); break;
       case 'windup': this.timer -= dt; if (this.timer <= 0) this.releaseNow(); break;
       case 'flight': this.stepFlight(dt); break;
@@ -338,7 +373,8 @@ export class Match {
 /** What a computer player does for the person's side (tests and demos): throws and swings like the AI. */
 export function autoInput(m) {
   m.autoSteals = true;
-  if (m.phase === 'ready' && m.humanPitches) {
+  if (m.phase === 'ready' && m.humanPitches && m.aiWantsPickoff()) m.pickoff();
+  else if (m.phase === 'ready' && m.humanPitches) {
     const c = chooseAiPitch(rand, { pitcher: m.pitcher, balls: m.g.balls, strikes: m.g.strikes, bats: m.batter.hand });
     m.sel.type = c.type; m.sel.aim = c.aim; m.pitchStart();
   } else if (m.phase === 'meter' && m.meterT / METER_T >= METER_SWEET - 0.02 + (rand() - 0.5) * 0.06) m.pitchRelease();

@@ -34,7 +34,7 @@ import { controlsHint, swingCue, swingFeedback } from './coach.js';
 import { stealFrom } from './steal.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
-const BUILD = '0.23.0';
+const BUILD = '0.24.0';
 const $ = (id) => document.getElementById(id);
 const canvas = $('c'), ov = $('ov'), octx = ov.getContext('2d');
 let renderer;
@@ -206,6 +206,8 @@ function onEvent(e) {
     case 'windup': sound.whoosh(); note_ = ''; break;
     case 'runnerGoes': bc.caption('The runner goes!', 1600); break;
     case 'throwDown': sound.whoosh(); break;
+    case 'pickoffThrow': sound.whoosh(); $('lower').classList.remove('show'); bc.caption(`Throw to ${e.from === 1 ? 'first' : 'second'}...`, 1100); break;
+    case 'pickoffSafe': sound.glove(0.9); bc.caption('Back in time.', 1200); buildPicker(); break;
     case 'release': {
       nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags |= 1; recEnd = -1;
       bc.pitchInfo(e.mph, pitchName(e.ptype)); sound.whoosh(); break;
@@ -346,6 +348,7 @@ addEventListener('keydown', (e) => {
   else if (e.key >= '1' && e.key <= '4') selectPitch(Number(e.key) - 1);
   else if (e.key === 'i' || e.key === 'I') intentionalWalk();
   else if (e.key === 'g' || e.key === 'G') orderSteal();
+  else if (e.key === 't' || e.key === 'T') pickoff();
   else if (e.key === 'c' || e.key === 'C') cycleCamera();
   else if (e.key === 'r' || e.key === 'R') { if (rplay) endReplay(); else startReplay(); }
   else if (e.key === 'm' || e.key === 'M') { sound.init(); bMute(); }
@@ -378,13 +381,15 @@ $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endRepla
 $('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; toMenu(); };
 
 function intentionalWalk() { if (humanTurn() && m.intentionalWalk()) sound.ui(); }
+function pickoff() { if (humanTurn() && m.pickoff()) sound.ui(); }
 function orderSteal() { if (humanTurn() && m.orderSteal()) sound.ui(); }
 $('steal').addEventListener('pointerdown', (e) => { e.preventDefault(); sound.init(); orderSteal(); });
 $('steal').addEventListener('click', (e) => { if (e.detail === 0) orderSteal(); });   // detail 0: the keyboard
 function buildPicker() {
   const el = $('picker'); if (!m || !m.humanPitches || m.phase === 'over') { el.style.display = 'none'; return; }
-  el.style.display = 'flex'; el.innerHTML = m.pitcher.types.map((t, i) => `<button type="button" data-i="${i}" class="${m.sel.type === t ? 'on' : ''}">${i + 1} · ${esc(PITCH_TYPES[t].name)}</button>`).join('') + '<button type="button" data-i="walk" title="Intentional walk (I)">Walk</button>';
-  const press = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'walk') intentionalWalk(); else selectPitch(Number(b.dataset.i)); };
+  el.style.display = 'flex'; el.innerHTML = m.pitcher.types.map((t, i) => `<button type="button" data-i="${i}" class="${m.sel.type === t ? 'on' : ''}">${i + 1} · ${esc(PITCH_TYPES[t].name)}</button>`).join('') + '<button type="button" data-i="walk" title="Intentional walk (I)">Walk</button>'
+    + (stealFrom(m.g) && m.g.throwsOver < R.MAX_THROWS_OVER ? `<button type="button" data-i="pick" title="Throw over (T)">Pick ${stealFrom(m.g) === 1 ? '1st' : '2nd'}</button>` : '');
+  const press = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'walk') intentionalWalk(); else if (b.dataset.i === 'pick') pickoff(); else selectPitch(Number(b.dataset.i)); };
   el.onpointerdown = press; el.onclick = (e) => { if (e.detail === 0) press(e); };   // detail 0: the keyboard
 }
 // The line that says what to press now, or how the last swing went.
@@ -448,7 +453,7 @@ function landing() {
 /** After a hit the ball is a few pixels wide from up here, so it is marked: a ring of one size, a line to the ground under it, and
  * where it will come down. A ball out of the picture gets a mark at the edge. */
 function drawPlayMarks(dpr) {
-  if (!m || (state !== 'game' && state !== 'replay') || director.name !== 'track' || !stage.ball.group.visible || st.cutscene) return;
+  if (!m || (state !== 'game' && state !== 'replay') || director.name !== 'track' || !stage.ball.group.visible || stage.inGlove || st.cutscene) return;
   const b = stage.ballPos, land = landing(), w = ov.width, h = ov.height, edge = 18 * dpr;
   const ring = (x, y, r, color, width) => { octx.beginPath(); octx.arc(x, y, r, 0, 7); octx.lineWidth = (width + 2.5) * dpr; octx.strokeStyle = 'rgba(0,0,0,0.55)'; octx.stroke(); octx.lineWidth = width * dpr; octx.strokeStyle = color; octx.stroke(); };
   if (land) {

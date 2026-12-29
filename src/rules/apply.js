@@ -15,7 +15,7 @@
 // `runnerId` is who takes first base if the pitch puts someone there.
 //
 // `outcome` is null when only the count moved; otherwise { kind, label, runs, outs, end, rule, why }.
-import { SIDES, battingSide, fieldingSide } from './state.js';
+import { SIDES, battingSide, fieldingSide, MAX_THROWS_OVER } from './state.js';
 import { reason } from './reasons.js';
 import { canRunOnDroppedThird } from './calls.js';
 import { hitKind } from './scoring.js';
@@ -35,7 +35,7 @@ function endHalf(g) {
   ensureLine(g);
   const pitched = g.pitching[fieldingSide(g)];
   pitched.finishedHalf = true; pitched.facedThisHalf = 0;
-  g.outs = 0; g.balls = 0; g.strikes = 0; g.bases = [null, null, null];
+  g.outs = 0; g.balls = 0; g.strikes = 0; g.throwsOver = 0; g.bases = [null, null, null];
   let kind;
   if (g.half === 'top') {
     if (g.inning >= g.innings && g.score.home > g.score.away) { g.over = true; g.winner = 'home'; g.skipBottom = true; return 'over'; }
@@ -56,7 +56,7 @@ function walkOff(g) {
 }
 
 /** The batter's turn is finished: next man up, a clean count. */
-function nextBatter(g) { const p = g.pitching[fieldingSide(g)]; p.faced++; p.facedThisHalf++; g.pa++; g.order[battingSide(g)]++; g.balls = 0; g.strikes = 0; }
+function nextBatter(g) { const p = g.pitching[fieldingSide(g)]; p.faced++; p.facedThisHalf++; g.pa++; g.order[battingSide(g)]++; g.balls = 0; g.strikes = 0; g.throwsOver = 0; }
 
 const AWARD = { walk: 'Walk', hbp: 'Hit by pitch', ibb: 'Intentional walk', droppedThird: 'Dropped third strike: safe at first' };
 
@@ -139,12 +139,15 @@ function steal(g, { from, safe }) {
   if (!canSteal(g, from)) return { refused: 'That base is not open to steal.' };
   const id = g.bases[from - 1];
   g.bases[from - 1] = null;
+  g.throwsOver = 0;   // a runner who moves up starts the count of throws again
   if (!safe) return runnerOut(g, 'caughtStealing');
   if (from < 3) g.bases[from] = id;
   return scoreRunners(g, 'stolenBase', 'Stolen base', from === 3 ? 1 : 0);
 }
 function pickoff(g, { from, out }) {
   if (!g.bases[from - 1]) return { refused: 'There is no runner on that base.' };
+  if (g.throwsOver >= MAX_THROWS_OVER) return { refused: 'No more throws over to this batter.' };
+  g.throwsOver++;
   if (!out) return null;
   g.bases[from - 1] = null;
   return runnerOut(g, 'pickoff');

@@ -14,6 +14,8 @@ const ballDist = (c) => Math.hypot(c.ball.x, c.ball.z);
 const frontSide = (c) => (c.stage.batter.mirrored ? -1 : 1);
 /** Seconds of play the pitch camera stays on after contact, so the swing and follow-through are seen. */
 export const CONTACT_HOLD = 0.35;
+/** Seconds after the pitch is caught on a steal that the camera stays wide: the catcher's arm has come through by then. */
+export const THROW_SEEN = 0.75;
 /** A phone held upright: most shots are narrowed a little there; batting is a little wider than pitching's zoom. */
 const tall = (c) => !!c && c.aspect < 1;
 
@@ -26,6 +28,15 @@ export function preShot(m, st) {
 
 /** The shots. Each gets (ctx, t, opts) and returns { pos, look, hfov, ease? } where `ease` is the follow rate (per second) for position, look and lens; none means locked. */
 export const SHOTS = {
+  // close on a base, for a steal or a throw over: from inside the diamond, so the bag, the runner and the tag fill the picture.
+  // `o.base` is 1, 2 or 3. It aims a little over their heads, so the call across the middle of the screen does not cover them.
+  // `o.back` is a throw over: at second base the runner then comes from the third base side, and leads further.
+  bag: (c, t, o) => {
+    const base = o.base || 2, [x, z] = BASES[base];
+    if (base === 2) return { pos: [4, 6.5, z + 14.8], look: [o.back ? -2 : 0.6, 1.2, z + 0.8], hfov: tall(c) ? (o.back ? 38 : 24) : o.back ? 38 : 34 };
+    const side = Math.sign(x);
+    return { pos: [side * 6, 5.5, -9], look: [x - side * 1.2, 1.5, z], hfov: tall(c) ? 24 : 34 };
+  },
   // the centre-field camera over the pitcher's shoulder: the classic pitch shot
   tv: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, 0.4], hfov: tall(c) ? 9 : 10.5 }),
   // the same camera pulled wider for when you are batting
@@ -107,14 +118,16 @@ export function chooseShot(d, m, st) {
   switch (m.phase) {
     case 'ready': case 'meter': case 'windup': case 'flight': want(pre); break;
     // the catcher throws to a base: the high shot, which holds the whole diamond
-    case 'steal': want('track'); break;
+    // the high shot sees the catcher let go, then it is close on the base for the slide and the tag
+    case 'steal': if (m.throwDown.t < THROW_SEEN) want('track'); else want('bag', { base: m.throwDown.from + 1 }); break;
+    case 'pickoff': want('bag', { base: m.pick.from, back: true }); break;
     case 'play': {
       if (st.homer || (m.play && m.play.t < CONTACT_HOLD && !st.fielded)) break;
       want('track');
       break;
     }
     case 'result':
-      if (st.homer || m.throwDown) break;
+      if (st.homer || m.throwDown || m.pick) break;
       if (!st.hadPlay && (m.lastKind === 'strikeout' || m.lastKind === 'walk')) want('midBatter');
       else if (!st.hadPlay && m.lastKind !== 'strikeout' && m.lastKind !== 'walk') want(pre);
       break;

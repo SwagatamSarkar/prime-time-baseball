@@ -8,10 +8,12 @@ export function newGame({ innings = 3, profile = PROFILES.mlb } = {}) {
   return {
     rules: profile, innings, inning: 1, half: 'top', outs: 0, balls: 0, strikes: 0, bases: [null, null, null],
     score: { away: 0, home: 0 }, line: { away: [], home: [] }, hits: { away: 0, home: 0 }, errors: { away: 0, home: 0 },
-    order: { away: 0, home: 0 }, removed: [],
+    order: { away: 0, home: 0 }, removed: [], throwsOver: 0,
     pitching: { away: { faced: 0, facedThisHalf: 0, finishedHalf: false }, home: { faced: 0, facedThisHalf: 0, finishedHalf: false } }, over: false, winner: null, ghost: null, last: null, pa: 0, hrs: { away: 0, home: 0 },
   };
 }
+/** Throws to a base allowed during one batter's turn. (MLB allows a third if it gets the out; here it is never offered.) */
+export const MAX_THROWS_OVER = 2;
 export const battingSide = (g) => (g.half === 'top' ? 'away' : 'home');
 export const fieldingSide = (g) => (g.half === 'top' ? 'home' : 'away');
 export const halfLabel = (g) => `${g.half === 'top' ? 'Top' : 'Bottom'} ${ordinal(g.inning)}`;

@@ -4,12 +4,15 @@ import * as THREE from 'three';
 import { buildFigure, dress, pose, buildBall } from './players.js';
 import { FIELD_POS, POSITIONS, BASES, MOUND_Z, PLATE_Z } from './field.js';
 import { SWING_LAG } from './bat.js';
-import { stealAt } from './steal.js';
+import { stealAt, stealFrom, LEAD, PICK } from './steal.js';
 import { buildRigFigure, dressRig, reuseRig, drivePitcher, driveBatter, driveCatcher, driveFielder, driveRunner } from './rigfigures.js';
 import { teamById } from './teams.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 const THROW_AT = 0.45;   // seconds after the catch that the catcher's arm starts forward
+const SLIDE_FROM = 2.6;  // metres short of the base where a runner goes down
+const REACH = 1.6;       // how far ahead of their feet a runner diving back reaches
+const PAST = 0.7;        // how far past the bag the covering fielder stands
 
 export class Stage {
   /** `rig` is null (the old figures), or 'smooth' or 'classic': everyone on the engine's rig. `detail` is the graphics level. */
@@ -75,7 +78,7 @@ export class Stage {
     const v = f.px == null || dt <= 0 ? 0 : Math.hypot(x - f.px, z - f.pz) / dt;
     f.vs = (f.vs ?? 0) + (v - (f.vs ?? 0)) * Math.min(1, dt * 10);
     f.root.position.x = x; f.root.position.z = z; this._face(f, x, z, f.vs, dt, tx, tz);
-    if (f.isRig) { f.px = x; f.pz = z; f.x = x; f.z = z; ({ pitcher: drivePitcher, catcher: driveCatcher, fielder: driveFielder, runner: driveRunner })[f.role](f, this.match, { play: this.activePlay, wu: this.wu, mode, dt, t: this.t, ball: this.ballPos }); return; }
+    if (f.isRig) { f.px = x; f.pz = z; f.x = x; f.z = z; ({ pitcher: drivePitcher, catcher: driveCatcher, fielder: driveFielder, runner: driveRunner })[f.role](f, this.match, { play: this.activePlay, wu: this.wu, mode, p: extra.p, dt, t: this.t, ball: this.ballPos }); return; }
     const y = f.root.position.y; pose(f, mode || (f.vs > 0.9 ? 'run' : 'ready'), { v: f.vs, dt, t: this.t, ...extra }); f.root.position.y += y * 0; f.px = x; f.pz = z; f.x = x; f.z = z;
   }
 
@@ -103,9 +106,13 @@ export class Stage {
       // otherwise the fielder is at (or walking back to) his spot
       // on a steal, one infielder goes to cover the base and the catcher throws there
       const down = m.throwDown || m.running, cover = down && pos === (down.from === 1 ? 'SS' : '3B') ? BASES[down.from + 1] : null;
-      const to = cover || h;
+      // on a throw over, the first or second base side covers the runner's own base
+      const pick = m.pick && pos === (m.pick.from === 1 ? '1B' : 'SS') ? BASES[m.pick.from] : null;
+      // they stand just past the bag from the runner, so the slide or the dive is not hidden behind them
+      const past = (bag, from) => { const x = bag[0] - from[0], z = bag[1] - from[1], l = Math.hypot(x, z); return [bag[0] + x / l * PAST, bag[1] + z / l * PAST]; };
+      const to = pick ? past(pick, BASES[(m.pick.from + 1) % 4]) : cover ? past(cover, BASES[down.from]) : h;
       let x = f.x, z = f.z; const dx = to[0] - x, dz = to[1] - z, d = Math.hypot(dx, dz);
-      if (d > 0.05) { const step = Math.min(d, 8 * dt); x += dx / d * step; z += dz / d * step; } else { x = to[0]; z = to[1]; }
+      if (d > 0.05) { const step = Math.min(d, (pick ? 13 : 8) * dt); x += dx / d * step; z += dz / d * step; } else { x = to[0]; z = to[1]; }
       let mode = d > 0.3 ? 'run' : 'ready', extra = {}, tx = 0, tz = 0;
       if (pos === 'C' && d <= 0.3) { mode = 'crouch'; tz = -10; }
       if (pos === 'P' && d <= 0.3) {
@@ -115,6 +122,15 @@ export class Stage {
       }
       f.throwT = -1;
       if (cover && d <= 0.3) { tx = 0; tz = 0; }
+      // the glove goes down as the ball gets there
+      if (pick && m.pick.t > PICK.arrive - 0.15) mode = 'tag';
+      if (cover && d <= 0.6 && m.throwDown && m.throwDown.t > m.throwDown.dur - 0.3) mode = 'tag';
+      if (pos === 'P' && m.pick) {
+        const k = m.pick.t - PICK.release + 0.25, b = BASES[m.pick.from];
+        tx = b[0]; tz = b[1];
+        mode = k >= 0 && k < 0.4 ? 'throw' : k >= 0.4 ? 'ready' : 'set';
+        if (mode === 'throw') { f.throwT = k; extra = { p: k / 0.4 }; }
+      }
       if (pos === 'C' && m.throwDown) {
         const k = m.throwDown.t - THROW_AT, b = BASES[m.throwDown.from + 1];
         if (k > -0.25) { tx = b[0]; tz = b[1]; }
@@ -154,22 +170,38 @@ export class Stage {
         // a runner who went on the pitch is on the way, or has arrived
         const run = m.running && m.running.id === id ? m.running : null;
         if (run) {
-          const a = BASES[run.from], b = BASES[run.from + 1], u = base === run.from ? 1 : stealAt(run) / Math.hypot(b[0] - a[0], b[1] - a[1]);
-          this._put(f, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, dt, b[0], b[1], 'ready');
+          const a = BASES[run.from], b = BASES[run.from + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), at = base === run.from ? len : stealAt(run), u = at / len;
+          const left = len - at, slide = left < SLIDE_FROM;
+          this._put(f, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, dt, b[0], b[1], slide ? 'slide' : 'ready', { p: (SLIDE_FROM - left) / SLIDE_FROM });
           return;
         }
-        const lead = m.phase === 'flight' ? 1.7 : 0.9;
+        // the runner who could be sent takes a real lead; on a throw over they dive back to the bag
+        const goer = base + 1 === stealFrom(m.g);
+        let lead = goer ? LEAD[base + 1] : 1.7;
+        if (m.pick && m.pick.id === id && m.pick.t > PICK.release) {
+          const u = Math.min(1, (m.pick.t - PICK.release) / (PICK.arrive - PICK.release + (m.pick.out ? 0.2 : -0.05)));
+          lead += (REACH - lead) * u;
+          this._put(f, bp[0] + dx / dl * lead, bp[1] + dz / dl * lead, dt, bp[0], bp[1], 'diveback', { p: u });
+          return;
+        }
         this._put(f, bp[0] + dx / dl * lead, bp[1] + dz / dl * lead, dt, nx[0], nx[1], 'ready');
       });
     }
 
     // the ball
     const bl = this.ball;
-    if (m.throwDown) {
+    this.inGlove = false;   // a throw to a base has arrived: the screen stops marking the ball, which would hide the tag
+    if (m.pick && m.pick.t > PICK.release - 0.3) {
+      // in the pitcher's hand, on its way, then in the glove at the bag
+      const b = BASES[m.pick.from], u = Math.max(0, Math.min(1, (m.pick.t - PICK.release) / (PICK.arrive - PICK.release)));
+      const x = b[0] * u, z = MOUND_Z + (b[1] - MOUND_Z) * u, y = 1.6 - 1.2 * u + 4 * 0.5 * u * (1 - u);
+      this.inGlove = u >= 1; this.ballPos.set(x, y, z); bl.set(x, y, z, 0.03); bl.group.visible = u > 0;
+      if (u > 0 && u < 1) bl.pushTrail(x, y, z); else bl.clearTrail();
+    } else if (m.throwDown) {
       // in the catcher's mitt, then on its way, then in the glove at the base
       const { t, dur, from } = m.throwDown, b = BASES[from + 1], u = Math.max(0, Math.min(1, (t - THROW_AT - 0.2) / (dur - THROW_AT - 0.3)));
       const x = b[0] * u, z = 0.9 + (b[1] - 0.9) * u, y = 1.2 - 0.5 * u + 4 * 1.2 * u * (1 - u);
-      this.ballPos.set(x, y, z); bl.set(x, y, z, 0.03); bl.group.visible = true;
+      this.inGlove = u >= 1; this.ballPos.set(x, y, z); bl.set(x, y, z, 0.03); bl.group.visible = true;
       if (u > 0 && u < 1) bl.pushTrail(x, y, z); else bl.clearTrail();
     } else if (this.ballKind === 'pitch' && m.pitch && (m.phase === 'flight')) {
       const tg = m.pitch.tAtZ(1.05), t = Math.min(m.tFlight, tg), [x, y, z] = m.pitch.at(t);
