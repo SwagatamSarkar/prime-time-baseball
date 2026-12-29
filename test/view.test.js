@@ -61,3 +61,16 @@ test('Crown Field has its own plan: seats behind the wall all round, and no city
   camera.position.set(0, 24, 33); camera.lookAt(0, 0, -19); camera.updateMatrixWorld(); v.step(0, { a: 0, b: 0, neutral: 0 }, -9, camera); assert.equal(hidden(), 0);
   v.dispose();
 });
+
+test('Bayfront and Northside: seats behind the wall, and the centre of the view left low enough to see out', async () => {
+  const { BAYFRONT } = await import('../src/parks/bayfront.js'), { NORTHSIDE } = await import('../src/parks/northside.js'), { forkRng } = await import('@prime-time/engine/core/rng.js');
+  for (const [id, own] of [['bayfront', BAYFRONT], ['northside', NORTHSIDE]]) {
+    const park = PARKS.find((p) => p.id === id), rnd = forkRng(1, 'seats');
+    for (let i = 0; i < 800; i++) {
+      const s = own.seat(park, rnd);
+      assert.ok(Math.hypot(s.x, s.z) > V.wallR(park, s.phi), `${id}: seat inside the wall at ${s.phi}`); assert.ok(s.y > 0 && s.y < 22);
+      if (Math.abs(s.phi) < 12) assert.ok(s.y < 10, `${id}: a high seat in centre at ${s.phi}`);
+    }
+    const v = V.buildPark(park, { tier: 'low', home: TEAMS[0], away: TEAMS[1] }); v.board.draw({ home: 1, away: 0 }); v.dispose();
+  }
+});

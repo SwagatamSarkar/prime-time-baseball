@@ -188,7 +188,7 @@ export function lights(park, look, towers, { h = 36 } = {}) {
 
 // ------------------------------------------------------------ the scoreboard: a line score on steel legs in left-centre
 /** A line score on steel legs. `phi` and `back` place it behind the wall; `mark(g, x, y, w, h)` draws the park's own badge. */
-export function scoreboard(park, home, away, { phi, back = 30, w = 32, h = 15, y = 16, welcome, mark }) {
+export function scoreboard(park, home, away, { phi, back = 30, w = 32, h = 15, y = 16, welcome, mark, bg = '#0c1016' }) {
   const W = 1024, H = 480, cv = canvas(W, H), tex = new THREE.CanvasTexture(cv), g = cv.getContext('2d'); tex.anisotropy = 4;
   tex.colorSpace = THREE.SRGBColorSpace;
   const r = wallR(park, phi) + back, [x, z] = polar(r, phi);
@@ -200,7 +200,7 @@ export function scoreboard(park, home, away, { phi, back = 30, w = 32, h = 15, y
   const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, fog: false })); face.position.set(0, y, 0);
   group.add(frame.mesh(lambert()), face);
   const draw = (info = {}) => {
-    g.fillStyle = '#0c1016'; g.fillRect(0, 0, W, H);
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.fillStyle = hexs(park.look.wall); g.fillRect(0, 0, W, 92);
     mark?.(g, 30, 22, 64, 48);
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#ffffff'; g.font = 'bold 54px system-ui,sans-serif'; g.fillText(park.name.toUpperCase(), W / 2 + 30, 66);
@@ -223,6 +223,49 @@ export function scoreboard(park, home, away, { phi, back = 30, w = 32, h = 15, y
   };
   draw();
   return { mesh: group, draw };
+}
+
+// ------------------------------------------------------------ flags and painted stretches of wall
+/** A flag on a pole, standing at x, y, z, flying toward +x. */
+export function flag(batch, x, y, z, color, size = 1) {
+  batch.add(box(0.18 * size, 4 * size, 0.18 * size, x, y + 2 * size, z), 0xd8dcde);
+  batch.quad([x, y + 4 * size, z], [x + 2.6 * size, y + 3.6 * size, z], [x + 2.6 * size, y + 2.7 * size, z], [x, y + 2.4 * size, z], color);
+}
+/** A painted stretch lying just in front of the wall from `from` to `to` degrees, between heights y0(h) and y1(h). `paint(g, W, H)`
+ *  draws one tile, `tile` metres long. Used for brick, arches and leaves. */
+export function facing(park, from, to, y0, y1, paint, { tile = 8, out = 0.07, w = 256, h = 128 } = {}) {
+  const cv = canvas(w, h); paint(cv.getContext('2d'), w, h);
+  const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = THREE.RepeatWrapping; map.anisotropy = 8;
+  const pos = [], uv = [], idx = [], cuts = [from];
+  for (let c = Math.ceil(from / STEP) * STEP; c < to; c += STEP) if (c > from) cuts.push(c);
+  cuts.push(to);
+  let u = 0, last = null;
+  cuts.forEach((phi, i) => {
+    const [x, z] = onWall(park, phi, -out), hh = wallH(park, phi);
+    if (last) u += Math.hypot(x - last[0], z - last[1]) / tile;
+    last = [x, z];
+    pos.push(x, y0(hh), z, x, y1(hh), z); uv.push(u, 0, u, 1);
+    if (i) { const k = (i - 1) * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }));
+}
+
+// ------------------------------------------------------------ the far land
+/** A ridge of hills at distance `r`: `height(phi)` is its skyline. */
+export function ridge(batch, r, from, to, height, color) {
+  for (let p = from; p < to; p += 3) {
+    const [x0, z0] = polar(r, p), [x1, z1] = polar(r, p + 3);
+    batch.quad([x0, -1, z0], [x1, -1, z1], [x1, height(p + 3), z1], [x0, height(p), z0], color);
+  }
+}
+/** A flat sheet lying on the ground between `near(phi)` and `far` metres from home plate: water, a promenade. */
+export function sheet(batch, from, to, near, far, color, y = 0.04) {
+  for (let p = from; p < to; p += 3) {
+    const at = (phi, r) => { const [x, z] = polar(r, phi); return [x, y, z]; };
+    const end = (q) => (typeof far === 'function' ? far(q) : far);
+    batch.quad(at(p, near(p)), at(p + 3, near(p + 3)), at(p + 3, end(p + 3)), at(p, end(p)), color);
+  }
 }
 
 // ------------------------------------------------------------ the skyline

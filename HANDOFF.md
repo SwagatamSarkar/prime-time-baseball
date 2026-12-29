@@ -1,13 +1,16 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 29, 2026, at 0.30.0 (the look and the camera behind the plate; engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 29, 2026. `main` is at 0.30.0 (live, deploy checked). **0.31.0 (Bayfront and Northside) is on branch `bayfront-northside`, in a pull request, not merged: the owner has not seen the frames.** Engine v0.24.0. Read this, then `CLAUDE.md`, `docs/Venue graphics plan.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-1. **Follow `docs/Venue graphics plan.md`.** Session A is built (0.30.0). Next, in a fresh context: the opening cutscene and splash screen, then Bayfront and Northside as parks of their own. The shared builders are in `src/parks/kit.js`; a park of its own goes in `SIGNATURE` in `src/view.js`, with camera settings there, not in `PARKS` (which is fingerprinted). `tools/make_art.cjs` makes the README pictures (2x); keep a mix of venues in them.
-2. **Ask for the owner's play test of 0.30.0:** can they aim and bat from behind the plate, on a computer and an upright phone, and what is the frame rate with `?fps=1`?
-3. **Ask for the owner's play test** of stolen bases and pickoffs: does the STEAL button give enough time, and do the runner and the catcher's throw look right in motion? The owner approved the frames and had PR 32 merged.
-4. **Menu ideas from cricket** (looked at Dec 29, waiting for the owner to pick): the Daily button names the day's matchup; a "your record" line; the two folded sections become small tiles. Series, tournament and nets are out of scope.
-5. **Step 5 is built** (steals, bunts, pinch hitters, and pitching changes in 0.28.0). Its gate still needs the owner to play 9 innings. `node tools/bunts.mjs`, `pinch.mjs` and `bullpen.mjs` measure what the computer does. Pinch runners are not planned. Stamina and tiredness are in `src/bullpen.js`.
+1. **Show the owner the frames of the two parks** (upright and landscape, remade with `test-output/frames/allparks.cjs`; the sheets are `test-output/frames/all-new/s-land.png` and `s-port.png`). Merge when they approve and `gate` is green, then check the deploy.
+2. **Then the opening cutscene and splash screen** (the owner asked for both). The fly-over starts 230 m out looking back at the plate, so it shows seats and not the city: look at the landmark first, then come down into the play camera (cricket's `src/camera/flyover.js`), with the park's name on the grass and a splash screen over a slow view of a park. A park's backdrop is hidden when the camera faces the plate from far out (`step` in `src/view.js`).
+3. **Then the README pictures and docs** (`tools/make_art.cjs`; mix venues, include Bayfront and Northside).
+4. **Then the parks in the order in the plan:** Gateway and Midtown first. A park of its own is one file in `src/parks/`, a line in `SIGNATURE` in `src/view.js`, camera settings there (`skyY`, `cheer`, `fromField`) and `boards` to override the ad boards. Keep centre field low: the play camera sees about 5 degrees above level on a wide screen and 7 upright. A backdrop's hero object needs its own mesh if the city haze washes it out (the bridge).
+5. **Ask for the owner's play test of 0.30.0:** can they aim and bat from behind the plate, on a computer and an upright phone, and what is the frame rate with `?fps=1`?
+6. **Ask for the owner's play test** of stolen bases and pickoffs: does the STEAL button give enough time, and do the runner and the catcher's throw look right in motion? The owner approved the frames and had PR 32 merged.
+7. **Menu ideas from cricket** (looked at Dec 29, waiting for the owner to pick): the Daily button names the day's matchup; a "your record" line; the two folded sections become small tiles. Series, tournament and nets are out of scope.
+8. **Step 5 is built** (steals, bunts, pinch hitters, and pitching changes in 0.28.0). Its gate still needs the owner to play 9 innings. `node tools/bunts.mjs`, `pinch.mjs` and `bullpen.mjs` measure what the computer does. Pinch runners are not planned. Stamina and tiredness are in `src/bullpen.js`.
 
 **Owed by the owner:**
 - Say whether the Uptown towers are in the right places (they were placed from memory of the street grid).
