@@ -12,6 +12,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const COVER = { 1: ['1B', 'P', '2B'], 2: ['SS', '2B', 'P'], 3: ['3B', 'SS'], 4: ['C', 'P'] };
 const REACH_H = 1.0, REACH_Y = 3.3;           // how far and how high a fielder can reach
 const FOUL_BOUNDS = { zMax: 14, zMin: -118, xMax: 52 };
+const BUNT_DELAY = 0.45;                      // the bunter gets out of the box a little later than a hitter
+const BUNT_PICKUP = [0.35, 0.75];              // a slow ball has to be gathered and the feet set: at least this, plus up to this
+const BUNT_SURE = 0.35;
 const PLAY_CAP = 40;                           // seconds; a play that has not finished by then is closed out (it should never happen)
 
 export const inFoulBounds = (x, z) => z <= FOUL_BOUNDS.zMax && z >= FOUL_BOUNDS.zMin && Math.abs(x) <= FOUL_BOUNDS.xMax + Math.max(0, -z) * 0.6;
@@ -33,14 +36,14 @@ function makeFielder(pos, p, diff) {
  *   batter   { id, speed }                                  outsBefore  outs when the ball was hit
  *   rnd      the match's random source
  */
-export function startPlay({ ball, park, fielders, runners = [], batter, outsBefore = 0, rnd, diff = { error: 1 } }) {
+export function startPlay({ ball, park, fielders, runners = [], batter, outsBefore = 0, rnd, diff = { error: 1 }, bunt = false }) {
   const F = POSITIONS.map((pos) => makeFielder(pos, fielders[pos] || { range: 0.5, arm: 0.5, hands: 0.9 }, diff));
-  const R = [{ id: batter.id, base: 0, s: 0, speed: (6.1 + 2.4 * batter.speed) / BASE_DIST, state: 'run', isBatter: true, delay: 0.3, start: 0, target: 1 }];
+  const R = [{ id: batter.id, base: 0, s: 0, speed: (6.1 + 2.4 * batter.speed) / BASE_DIST, state: 'run', isBatter: true, delay: bunt ? BUNT_DELAY : 0.3, start: 0, target: 1 }];
   for (const r of runners) R.push({ id: r.id, base: r.base, s: r.base + (r.lead || 0), speed: (6.1 + 2.4 * r.speed) / BASE_DIST, state: r.lead ? 'run' : 'hold', start: r.base, delay: 0, target: r.base + 1 });
   const play = {
     t: 0, ball, park, F, R, rnd, diff, outsBefore, outs: [], scored: [], events: [], over: false, endT: null, end: null,
     fair: null, misplays: [], firstFielder: null, caught: false, expectCatch: false, plan: null, replan: true, holder: -1, thrown: null, errors: 0, firstTouchT: null,
-    startBases: runners.map((r) => ({ id: r.id, base: r.base })), decideT: 0, quietT: 0, lastThrowT: -9, la: null,
+    startBases: runners.map((r) => ({ id: r.id, base: r.base })), decideT: 0, quietT: 0, lastThrowT: -9, la: null, bunt,
   };
   const pred = predict(ball, park, { maxT: 14 });
   play.pred = pred;
@@ -51,7 +54,7 @@ export function startPlay({ ball, park, fielders, runners = [], batter, outsBefo
   planChase(play);
   const chaser = play.plan && play.plan.f, launch = Math.atan2(ball.vy, Math.hypot(ball.vx, ball.vz)) * 180 / Math.PI;
   const on = (base) => runners.some((r) => r.base === base);
-  if (chaser && isInfieldFly({ outs: outsBefore, first: on(1), second: on(2), fair: play.fair, launch, fielder: chaser.pos, easy: play.expectCatch && play.plan.air })) {
+  if (chaser && !bunt && isInfieldFly({ outs: outsBefore, first: on(1), second: on(2), fair: play.fair, launch, fielder: chaser.pos, easy: play.expectCatch && play.plan.air })) {
     play.events.push({ t: 0, type: 'infieldfly' });
     recordOut(play, play.R[0], 'infieldfly', false, chaser);
   }
@@ -170,8 +173,8 @@ function tryField(play) {
   else p = 1 - (1 - f.hands) * 0.22 * e - clamp((sp - 26) / 120, 0, 0.05) * e - Math.max(0, dh - 0.6) * 0.15 * e;
   if (play.firstTouchT === null) { play.firstTouchT = play.t; play.firstFielder = f.pos; }
   if (play.rnd() < clamp(p, 0.3, 0.995)) {
-    f.dive = dh > 0.8 ? 0.7 : 0; ball.state = 'held'; ball.vx = ball.vy = ball.vz = 0;
-    play.holder = play.F.indexOf(f); f.has = true; f.v = 0; f.throwing = 0; f.release = play.t + (f.pos === 'LF' || f.pos === 'CF' || f.pos === 'RF' ? 0.75 : 0.45) + (1 - f.hands) * 0.4 + (dh > 0.8 ? 0.25 : 0);
+    f.dive = dh > 0.8 && !(play.bunt && !air) ? 0.7 : 0; ball.state = 'held';   // a bunt is picked up, not dived on ball.vx = ball.vy = ball.vz = 0;
+    play.holder = play.F.indexOf(f); f.has = true; f.v = 0; f.throwing = 0; f.release = play.t + (f.pos === 'LF' || f.pos === 'CF' || f.pos === 'RF' ? 0.75 : 0.45) + (1 - f.hands) * 0.4 + (dh > 0.8 ? 0.25 : 0) + (play.bunt && !air ? BUNT_PICKUP[0] + play.rnd() * BUNT_PICKUP[1] : 0);
     play.events.push({ t: play.t, type: air ? 'catch' : 'field', pos: f.pos, dive: f.dive > 0 });
     if (air) onCatch(play, f);
     play.replan = false; play.plan = null; play.quietT = 0;
@@ -248,6 +251,7 @@ function decideRunners(play) {
     if (r.isBatter && r.base === 0 && !play.over) go = true;
     else if (fly) go = false;
     else if (forced) go = !blocked;
+    else if (play.bunt && !play.caught && !r.isBatter && r.base === r.start && r.start < 3) go = !blocked;   // the runners go up one on a bunt
     else go = !blocked && tRun + (play.caught ? 0.15 : 0.25) < threat;
     if (atBase) { r.state = go ? 'run' : 'hold'; }
     else if (r.state === 'run' || r.state === 'back') {
@@ -302,7 +306,8 @@ function chooseThrow(play, f) {
     }
     if (!who) continue;
     const bp = pos(X), tBall = Math.max(0, (f.release || play.t) - play.t) + dist(f.x, f.z, bp[0], bp[1]) / f.arm + 0.1;
-    const margin = arrive - tBall - (anyForce ? 0 : 0.18);
+    // on a bunt the defence takes the sure out unless the man further on is clearly beaten
+    const margin = arrive - tBall - (anyForce ? 0 : 0.18) - (play.bunt && X > 1 ? BUNT_SURE : 0);
     const score = margin + 0.25 * (X - 1);
     if (margin > -0.06 && (!best || score > best.score)) best = { X, margin, score };
   }

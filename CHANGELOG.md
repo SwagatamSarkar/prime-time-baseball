@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.25.0: bunts (Dec 29, 2026)
+- When you bat, **B** or BUNT holds the bat out. There is no timing: keep the gold ring on the ball. Press again (PULL BACK) to take the pitch, up to just before it arrives.
+- A bat under the ball pops it up, a poor aim goes foul, and a foul bunt with two strikes is strike three.
+- The computer bunts to move a runner when a weak hitter is up in a close game, mostly late, and now and then a fast one bunts for a hit: about 0.3 bunts per team per game.
+- The other runners go on a bunt on the ground, and the defence takes the sure out unless the lead runner is clearly beaten.
+- A closer camera for a bunt: on the ball, then on the base it is thrown to.
+- Measured with the computer forced to bunt: a sacrifice moves a runner on first up about 85% of the time; a slow batter beats one out about 10% of the time and a fast one about 40%.
+- Balance, computer on both sides, 1,500 games of 9 innings, 0.24.0 to 0.25.0: runs per team per 9 4.95 to 5.01, strikeouts 9.8% and walks 4.8% unchanged, home runs 3.9% unchanged.
+- Fingerprints and the simulation build moved, so daily games and old share links play differently.
+- **Not verified:** a real device, how the pose, the play and the cuts look in motion, and whether bunting feels too easy by hand.
+
 ## 0.24.0: pickoffs, and a slide into the base (Dec 29, 2026)
 - When you pitch with a runner on first or second, **T** or "Pick 1st / 2nd" throws over, up to twice a batter. A runner who was about to steal is about four times easier to catch, and each throw makes them break a little later.
 - The computer throws over too, more to a fast runner and seldom to second. A runner you have told to steal can be picked off.

@@ -55,6 +55,7 @@ function surprise(play, res, voidAll) {
   if (has('infieldfly')) return { rule: 'infield-fly', why: 'Infield fly: an easy pop-up with runners on first and second, so the batter is out even before it is caught.' };
   if (has('doubled')) return { rule: 'tag-up', why: 'Tag-up: after a catch a runner must touch their base again before moving on, and was thrown out first.' };
   if (play.outs.some((o) => o.how === 'force' && o.id !== play.R[0].id)) return { rule: 'force-out', why: 'Force out: the runner had to move up, so touching the base ahead with the ball was enough.' };
+  if (res.label === 'Sacrifice bunt') return { rule: 'sacrifice-bunt', why: 'Sacrifice bunt: the batter gives up being safe so that a runner can move up.' };
   if (res.label === 'Sacrifice fly') return { rule: 'sacrifice-fly', why: 'The runner waited for the catch, then ran home: the run counts.' };
   return null;
 }
@@ -77,6 +78,9 @@ function scoreBatter(play, res) {
     res.kind = outs >= 2 ? 'dp' : 'out';
     res.label = outs >= 2 ? third : play.foulCatch ? 'Foul out' : mineOut.how === 'infieldfly' ? 'Infield fly' : mineOut.how === 'flyout' ? air : 'Ground out';
     if (outs === 1 && mineOut.how === 'flyout' && res.runs > 0) res.label = 'Sacrifice fly';
+    // a bunt that puts only the batter out and moves a runner up, with fewer than two out, is a sacrifice
+    if (play.bunt && outs === 1 && play.outsBefore < 2 && mineOut.how !== 'flyout' && play.R.some((r, i) => !r.isBatter && r.state !== 'out' && res.runners[i].to > r.start)) res.label = 'Sacrifice bunt';
+    else if (play.bunt && mineOut.how === 'flyout' && !play.foulCatch) res.label = outs >= 2 ? third : 'Bunt popped up';
     res.double = outs >= 2;
     if (play.foulCatch && outs < 2) res.kind = 'foulout';
     return;
@@ -94,5 +98,6 @@ function scoreBatter(play, res) {
   for (const m of charged) bases = Math.min(bases, Math.max(1, m.heading[batter.id]));
   bases = Math.max(1, Math.min(4, bases));
   Object.assign(res, hitKind(bases));
+  if (play.bunt && bases === 1) res.label = 'Bunt single';
   if (mineOut) res.label += `, out at ${PLACE[Math.min(4, batter.base + 1)]}`;
 }

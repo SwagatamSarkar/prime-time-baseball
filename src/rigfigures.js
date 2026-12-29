@@ -34,7 +34,7 @@ const BASE = {
   erx: -0.7, ery: -0.7, erz: -0.2, elx: 0.7, ely: -0.7, elz: -0.2,
   krx: -0.15, kry: 0.1, krz: 1, klx: 0.15, kly: 0.1, klz: 1,
   shrp: 0, shry: 0, shlp: 0, shly: 0,
-  gx: 0, gy: 1.1, gz: 0.3, dx: 0, dy: 1, dz: 0,
+  gx: 0, gy: 1.1, gz: 0.3, dx: 0, dy: 1, dz: 0, grip: 0.1,   // how far apart the hands are on the bat
 };
 const KEYS = Object.keys(BASE);
 const pose_ = (o = {}, base = BASE) => ({ ...base, ...o });
@@ -96,6 +96,9 @@ const swingKeys = (grip, d) => track([
   [1.5, { hipsX: 0.1, hipsY: 0.85, hipYaw: 1.15, yaw: 0.2, pitch: 0.12, gx: 0.28, gy: 1.14, gz: 0.48, dx: 0.93, dy: 0.12, dz: 0.34, krx: 0.6, krz: 0.7, shrp: 0.9, shry: 1.1, frx: -0.28 }],
   [2.6, { hipsX: 0.12, hipsY: 0.87, hipYaw: 1.3, yaw: 0.6, pitch: 0.06, gx: 0.1, gy: 1.46, gz: 0.08, dx: -0.75, dy: 0.3, dz: -0.58, erx: -0.4, ery: -0.9, erz: 0.3, elx: 0.9, ely: -0.3, elz: -0.3, krx: 0.6, krz: 0.7, shrp: 0.9, shry: 1.2, frx: -0.28 }],
 ], PLANTED);
+
+// Squared to bunt: turned to the pitcher, knees bent, the bat level over the plate with the top hand slid up it.
+const BUNT = pose_({ hipsY: 0.76, pitch: 0.34, yaw: 0.1, hipYaw: 1.05, frx: -0.2, frz: -0.16, flx: 0.22, flz: 0.14, krx: 0.4, kry: 0, krz: 0.9, klx: 0.8, klz: 0.6, shrp: 0, shry: 0.8, shly: 1.0, gx: 0.36, gy: 1.05, gz: 0.16, dx: -0.12, dy: 0.06, dz: 0.99, grip: 0.42, erx: -0.6, ery: -0.8, erz: 0, elx: 0.8, ely: -0.6, elz: 0.1 });
 
 // ------------------------------------------------------------------ the catcher
 // A deep squat facing the mound, the mitt held out as the target and the bare hand tucked away behind the right leg.
@@ -206,7 +209,7 @@ function apply(f, p, dt, { lookAt = null, holdBat = false } = {}) {
   if (holdBat) {
     dir = v(p.dx, p.dy, p.dz).normalize();
     const g = v(p.gx, p.gy, p.gz);
-    handL = g.clone().addScaledVector(dir, 0.07); handR = g.clone().addScaledVector(dir, 0.17);   // the bottom hand leads
+    handL = g.clone().addScaledVector(dir, 0.07); handR = g.clone().addScaledVector(dir, 0.07 + p.grip);   // the bottom hand leads
   } else { handR = v(p.rx, p.ry, p.rz); handL = v(p.lx, p.ly, p.lz); }
   rig.update({
     dt, hipsX: p.hipsX, hipsY: p.hipsY, hipsZ: p.hipsZ, pitch: p.pitch, yaw: p.yaw, roll: p.roll, handR, handL,
@@ -220,7 +223,7 @@ function apply(f, p, dt, { lookAt = null, holdBat = false } = {}) {
     if (holdBat) {
       // the bat sits where the hands actually got to (a target out of arm's length is clamped), along the direction the pose asks for
       _d.copy(dir).transformDirection(root.matrixWorld);
-      _a.copy(rig.joints.armL.c).add(rig.joints.armR.c).multiplyScalar(0.5).addScaledVector(_d, -0.12);
+      _a.copy(rig.joints.armL.c).add(rig.joints.armR.c).multiplyScalar(0.5).addScaledVector(_d, -0.07 - p.grip / 2);
       f.bat.position.copy(_a); f.bat.quaternion.setFromUnitVectors(UP, _d);
     }
   }
@@ -386,6 +389,16 @@ export function driveCatcher(f, m, state) {
  * contact time, or a take that settles back.
  */
 export function driveBatter(f, m, { wu, dt, t, ball }) {
+  if (m.bunting && m.phase !== 'result') {
+    // the bat goes where the ball is coming, once it is on the way; the knees do the low ones
+    f.swingT = null; f.b = 0;
+    let [x, y] = [0, ZONE.cy];
+    if (m.phase === 'flight' && m.pitch) [x, y] = m.aiPlan && m.aiPlan.bunt ? [m.aiPlan.rx, m.aiPlan.ry] : m.reticle;
+    f.root.updateMatrixWorld(true);
+    const c = f.root.worldToLocal(_d.set(x, y, HIT_Z)), gy = clamp(c.y, 0.55, 1.3);
+    draw(f, 'bunt', pose_({ gy, gx: clamp(c.x, 0.2, 0.46), hipsY: 0.76 - 0.3 * clamp(1.0 - gy, 0, 0.45) }, BUNT), dt, { rate: 14, holdBat: true, lookAt: ball });
+    return;
+  }
   const swung = m.swung, inPitch = m.phase === 'flight' || m.phase === 'result' || m.phase === 'play';
   if (swung && inPitch) {
     if (f.swingT === null) f.swingT = 0;

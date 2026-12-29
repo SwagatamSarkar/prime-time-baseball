@@ -14,6 +14,7 @@ const ballDist = (c) => Math.hypot(c.ball.x, c.ball.z);
 const frontSide = (c) => (c.stage.batter.mirrored ? -1 : 1);
 /** Seconds of play the pitch camera stays on after contact, so the swing and follow-through are seen. */
 export const CONTACT_HOLD = 0.35;
+const NEARLY_FIRST = 0.75;   // of the way down the line: where the camera goes to first on a bunt nobody has thrown
 /** Seconds after the pitch is caught on a steal that the camera stays wide: the catcher's arm has come through by then. */
 export const THROW_SEEN = 0.75;
 /** A phone held upright: most shots are narrowed a little there; batting is a little wider than pitching's zoom. */
@@ -28,11 +29,20 @@ export function preShot(m, st) {
 
 /** The shots. Each gets (ctx, t, opts) and returns { pos, look, hfov, ease? } where `ease` is the follow rate (per second) for position, look and lens; none means locked. */
 export const SHOTS = {
+  // a bunt: close on the ball and whoever is getting it, from the plate side. The throw then cuts to the base (`bag`).
+  bunt: (c) => ({ pos: [c.ball.x * 0.5, 7, c.ball.z + 13], look: [c.ball.x * 0.8, 0.8, c.ball.z - 2], hfov: tall(c) ? 30 : 42, ease: [3, 4, 2] }),
   // close on a base, for a steal or a throw over: from inside the diamond, so the bag, the runner and the tag fill the picture.
   // `o.base` is 1, 2 or 3. It aims a little over their heads, so the call across the middle of the screen does not cover them.
   // `o.back` is a throw over: at second base the runner then comes from the third base side, and leads further.
+  // `o.run` is a throw on a bunt: wider, to show the runner still coming.
   bag: (c, t, o) => {
     const base = o.base || 2, [x, z] = BASES[base];
+    if (o.run) {
+      // from across the diamond, side on to the base line, so the runner coming in and the fielder are both seen
+      const [px, pz] = BASES[base - 1], along = 0.09, mx = x + (px - x) * along, mz = z + (pz - z) * along;
+      const nx = -(z - pz), nz = x - px, k = (nx * -mx + nz * (-19 - mz) > 0 ? 1 : -1) * 17 / Math.hypot(nx, nz);
+      return { pos: [mx + nx * k, 6.5, mz + nz * k], look: [mx, 1.2, mz], hfov: tall(c) ? 27 : 34 };
+    }
     if (base === 2) return { pos: [4, 6.5, z + 14.8], look: [o.back ? -2 : 0.6, 1.2, z + 0.8], hfov: tall(c) ? (o.back ? 38 : 24) : o.back ? 38 : 34 };
     const side = Math.sign(x);
     return { pos: [side * 6, 5.5, -9], look: [x - side * 1.2, 1.5, z], hfov: tall(c) ? 24 : 34 };
@@ -123,7 +133,11 @@ export function chooseShot(d, m, st) {
     case 'pickoff': want('bag', { base: m.pick.from, back: true }); break;
     case 'play': {
       if (st.homer || (m.play && m.play.t < CONTACT_HOLD && !st.fielded)) break;
-      want('track');
+      if (!m.play || !m.play.bunt) { want('track'); break; }
+      // close on the bunt until it is thrown to a base (or, with no throw, until the batter is nearly at first); then stay there
+      const to = m.play.thrown && m.play.thrown.base < 4 ? m.play.thrown.base : null, batter = m.play.R?.[0];
+      if (to) { if (d.name !== 'bag' || d.opts.base !== to) d.cut('bag', { base: to, run: true }); }
+      else if (d.name !== 'bag') { if (batter && batter.state === 'run' && batter.base === 0 && batter.s > NEARLY_FIRST) d.cut('bag', { base: 1, run: true }); else want('bunt'); }
       break;
     }
     case 'result':

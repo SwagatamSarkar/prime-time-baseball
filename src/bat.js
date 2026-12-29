@@ -41,6 +41,28 @@ export function judgeSwing({ pitch, tPress, rx, ry, batter, diff, rnd, win: winI
   return { ...base, result: 'hit', q, ball: { ev, la, phi, backspin, from: [bx, by, HIT_Z] } };
 }
 
+// ---- the bunt: the bat is held out, so there is no timing to get right, only where it is against the ball
+export const BUNT_RADIUS = 0.2;   // metres the bat may be from the ball and still put it in play (times `reach` for a person)
+
+/**
+ * Judge a bunt with the bat at (rx, ry). Returns { result: 'miss' | 'tip' | 'hit', bx, by, q, ball? }. A bat under the ball pops
+ * it up, over it chops it into the ground; a well placed one dies on the grass, and the further off, the more likely foul.
+ */
+export function judgeBunt({ pitch, rx, ry, batter, rnd, reach = 1 }) {
+  const [bx, by] = pitch.at(pitch.tHit), radius = BUNT_RADIUS * reach * (0.9 + 0.2 * batter.contact);
+  const d = Math.hypot(bx - rx, by - ry), base = { bx, by, d, dt: 0 };
+  if (d > radius * 1.45) return { ...base, result: 'miss', q: 0 };
+  if (d > radius * 1.15) return { ...base, result: 'tip', q: 0.05 };
+  const q = clamp(1 - Math.pow(d / (radius * 1.15), 1.5), 0, 1), side = batter.hand === 'L' ? -1 : 1;
+  const under = (by - ry) / radius;
+  const la = under > 0.55 ? 28 + 30 * (under - 0.55) + (rnd() - 0.5) * 14 : clamp(-22 + under * 14 + (rnd() - 0.5) * 16, -40, 8);
+  const ev = clamp(9.5 + 5 * (1 - q) + 0.08 * (pitch.speed - 24) + (rnd() - 0.5) * 3, 6, 18);
+  // toward third for a right-hander, first for a left-hander, or the other way when the ball is away from them
+  const to = rnd() < 0.65 ? -side : side;
+  const phi = to * (16 + rnd() * 24) + (rnd() - 0.5) * (40 + 80 * (1 - q));
+  return { ...base, result: 'hit', q, ball: { ev, la, phi, backspin: 0.1, from: [bx, by, HIT_Z] } };
+}
+
 /** The AI batter. Decides whether to swing, and when and where. Returns { swing, tPress, rx, ry }. */
 export function aiSwing(rnd, { pitch, batter, balls, strikes, diff }) {
   const [bx, by] = pitch.at(pitch.tHit);

@@ -14,14 +14,16 @@
 // Everything random goes through `rand` (engine core/rng.js), so the same seed and the same inputs give the same game.
 import { rand } from '@prime-time/engine/core/rng.js';
 import { STEP, launch } from './physics.js';
-import { PITCH_TYPES, makePitch, isStrike, chooseAiPitch, errorRadius, scatter } from './pitch.js';
-import { judgeSwing, aiSwing, gauss, SWING_LAG, assistedAim } from './bat.js';
+import { PITCH_TYPES, makePitch, isStrike, chooseAiPitch, errorRadius, scatter, zoneDistance } from './pitch.js';
+import { judgeSwing, judgeBunt, aiSwing, gauss, SWING_LAG, assistedAim } from './bat.js';
+import { buntChance } from './bunt.js';
 import { startPlay, stepPlay } from './play.js';
 import { parkById, BASE_DIST } from './field.js';
-import { stealFrom, runTime, throwTime, stealAt, stealChance, pickoffChance, pickoffTry, PICK, HELD } from './steal.js';
+import { stealFrom, runTime, throwTime, stealAt, stealChance, LEAD, pickoffChance, pickoffTry, PICK, HELD } from './steal.js';
 import { teamById, rosterOf, fieldersOf, DIFFICULTY, normalizeDifficulty } from './teams.js';
 import * as R from './rules/index.js';
 
+export const BUNT_LAST = 0.12;   // seconds before the ball arrives that the bat can still move
 export const METER_T = 1.05, METER_SWEET = 0.8, WINDUP = 0.85, RELEASE_AFTER_PRESS = 0.28;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -39,8 +41,8 @@ export class Match {
     for (const s of R.SIDES) for (const p of [...this.rosters[s].lineup, this.rosters[s].pitcher]) this.players[p.id] = p;
     this.g = R.newGame({ innings: this.opts.innings, profile: R.profileFor(this.teams.home.level) });
     this.t = 0; this.events = []; this.phase = 'ready'; this.timer = 0.9; this.pitch = null; this.play = null; this.swung = null; this.aiPlan = null;
-    this.banner = null; this.pitchCount = 0; this.stats = { pitches: { away: 0, home: 0 }, strikeouts: { away: 0, home: 0 }, walks: { away: 0, home: 0 }, steals: { away: 0, home: 0 }, caught: { away: 0, home: 0 }, pickedOff: { away: 0, home: 0 } };
-    this.stealOrder = false; this.running = null; this.throwDown = null; this.held = null; this.pick = null;
+    this.banner = null; this.pitchCount = 0; this.stats = { pitches: { away: 0, home: 0 }, strikeouts: { away: 0, home: 0 }, walks: { away: 0, home: 0 }, steals: { away: 0, home: 0 }, caught: { away: 0, home: 0 }, pickedOff: { away: 0, home: 0 }, bunts: { away: 0, home: 0 }, sacrifices: { away: 0, home: 0 }, buntHits: { away: 0, home: 0 } };
+    this.stealOrder = false; this.running = null; this.throwDown = null; this.held = null; this.pick = null; this.bunting = false; this.bunted = null;
     this.sel = { type: 'FB', aim: [0, 0.8] };            // what a person has chosen to throw
     this.reticle = [0, 0.8];                              // where a person is aiming the bat
     this.meterT = 0; this.release = 0.3; this.lastBatter = null; this.lastPitchInfo = null; this.history = [];
@@ -67,7 +69,7 @@ export class Match {
   newBatter() {
     this.sel.type = this.pitcher.types[0];
     this.swung = null; this.aiPlan = null; this.pitch = null;
-    this.running = null; this.throwDown = null; this.pick = null; this.lastResult = null;
+    this.running = null; this.throwDown = null; this.pick = null; this.bunting = false; this.bunted = null; this.lastResult = null;
     this.phase = 'ready'; this.timer = this.humanPitches ? 0.2 : 0.9;
     this.emit('batter', { batter: this.batter, side: this.batting });
   }
@@ -134,6 +136,12 @@ export class Match {
     this.result(o.end ? 'Picked off' : `Picked off · ${R.countText(this.g)}`, o.kind, { ...o, runner: true }, null);
   }
 
+  /** The computer decides for its own side, once a pitch. */
+  aiWantsBunt() {
+    const p = buntChance(this.g, this.batter, this.g.score[this.batting] - this.g.score[this.fielding]);
+    return p > 0 && rand() < p;
+  }
+
   // ------------------------------------------------------------------ the pitcher
   /** A person starts the delivery (Space): the meter begins. */
   pitchStart() {
@@ -163,6 +171,7 @@ export class Match {
     this.phase = 'windup'; this.timer = delay; this.emit('windup', { human: this.humanPitches, release });
     if (!this.humanBats || this.autoSteals) this.stealOrder = this.aiWantsSteal();
     if (this.stealOrder) this.breakForBase(Math.max(0, WINDUP - delay));
+    if (!this.humanBats || this.autoSteals) this.bunting = this.aiWantsBunt();
   }
   releaseNow() {
     const { type, target, release } = this.pendingPitch, p = this.pitcher;
@@ -171,7 +180,11 @@ export class Match {
     this.tFlight = 0; this.swung = null; this.aiPlan = null; this.phase = 'flight'; this.pitchCount++; this.stats.pitches[this.fielding]++;
     this.lastPitchInfo = { type, mph: this.pitch.mph, name: PITCH_TYPES[type].name };
     this.emit('release', { ptype: type, mph: this.pitch.mph, pitch: this.pitch });
-    if (!this.humanBats || this.opts.assist === 'auto') {
+    if (this.bunting && (!this.humanBats || this.autoSteals)) {
+      const [x, y] = this.pitch.at(this.pitch.tHit), good = zoneDistance(x, y) <= 1.25;
+      this.aiPlan = { swing: false, bunt: good, rx: x + gauss(rand) * 0.075, ry: y + gauss(rand) * 0.085 };
+      if (!good) this.bunting = false;   // pulls the bat back
+    } else if (!this.humanBats || this.opts.assist === 'auto') {
       const plan = aiSwing(rand, { pitch: this.pitch, batter: this.batter, balls: this.g.balls, strikes: this.g.strikes, diff: this.diff });
       this.aiPlan = plan.swing ? { ...plan, tPress: Math.max(0.1, plan.tPress) } : { swing: false };
     }
@@ -180,7 +193,7 @@ export class Match {
   // ------------------------------------------------------------------ the batter
   /** A person swings. `aim` is [x, y] on the plate plane (ignored when the assist follows the ball). */
   swing(aim) {
-    if (this.phase !== 'flight' || this.swung || !this.humanBats || this.tFlight < 0.04) return false;
+    if (this.phase !== 'flight' || this.swung || this.bunting || !this.humanBats || this.tFlight < 0.04) return false;
     let rx, ry;
     if (this.opts.assist === 'timing') ({ rx, ry } = assistedAim(rand, this.pitch, this.batter));
     else [rx, ry] = aim || this.reticle;
@@ -192,6 +205,32 @@ export class Match {
     const j = judgeSwing({ pitch: this.pitch, tPress: this.tFlight, rx, ry, batter: this.batter, diff: this.diff, rnd: rand, win: person ? this.diff.win : 1.1, reach: person ? this.diff.reach : 1 });
     this.swung = { tPress: this.tFlight, rx, ry, j, tc: this.tFlight + SWING_LAG };
     this.emit('swing', { early: j.dt < -0.03, late: j.dt > 0.03, dt: j.dt, human: this.humanBats });
+  }
+
+  // ------------------------------------------------------------------ the bunt
+  /** May the person batting square to bunt, or pull the bat back? Not once the ball is nearly there. */
+  canBunt() {
+    if (!this.humanBats || this.g.over || this.swung || this.bunted) return false;
+    if (this.phase === 'flight') return this.tFlight < this.pitch.tHit - BUNT_LAST;
+    return ['ready', 'meter', 'windup'].includes(this.phase);
+  }
+  /** Squares, or pulls back. */
+  toggleBunt() {
+    if (!this.canBunt()) return false;
+    this.bunting = !this.bunting;
+    this.emit('square', { on: this.bunting });
+    return true;
+  }
+  /** The ball reaches a squared bat. */
+  buntAt(rx, ry) {
+    const person = this.humanBats && !this.aiPlan;
+    const j = judgeBunt({ pitch: this.pitch, rx, ry, batter: this.batter, rnd: rand, reach: person ? this.diff.reach : 1 });
+    this.bunted = j; this.stats.bunts[this.batting]++;
+    this.lastLoc = [j.bx, j.by];
+    this.emit('bunt', { result: j.result, human: person });
+    if (j.result === 'miss') { this.pitchEnded(this.strike(j.by), 'Missed the bunt', 'strike'); return; }
+    if (j.result === 'tip') { this.pitchEnded(this.rule({ type: 'pitch', kind: 'buntFoul' }), 'Foul bunt', 'strike'); return; }
+    this.putInPlay(j, this.pitch.tHit, true);
   }
 
   // ------------------------------------------------------------------ one step
@@ -215,6 +254,12 @@ export class Match {
     this.tFlight += dt;
     if (this.aiPlan && this.aiPlan.swing && !this.swung && this.tFlight >= this.aiPlan.tPress) this.doSwing(this.aiPlan.rx, this.aiPlan.ry);
     if (this.swung && this.tFlight >= this.swung.tc) { this.resolveContact(); return; }
+    if (this.bunting && this.tFlight >= this.pitch.tHit) {
+      // a computer batter lets a bad pitch go by
+      if (this.aiPlan && this.aiPlan.bunt) this.buntAt(this.aiPlan.rx, this.aiPlan.ry);
+      else if (!this.aiPlan) this.buntAt(...this.reticle);
+      if (this.phase !== 'flight') return;
+    }
     if (!this.swung && this.tFlight >= this.pitch.flight + 0.06) this.takePitch();
   }
 
@@ -257,18 +302,23 @@ export class Match {
     this.lastLoc = [j.bx, j.by];
     if (j.result === 'miss') { this.emit('whiff', { dt: j.dt }); this.pitchEnded(this.strike(j.by), 'Swing and miss', 'strike'); return; }
     if (j.result === 'tip') { this.emit('tip', {}); this.pitchEnded(this.rule({ type: 'pitch', kind: 'tip' }), 'Foul tip', 'strike'); return; }
-    // a hit: launch from where the ball is when the bat arrives
-    const p = this.pitch.at(s.tc), from = [clamp(p[0], -0.7, 0.7), clamp(p[1], 0.25, 1.5), clamp(p[2], -1.1, -0.15)];
+    this.putInPlay(j, s.tc, false);
+  }
+
+  /** The ball is hit, `tc` seconds into its flight: the play begins. A runner on a bunt breaks a little sooner. */
+  putInPlay(j, tc, bunt) {
+    // launch from where the ball is when the bat arrives
+    const p = this.pitch.at(tc), from = [clamp(p[0], -0.7, 0.7), clamp(p[1], 0.25, 1.5), clamp(p[2], -1.1, -0.15)];
     const b = j.ball, ball = launch(b.ev, b.la, b.phi, b.backspin, from);
     const fielders = fieldersOf(this.teams[this.fielding]);
     // a runner who went on the pitch starts the play part of the way there
     const run = this.running, gone = (id) => (run && run.id === id ? stealAt(run) / BASE_DIST : 0);
-    const runners = this.g.bases.map((id, i) => id && { id, base: i + 1, speed: (this.players[id] || { speed: 0.5 }).speed, lead: gone(id) }).filter(Boolean);
+    const runners = this.g.bases.map((id, i) => id && { id, base: i + 1, speed: (this.players[id] || { speed: 0.5 }).speed, lead: gone(id) || (bunt && b.la < 8 && i < 2 ? LEAD[i + 1] / BASE_DIST : 0) }).filter(Boolean);
     this.running = null; this.stealOrder = false;
-    this.play = startPlay({ ball, park: this.park, fielders, runners, batter: { id: this.batter.id, speed: this.batter.speed }, outsBefore: this.g.outs, rnd: rand, diff: this.diff });
+    this.play = startPlay({ ball, park: this.park, fielders, runners, batter: { id: this.batter.id, speed: this.batter.speed }, outsBefore: this.g.outs, rnd: rand, diff: this.diff, bunt });
     this.play.la = b.la; this.play.ev = b.ev; this.play.q = j.q;
     this.phase = 'play'; this.lastPlay = { ev: b.ev, la: b.la, phi: b.phi, q: j.q };
-    this.emit('hit', { ev: b.ev, la: b.la, phi: b.phi, q: j.q, dt: j.dt });
+    this.emit('hit', { ev: b.ev, la: b.la, phi: b.phi, q: j.q, dt: j.dt, bunt });
   }
 
   stepPlayPhase() {
@@ -282,10 +332,15 @@ export class Match {
   finishPlay() {
     const res = this.play.result, side = this.batting;
     this.lastResult = res;
-    if (res.kind === 'foul') { this.lastLoc = this.lastLoc || [0, 0.8]; this.pitchEnded(this.rule({ type: 'pitch', kind: 'foul' }), 'Foul ball', 'foul'); return; }
+    if (res.kind === 'foul') {
+      const bunt = this.play.bunt;   // a foul bunt with two strikes is strike three
+      this.lastLoc = this.lastLoc || [0, 0.8]; this.pitchEnded(this.rule({ type: 'pitch', kind: bunt ? 'buntFoul' : 'foul' }), bunt ? 'Foul bunt' : 'Foul ball', 'foul'); return;
+    }
     const batterId = this.batter.id;
     const r = this.rule({ type: 'play', result: res }), g = this.g;
     this.g.last = { text: r.label };
+    if (res.label === 'Sacrifice bunt') this.stats.sacrifices[side]++;
+    else if (res.label === 'Bunt single') this.stats.buntHits[side]++;
     const text = r.label + (r.runs ? ` · ${r.runs} run${r.runs > 1 ? 's' : ''}` : '');
     this.history.push({ inning: g.inning, half: g.half, batter: batterId, text: r.label, runs: r.runs });
     this.result(text, r.playKind, r, res);
@@ -378,7 +433,7 @@ export function autoInput(m) {
     const c = chooseAiPitch(rand, { pitcher: m.pitcher, balls: m.g.balls, strikes: m.g.strikes, bats: m.batter.hand });
     m.sel.type = c.type; m.sel.aim = c.aim; m.pitchStart();
   } else if (m.phase === 'meter' && m.meterT / METER_T >= METER_SWEET - 0.02 + (rand() - 0.5) * 0.06) m.pitchRelease();
-  else if (m.phase === 'flight' && m.humanBats && !m.swung) {
+  else if (m.phase === 'flight' && m.humanBats && !m.swung && !m.bunting) {
     if (!m.botPlan || m.botPlan.pitch !== m.pitch) {
       const plan = aiSwing(rand, { pitch: m.pitch, batter: m.batter, balls: m.g.balls, strikes: m.g.strikes, diff: m.diff });
       m.botPlan = { pitch: m.pitch, ...plan, tPress: Math.max(0.1, plan.tPress || 0) };
