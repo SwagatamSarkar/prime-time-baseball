@@ -21,8 +21,7 @@ import { AIM_RADIUS } from './bat.js';
 import { HIT_Z, PLATE_Z, ZONE } from './field.js';
 import * as R from './rules/index.js';
 import { suggest } from './suggest.js';
-import { createPost, POST_LOOK } from '@prime-time/engine/render/post.js';
-import { buildPark, buildSky, cameraFor } from './view.js';
+import { buildPark, buildSky, shade } from './view.js';
 import { Stage } from './stage.js';
 import { lightFigures } from './rigfigures.js';
 import { Broadcast, say, pitchName, statLine } from './broadcast.js';
@@ -50,29 +49,22 @@ const guard = createGlGuard(canvas, { onRestored() { /* the park is rebuilt on t
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 2400);
-// Depth of field (with a little bloom), on High on a computer, at a park whose plan asks for it. Built when first wanted. Only
-// what is far behind the play softens. The engine's own grade is turned right down: it crushes the stands behind the plate.
-// Edges are smoothed by one cheap last pass (FXAA), not multisampling, which did not hold 60 frames a second on a Retina Mac.
-const soft = { contrast: 1.0, saturation: 1.05, vignette: 0.12, split: 0 };
-Object.assign(POST_LOOK, {
-  'baseball-day': { ...soft, threshold: 1.1, strength: 0.10, radius: 0.45 }, 'baseball-dusk': { ...soft, threshold: 0.95, strength: 0.18, radius: 0.5 },
-  'baseball-night': { ...soft, threshold: 0.92, strength: 0.20, radius: 0.45 },
-});
-let post = null;
-const wantsPost = tier === 'high' && !startsLowUa(navigator.userAgent) && !params.has('flat');
-function draw(dt) {
-  if (!(wantsPost && park && cameraFor(park).depthOfField)) { renderer.info.autoReset = true; renderer.render(scene, camera); return; }
-  post ||= createPost(renderer, scene, camera, { maxRatio: 1.5, samples: 0, fxaa: true });
-  post.setLook('baseball-' + time); post.setFinish(true, true);
-  renderer.info.autoReset = false; renderer.info.reset();               // several passes: count the whole frame's draws
-  post.render(dt);
-}
+// Colour and shadows: neutral tone mapping everywhere, sun shadows on Standard and High (Low keeps to the cheap picture).
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.shadowMap.enabled = tier !== 'low';
+renderer.shadowMap.type = THREE.PCFShadowMap;
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.4); scene.add(sun); scene.add(sun.target);
+// one shadow map over the diamond, the stands round it and most of the outfield
+sun.castShadow = tier !== 'low';
+sun.shadow.mapSize.setScalar(tier === 'high' ? 4096 : 2048);
+Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 40, far: 380 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; sun.shadow.radius = 2;
 // The pitcher and batter are on the engine's shared rig with the smooth body. ?rig=parts is the same rig with its stacked-part
 // body; ?rig=old is the earlier figures, for comparing frame rates and looks.
 const rigBuild = params.get('rig') === 'old' ? null : params.get('rig') === 'parts' ? 'classic' : 'smooth';
 const stage = new Stage(scene, { rig: rigBuild, detail: tier });
+shade(stage.group, true, false);
 const sound = new SoundFX();
 const bc = new Broadcast($);
 const director = new Director();
@@ -101,7 +93,7 @@ const go = (next) => { if (state !== next && !canChange(state, next)) console.wa
 function applyLook() {
   scene.background = new THREE.Color(look.horizon); scene.fog = new THREE.Fog(look.fog, look.fogNear, look.fogFar);
   hemi.color.set(look.hemiSky); hemi.groundColor.set(look.hemiGround); hemi.intensity = look.hemi;
-  sun.color.set(look.sunColor); sun.intensity = look.sun; sun.position.set(...look.sunDir); sun.target.position.set(0, 0, -30);
+  sun.color.set(look.sunColor); sun.intensity = look.sun; sun.target.position.set(0, 0, -30); sun.position.set(...look.sunDir).setLength(200).add(sun.target.position);
   renderer.toneMappingExposure = look.exposure;
   if (rigBuild) lightFigures(time);
 }
@@ -131,7 +123,7 @@ const dur = (x) => (cfg.cuts === 'short' ? x * 0.55 : x);
 function introScene() {
   const away = m.teams.away, home = m.teams.home, a = (t) => '#' + t.colors.primary.toString(16).padStart(6, '0');
   const venue = `${esc(park.name)}`, wx = `${esc(TIME_LABEL[time])} · ${esc(WEATHER_LABEL[weather])}`;
-  if (cfg.cuts === 'off') { director.cut('tv'); bc.pitcherCard(m, 3500); return; }
+  if (cfg.cuts === 'off') { director.cut(preShot(m, st)); bc.pitcherCard(m, 3500); return; }
   const D = dur(7.5);
   director.cut('flyover');
   sound.sting('open'); sound.setPressure(0.2);
@@ -426,7 +418,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, (e) => { if (drag && drag.id === e.pointerId) drag = null; });
 $('act').addEventListener('pointerdown', (e) => { e.preventDefault(); primary(); });
-function cycleCamera() { st.camera = st.camera === 'broadcast' ? 'gameplay' : 'broadcast'; cfg.camera = st.camera; saveCfg(); if (m) director.cut(preShot(m, st)); bc.caption(`Camera: ${st.camera === 'broadcast' ? 'broadcast (centre field)' : 'gameplay (close)'}`, 1500); }
+function cycleCamera() { st.camera = st.camera === 'broadcast' ? 'gameplay' : 'broadcast'; cfg.camera = st.camera; saveCfg(); if (m) director.cut(preShot(m, st)); bc.caption(`Camera: ${st.camera === 'broadcast' ? 'broadcast (behind the plate)' : 'gameplay (close)'}`, 1500); }
 function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = mu ? 'Muted' : 'Sound'; }
 function togglePause() { if (state === 'menu' || state === 'over' || benchOpen()) return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; sound.hush(paused); }
 $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
@@ -592,7 +584,7 @@ function renderMenu() {
     opt('park', 'Ballpark', parks, cfg.park),
     opt('time', 'Time of day', [['auto', "Park's usual"], ...TIMES.map((t) => [t, TIME_LABEL[t]])], cfg.time), opt('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((w) => [w, WEATHER_LABEL[w]])], cfg.weather),
     opt('assist', 'Batting', [['full', 'Full aim (ring + timing)'], ['timing', 'Timing assist (easier)']], cfg.assist),
-    opt('camera', 'Camera', [['broadcast', 'Broadcast (centre field)'], ['gameplay', 'Gameplay (close)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
+    opt('camera', 'Camera', [['broadcast', 'Broadcast (behind the plate)'], ['gameplay', 'Gameplay (close)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
     opt('graphics', 'Graphics', [['auto', 'Auto (High on a computer, Low on a phone)'], ['low', 'Low'], ['standard', 'Standard'], ['high', 'High (most detail)']], cfg.graphics),
     opt('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
     opt('why', 'Explain calls', [['surprising', 'Surprising only'], ['all', 'All'], ['off', 'Off']], cfg.why),
@@ -641,7 +633,7 @@ $('watch').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.hom
 $('random').onclick = () => { const a = TEAMS[(Math.random() * TEAMS.length) | 0]; let h = TEAMS[(Math.random() * TEAMS.length) | 0]; if (h === a) h = TEAMS[(TEAMS.indexOf(a) + 1) % TEAMS.length]; begin({ ...randomGame({ away: a.id, home: h.id, innings: cfg.innings }), park: undefined }); };
 
 // ------------------------------------------------------------ the frame
-function resize() { const dpr = Math.min(2, window.devicePixelRatio || 1); renderer.setSize(innerWidth, innerHeight, false); post?.setSize(innerWidth, innerHeight); ov.width = Math.round(innerWidth * dpr); ov.height = Math.round(innerHeight * dpr); }
+function resize() { const dpr = Math.min(2, window.devicePixelRatio || 1); renderer.setSize(innerWidth, innerHeight, false); ov.width = Math.round(innerWidth * dpr); ov.height = Math.round(innerHeight * dpr); }
 resize();
 // A phone that has just turned can report the old size for a moment, or be left scrolled, so taps land beside what is drawn:
 // put the page back, measure again shortly after, and let go of any half-finished drag.
@@ -660,7 +652,7 @@ function simulate(dtSim) {
 }
 function updateAim(raw) {
   if (!m || !humanTurn()) return; const v = 1.1 * raw;
-  if (keys.has('arrowleft') || keys.has('a')) aim.x -= v * (m.humanPitches && !m.humanBats ? -1 : 1); if (keys.has('arrowright') || keys.has('d')) aim.x += v * (m.humanPitches && !m.humanBats ? -1 : 1);
+  if (keys.has('arrowleft') || keys.has('a')) aim.x -= v * (bc.flip ? -1 : 1); if (keys.has('arrowright') || keys.has('d')) aim.x += v * (bc.flip ? -1 : 1);
   if (keys.has('arrowup') || keys.has('w')) aim.y += v; if (keys.has('arrowdown') || keys.has('s')) aim.y -= v;
   aim.x = Math.max(-0.75, Math.min(0.75, aim.x)); aim.y = Math.max(0.1, Math.min(1.7, aim.y));
 }
@@ -720,7 +712,7 @@ function frame(now) {
   if (f.zoom) { camera.fov *= 1 - f.zoom; camera.updateProjectionMatrix(); }
   if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);
   else if (weather !== 'rain') $('flash').style.opacity = 0;
-  draw(raw);
+  renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 

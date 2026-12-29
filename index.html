@@ -98,6 +98,8 @@
     button.hitter{display:grid;gap:2px;text-align:left;min-height:56px;background:#1b2535}button.hitter b{font-size:16px}button.hitter span{font-weight:400;color:var(--dim);font-size:13px}
     #coach{left:50%;bottom:150px;transform:translateX(-50%);width:max-content;max-width:min(520px,80vw);box-sizing:border-box;background:#05080dcc;border-radius:18px;padding:6px 16px;text-align:center;font-size:14px;opacity:0}
     #coach.show{opacity:1}
+    /* with a mouse the words go to the top: the batter and the plate are at the bottom of the broadcast view */
+    @media (pointer:fine) and (min-width:900px) and (min-height:501px){body #cap{bottom:auto;top:12px}body #coach{bottom:auto;top:56px;max-width:min(520px,calc(100vw - 480px))}}
     #why{left:14px;top:calc(max(12px,env(safe-area-inset-top)) + 178px);max-width:250px;background:#05080dcc;border-left:4px solid var(--gold);border-radius:4px;padding:7px 10px;font-size:13px;line-height:1.35;opacity:0;transition:opacity .25s}
     #why.show{opacity:1}
     #o_why,#o_tips{min-height:44px}

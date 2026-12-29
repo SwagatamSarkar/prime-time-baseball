@@ -104,7 +104,60 @@ export function markers(park, spots = [-42, -23, 0, 23, 42]) {
     const k = i * 4; idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   });
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
-  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+}
+
+// ------------------------------------------------------------ ad boards, with sponsors that do not exist
+const SPONSORS = [
+  ['ZIPPLE SODA', '#d8262f', '#fff'], ['QUORVA MOBILE', '#1347c9', '#fff'], ['BRAMBLE & OAK BANK', '#0f6b45', '#f6e7a8'], ['VELLUMA AIR', '#f4f6fa', '#14306e'],
+  ['TINKERBIN TOOLS', '#f2b51d', '#1c1c20'], ['PIPWHISTLE COFFEE', '#4a2a1c', '#ffd9a0'], ['SNAPDOG FRANKS', '#ff6a1f', '#fff'], ['LARKSPUR DAIRY', '#7a3fc0', '#fff'],
+];
+function sponsorAtlas() {
+  const W = 512, H = 96, cv = canvas(W, H * SPONSORS.length), g = cv.getContext('2d');
+  SPONSORS.forEach(([name, bg, fg], i) => {
+    const y = i * H;
+    g.fillStyle = bg; g.fillRect(0, y, W, H); g.fillStyle = fg; g.fillRect(14, y + 10, W - 28, 4); g.fillRect(14, y + H - 14, W - 28, 4);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `italic 900 ${name.length > 14 ? 38 : 48}px system-ui,sans-serif`; g.fillText(name, W / 2, y + H / 2 + 2);
+  });
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+/** A point `back` metres behind the wall as it is drawn: flat pieces between the points every `STEP` degrees. */
+function onWall(park, phi, back) {
+  const p0 = Math.floor(phi / STEP) * STEP, [ax, az] = polar(wallR(park, p0) + back, p0), [bx, bz] = polar(wallR(park, p0 + STEP) + back, p0 + STEP);
+  const [dx, dz] = polar(1, phi), t = (ax * dz - az * dx) / ((bz - az) * dx - (bx - ax) * dz);
+  return [ax + (bx - ax) * t, az + (bz - az) * t];
+}
+/**
+ * Runs of boards along arcs, as one mesh. A run is { from, to, back, y0(h), y1(h), skip }: `back` is metres behind the wall
+ * (negative is on the field's side), `y0` and `y1` take the wall's height there, and `skip` lists directions to leave bare.
+ */
+export function boards(park, runs, { width = 7.5 } = {}) {
+  const pos = [], uv = [], idx = [], n = SPONSORS.length;
+  let next = park.id.length, k = 0;
+  for (const run of runs) {
+    let p = run.from;
+    while (p < run.to - 0.5) {
+      const r = wallR(park, p) + run.back, dp = Math.min(run.to - p, width / r / DEG), q = p + dp;
+      if (!(run.skip || []).some((s) => s > p - 2.2 && s < q + 2.2)) {
+        const row = next++ % n, v1 = 1 - row / n, v0 = 1 - (row + 1) / n, gap = dp * 0.02, from = p + gap, to = q - gap;
+        // cut where the wall's own flat pieces meet, so a board lies on the wall round a bend instead of sinking into it
+        const cuts = [from];
+        for (let c = Math.ceil(from / STEP) * STEP; c < to; c += STEP) if (c > from) cuts.push(c);
+        cuts.push(to);
+        for (let i = 0; i + 1 < cuts.length; i++) {
+          for (const [phi, top] of [[cuts[i], 0], [cuts[i + 1], 0], [cuts[i + 1], 1], [cuts[i], 1]]) {
+            const h = wallH(park, phi), [x, z] = onWall(park, phi, run.back);
+            pos.push(x, (top ? run.y1 : run.y0)(h), z); uv.push((phi - from) / (to - from), top ? v1 : v0);
+          }
+          idx.push(k, k + 1, k + 2, k, k + 2, k + 3); k += 4;
+        }
+      }
+      p = q;
+    }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: sponsorAtlas(), color: 0xe0e0e0, side: THREE.DoubleSide }));
 }
 
 // ------------------------------------------------------------ light towers

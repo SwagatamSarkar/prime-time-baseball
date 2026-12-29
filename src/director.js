@@ -23,8 +23,8 @@ const tall = (c) => !!c && c.aspect < 1;
 /** The shot to wait for a pitch on: the camera setting, and whether you are the one pitching or batting. */
 export function preShot(m, st) {
   const pitching = m.humanPitches && !m.humanBats, batting = m.humanBats && !m.humanPitches;
-  if (st.camera === 'gameplay') return batting ? 'batter' : pitching ? 'pitcher' : 'tv';
-  return pitching ? 'mound' : batting ? 'plate' : 'tv';
+  if (st.camera === 'gameplay') return batting ? 'batter' : pitching ? 'pitcher' : 'home';
+  return 'home';
 }
 
 /** The shots. Each gets (ctx, t, opts) and returns { pos, look, hfov, ease? } where `ease` is the follow rate (per second) for position, look and lens; none means locked. */
@@ -52,13 +52,9 @@ export const SHOTS = {
     const p = c.stage.fielders?.P.root.position || { x: 0, z: MOUND_Z };
     return { pos: [p.x * 0.4 + 1.6, 2.5, MOUND_Z + 9], look: [p.x, 1.15, p.z], hfov: tall(c) ? 16 : 32 };
   },
-  // the centre-field camera over the pitcher's shoulder: the classic pitch shot
-  tv: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, 0.4], hfov: tall(c) ? 9 : 10.5 }),
-  // the same camera pulled wider for when you are batting
-  plate: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, -2], hfov: tall(c) ? 11 : 15 }),
-  // the same camera raised and widened for when you are pitching: the mound, the batter and more of the ground
-  // (a tall screen already shows plenty of ground up and down, so it is widened less, to keep the players and the zone big)
-  mound: (c) => ({ pos: [4, 14, -52], look: [0, 0, -6.5], hfov: tall(c) ? 17 : 28 }),
+  // the broadcast camera, high behind the plate: the batter and catcher in front, the pitcher, and the park and its city beyond
+  // (a wide screen keeps the same height of picture whatever its width; a tall one looks down more, to lift the plate above the buttons)
+  home: (c) => ({ pos: [0, 6, 14], look: [0, tall(c) ? -7.8 : -2.6, -22], hfov: tall(c) ? 28 : clamp(2 * Math.atan(Math.tan(19 * Math.PI / 180) * (c.aspect || 16 / 9)) * 180 / Math.PI, 50, 76) }),
   // gameplay cameras (closer, easier to judge the ball)
   batter: () => ({ pos: [0.3, 2.35, 6.2], look: [0, 1.0, -9], hfov: 52 }),
   pitcher: () => ({ pos: [0.8, 3.1, MOUND_Z - 6.5], look: [0, 1.0, 0], hfov: 38 }),
@@ -112,7 +108,7 @@ export const SHOTS = {
 };
 
 export class Director {
-  constructor() { this.name = 'tv'; this.t = 0; this.opts = {}; this.fresh = true; this.pos = new THREE.Vector3(0, 3.9, -38); this.look = new THREE.Vector3(0, 1, 0); this.hfov = 15; this.cuts = 0; }
+  constructor() { this.name = 'home'; this.t = 0; this.opts = {}; this.fresh = true; this.pos = new THREE.Vector3(0, 3.9, -38); this.look = new THREE.Vector3(0, 1, 0); this.hfov = 15; this.cuts = 0; }
   cut(name, opts = {}) { if (!SHOTS[name]) throw new Error('no shot ' + name); this.name = name; this.t = 0; this.opts = opts; this.fresh = true; this.cuts++; }
   /** Advance the camera. `ctx` = { ball: {x,y,z}, park, stage, aspect (width / height of the screen) }. */
   update(dt, ctx) {

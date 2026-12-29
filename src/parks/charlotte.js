@@ -114,5 +114,5 @@ function uptown(park, look, tier) {
 
 /** What the cameras need to know: how high a landscape screen looks in the sweep (to keep the tower tops), where the crowd
  *  shot looks on each side (left field is lawn and scoreboard), and that the outfield is open. */
-const camera = { skyY: 40, cheer: [-64, 30], depthOfField: true };
+const camera = { skyY: 40, cheer: [-64, 30] };
 export const CHARLOTTE = { seat: seatIn(BLOCKS), stands, lights: (park, look) => lights(park, look, TOWERS), scoreboard: board, backdrop: uptown, extras: (park) => markers(park), camera };

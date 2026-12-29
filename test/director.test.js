@@ -19,7 +19,7 @@ test('every shot gives finite numbers wherever the ball is', () => {
 test('a cut snaps; a tracking shot then eases after the ball', () => {
   const d = new Director(); d.cut('track'); d.update(1 / 60, fake(0, 5, -20)); const a = d.look.clone();
   d.update(1 / 60, fake(80, 10, -60)); assert.ok(d.look.distanceTo(a) > 0 && d.look.x < 70, 'eased, not snapped');
-  d.cut('tv'); d.update(1 / 60, fake()); assert.equal(d.name, 'tv'); assert.ok(d.pos.z < -30);
+  d.cut('home'); d.update(1 / 60, fake()); assert.equal(d.name, 'home'); assert.ok(d.pos.z > 10);
 });
 
 test('portrait screens get a taller field of view for the same horizontal framing', () => {
@@ -28,25 +28,23 @@ test('portrait screens get a taller field of view for the same horizontal framin
 
 test('the director follows the match phase', () => {
   const d = new Director(), st = { camera: 'broadcast' };
-  chooseShot(d, { phase: 'flight', humanBats: false, humanPitches: false }, st); assert.equal(d.name, 'tv');
+  chooseShot(d, { phase: 'flight', humanBats: false, humanPitches: false }, st); assert.equal(d.name, 'home');
   chooseShot(d, { phase: 'play' }, st); assert.equal(d.name, 'track');
   st.fielded = true; chooseShot(d, { phase: 'play' }, st); assert.equal(d.name, 'track', 'one shot for the whole play');
   st.cutscene = true; chooseShot(d, { phase: 'ready', humanBats: false, humanPitches: false }, st); assert.equal(d.name, 'track', 'a cutscene keeps the camera');
   st.cutscene = false; st.camera = 'gameplay'; chooseShot(d, { phase: 'ready', humanBats: true, humanPitches: false }, st); assert.equal(d.name, 'batter');
 });
 
-test('pitching gets the raised, wider view; batting and watching keep the TV shot', () => {
+test('pitching, batting and watching share the broadcast camera behind the plate', () => {
   const st = { camera: 'broadcast' };
-  assert.equal(preShot({ humanPitches: true, humanBats: false }, st), 'mound');
-  assert.equal(preShot({ humanPitches: false, humanBats: true }, st), 'plate');
-  for (const both of [false, true]) assert.equal(preShot({ humanPitches: both, humanBats: both }, st), 'tv');
-  assert.ok(SHOTS.mound({ aspect: 2 }).hfov > 2 * SHOTS.tv({ aspect: 2 }).hfov);
-  assert.ok(SHOTS.mound({ aspect: 0.5 }).hfov < SHOTS.mound({ aspect: 2 }).hfov, 'widened less on a tall screen');
+  for (const [p, b] of [[true, false], [false, true], [true, true], [false, false]]) assert.equal(preShot({ humanPitches: p, humanBats: b }, st), 'home');
+  const s = SHOTS.home({ aspect: 2 });
+  assert.ok(s.pos[2] > 10 && s.look[2] < 0, 'behind the plate, looking out to the field');
 });
 
 test('the camera stays on the plate through contact, then follows the ball', () => {
   const d = new Director(), st = { camera: 'broadcast' };
-  chooseShot(d, { phase: 'play', play: { t: CONTACT_HOLD / 2 } }, st); assert.equal(d.name, 'tv');
+  chooseShot(d, { phase: 'play', play: { t: CONTACT_HOLD / 2 } }, st); assert.equal(d.name, 'home');
   chooseShot(d, { phase: 'play', play: { t: CONTACT_HOLD } }, st); assert.equal(d.name, 'track');
 });
 
@@ -62,16 +60,15 @@ test('the side replay camera is clear of the dugouts and on the batter\'s front 
   }
 });
 
-test('an upright phone gets its own lens: batting wider, the rest closer, and the pitcher and batter still in the picture', () => {
-  assert.ok(SHOTS.plate({ aspect: 0.46 }).hfov > SHOTS.tv({ aspect: 0.46 }).hfov, 'batting is a little wider than the pitch zoom');
-  for (const name of ['tv', 'mound', 'midBatter', 'replaySide', 'field']) {
+test('an upright phone gets its own lens: narrower, with the pitcher, batter and catcher still in the picture', () => {
+  for (const name of ['home', 'midBatter', 'replaySide', 'field']) {
     const c = { ...fake(), aspect: 0.46 };
     assert.ok(SHOTS[name](c, 1).hfov < SHOTS[name]({ ...c, aspect: 2 }, 1).hfov, name);
   }
-  for (const name of ['tv', 'plate', 'mound']) {
+  for (const aspect of [0.46, 1.78, 2.16]) {
     const d = new Director(), cam = new THREE.PerspectiveCamera();
-    d.cut(name); d.update(1 / 60, { ...fake(), aspect: 0.46 }); d.apply(cam, 0.46); cam.updateMatrixWorld(true);
-    for (const [x, y, z] of [[0, 1.8, -18.44], [-0.82, 1.6, 0], [0.82, 1.6, 0], [0, 0.6, 1.4]]) assert.ok(Math.abs(new THREE.Vector3(x, y, z).project(cam).x) < 0.95, `${name} ${x},${z}`);
+    d.cut('home'); d.update(1 / 60, { ...fake(), aspect }); d.apply(cam, aspect); cam.updateMatrixWorld(true);
+    for (const [x, y, z] of [[0, 1.8, -18.44], [-0.82, 1.6, 0], [0.82, 1.6, 0], [0, 0.6, 1.4]]) { const v = new THREE.Vector3(x, y, z).project(cam); assert.ok(Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.9, `${aspect}: ${x},${z} at ${v.x.toFixed(2)},${v.y.toFixed(2)}`); }
   }
 });
 

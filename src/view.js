@@ -7,6 +7,8 @@ import { splitFor, sideOf } from '@prime-time/engine/stadium/crowd.js';
 import { MOUND_Z, BASE_DIST, BASES, FIELD_POS } from './field.js';
 import { wallR, wallH, polar } from './wall.js';
 import { CHARLOTTE } from './parks/charlotte.js';
+import { seating, seatIn, boards, markers, lambert } from './parks/kit.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lookFor } from './look.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -23,6 +25,12 @@ export const cameraFor = (park) => SIGNATURE[park?.id]?.camera || {};
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
 const S = 320, CZ = -70;                       // the turf plane: S metres square, centred on z = CZ
+
+/** A park's colours turned up for the screen: greener turf, warmer dirt, a richer wall. The park's own numbers are left alone. */
+export function vivid(park) {
+  const lift = (c, s, l) => new THREE.Color(c).offsetHSL(0, s, l).getHex(), L = park.look;
+  return { ...park, look: { ...L, grass: lift(L.grass, 0.14, 0.04), grass2: lift(L.grass2, 0.15, 0.07), dirt: lift(L.dirt, -0.07, 0.08), wall: lift(L.wall, 0.18, 0.05), stands: lift(L.stands, 0.08, 0.04) } };
+}
 
 /** The turf painted from above: foul ground, mown stripes, infield dirt, base paths, chalk, warning track, with the concrete beyond the wall. */
 export function paintField(park, px = 6) {
@@ -65,15 +73,16 @@ function ribbon(points) {       // [{a:[x,y,z], b:[x,y,z]}] -> a triangle strip
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
-function buildWall(park) {
+function buildWall(park, rich) {
   const grp = new THREE.Group(), L = park.look, STEP = 3, a = [], top = [], pad = [];
   for (let p = -180; p <= 180; p += STEP) {
     const r = wallR(park, p), h = wallH(park, p), [x, z] = polar(r, p);
-    a.push({ a: [x, 0, z], b: [x, h, z] }); top.push({ a: [x, h, z], b: [x, h + 0.28, z] });
-    const [x2, z2] = polar(r - 0.06, p); pad.push({ a: [x2, 0, z2], b: [x2, Math.min(h, 1.0), z2] });
+    a.push({ a: [x, 0, z], b: [x, h, z] }); top.push({ a: [x, h, z], b: [x, h + (rich ? 0.34 : 0.28), z] });
+    const [x2, z2] = polar(r - 0.06, p); pad.push({ a: [x2, 0, z2], b: [x2, Math.min(h, 0.3), z2] });
   }
   const dbl = (c, extra = {}) => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, ...extra });
   grp.add(new THREE.Mesh(ribbon(a), dbl(L.wall)), new THREE.Mesh(ribbon(top), dbl(L.wallTop)));
+  if (rich) grp.add(new THREE.Mesh(ribbon(pad), dbl(new THREE.Color(L.wall).offsetHSL(0, 0, -0.12).getHex())));
   // foul poles: a yellow pole at each line, taller than the wall
   for (const s of [-1, 1]) { const [x, z] = polar(wallR(park, s * 45), s * 45), h = wallH(park, s * 45); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 14, 6), new THREE.MeshLambertMaterial({ color: 0xf6d02a })); m.position.set(x, h + 6, z); grp.add(m); }
   // the distance numbers on the wall in a few places
@@ -104,6 +113,24 @@ function buildStands(park) {
   return grp;
 }
 
+/** The same tiers as blocks of steps, for Standard and High. A small park's deep outfield is a lawn. */
+function blocksFor(park) {
+  const n = tiersFor(park), open = park.cap < 0.4, out = [];
+  [[2.2, 9, 0.62, 14], [13, 10, 0.7, 13], [26, 9, 0.8, 11]].slice(0, n).forEach(([back, depth, rise, rows], t) => {
+    const b = { back, depth, rise, rows, y: (h) => h + 1.3 + t * 3.4, share: 1 / n };
+    if (!open) out.push({ ...b, id: t ? 'upper' + t : 'lower', from: -180, to: 180 });
+    else out.push({ ...b, id: 'lower' + t, from: 38, to: 180, share: 0.42 / n }, { ...b, id: 'lowerL' + t, from: -180, to: -38, share: 0.42 / n }, { ...b, id: 'lawn' + t, from: -38, to: 38, rows: 1, rise: 0.25, lawn: true, share: 0.16 / n });
+  });
+  return out;
+}
+/** Sponsors along the outfield wall, and on the front of the second deck where there is one. */
+function buildBoards(park, own) {
+  const marks = [-42, -23, 0, 23, 42], tall = (h) => Math.min(h - 0.15, 2.1), low = (h) => Math.min(h - 0.15, 1.5);
+  const runs = [{ from: -44.5, to: 44.5, back: -0.12, y0: () => 0.32, y1: tall, skip: marks }, { from: 46, to: 128, back: -0.12, y0: () => 0.32, y1: low }, { from: -128, to: -46, back: -0.12, y0: () => 0.32, y1: low }];
+  if (!own && tiersFor(park) > 1) runs.push({ from: -180, to: 180, back: 12.85, y0: (h) => h + 2.7, y1: (h) => h + 4.5 });
+  return boards(park, runs);
+}
+
 /** A random seat in the tiers of a park drawn from its numbers. */
 function anySeat(park, tiers, rnd) {
   let phi, t, tries = 0;
@@ -112,16 +139,29 @@ function anySeat(park, tiers, rnd) {
   const [x, z] = polar(r, phi);
   return { x, z, phi, y: open ? s.y : standY(park, phi, t, r).y };
 }
-const CROWD_COUNT = { low: 1400, standard: 4200, high: 8000 };
-function buildCrowd(park, tier, home, away, rnd, own) {
+const CROWD_COUNT = { low: 1400, standard: 4800, high: 11000 };
+/** One spectator. Low is a single box. Standard adds a head on the shoulders; High adds arms too. `aSkin` marks what is skin. */
+function spectator(tier) {
+  const part = (g, skin) => { g.setAttribute('aSkin', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(skin), 1)); return g; };
+  const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+  if (tier === 'low') return part(box(0.46, 0.8, 0.36, 0, 0.4, 0), 0);
+  const torso = box(0.44, 0.62, 0.3, 0, 0.36, 0), p = torso.attributes.position;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.3) p.setX(i, p.getX(i) * 0.72);      // shoulders wider than the waist
+  const parts = [part(torso, 0), part(box(0.25, 0.27, 0.25, 0, 0.84, 0), 1)];
+  if (tier === 'high') for (const s of [-1, 1]) parts.push(part(box(0.11, 0.46, 0.13, s * 0.28, 0.4, 0.02), 0));
+  const g = mergeGeometries(parts); parts.forEach((q) => q.dispose()); return g;
+}
+function buildCrowd(park, tier, home, away, rnd, seat) {
   const n = Math.max(240, Math.round((CROWD_COUNT[tier] || 4200) * park.cap)), tiers = tiersFor(park);
-  const geo = new THREE.BoxGeometry(0.46, 0.8, 0.36).translate(0, 0.4, 0);
+  const geo = spectator(tier);
   const side = new Float32Array(n), phase = new Float32Array(n), ang = new Float32Array(n);
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const uni = { uMood: { value: new THREE.Vector3() }, uTime: { value: 0 }, uWave: { value: -9 } };
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uMood = uni.uMood; sh.uniforms.uTime = uni.uTime; sh.uniforms.uWave = uni.uWave;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSide; attribute float aPhase; attribute float aAng; uniform vec3 uMood; uniform float uTime; uniform float uWave;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSkin; attribute float aSide; attribute float aPhase; attribute float aAng; uniform vec3 uMood; uniform float uTime; uniform float uWave;')
+      .replace('#include <color_vertex>', `#include <color_vertex>
+        if (aSkin > 0.5) { vColor.rgb = mix(vec3(0.72, 0.45, 0.28), vec3(0.16, 0.08, 0.045), fract(aPhase * 7.31)); }`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float m = aSide < 0.5 ? uMood.z : (aSide < 1.5 ? uMood.x : uMood.y);
         float up = max(m, 0.0) * abs(sin(uTime * 7.0 + aPhase)) * 0.34;
@@ -136,7 +176,7 @@ function buildCrowd(park, tier, home, away, rnd, own) {
   const neutrals = [0x8a93a0, 0xb0b6bf, 0x5f7a96, 0xa86a5a, 0xd9d2c0, 0x6a8a6a, 0x3c4452, 0xc9a45a];
   const upAxis = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < n; i++) {
-    const { x, y, z, phi } = own ? own.seat(park, rnd) : anySeat(park, tiers, rnd);
+    const { x, y, z, phi } = seat ? seat(park, rnd) : anySeat(park, tiers, rnd);
     q.setFromAxisAngle(upAxis, Math.atan2(-x, -(z + 20)));
     pos.set(x, y + 0.05, z); tmp.compose(pos, q, sc); mesh.setMatrixAt(i, tmp);
     const sd = sideOf(rnd(), split); side[i] = sd; phase[i] = rnd() * TAU; ang[i] = phi * Math.PI / 180;
@@ -163,10 +203,10 @@ function buildLights(park, look) {
 }
 
 function buildScoreboard(park, home, away) {
-  const cv = canvas(512, 224), tex = new THREE.CanvasTexture(cv), g = cv.getContext('2d');
+  const cv = canvas(512, 224), tex = new THREE.CanvasTexture(cv), g = cv.getContext('2d'); tex.colorSpace = THREE.SRGBColorSpace;
   const board = new THREE.Mesh(new THREE.BoxGeometry(24, 10.5, 0.8), [0, 0, 0, 0, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshLambertMaterial({ color: 0x22262c })].map((m) => m || new THREE.MeshLambertMaterial({ color: 0x22262c })));
   const R = wallR(park, 0) + 7, hh = wallH(park, 0);
-  board.position.set(0, hh + 8, -R); board.rotation.y = 0; board.lookAt(0, hh + 8, 0); board.rotateY(0);
+  board.position.set(0, hh + 11.5, -R); board.rotation.y = 0; board.lookAt(0, hh + 11.5, 0);   // over the heads of the front rows board.rotateY(0);
   const draw = (info = {}) => {
     g.fillStyle = '#0b0f14'; g.fillRect(0, 0, 512, 224);
     g.fillStyle = '#' + (park.look.wallTop >>> 0).toString(16).padStart(6, '0'); g.fillRect(0, 0, 512, 26);
@@ -190,7 +230,7 @@ function buildDiamond(park) {
   // dugouts and the backstop
   const conc = new THREE.MeshLambertMaterial({ color: 0x59606a });
   for (const s of [-1, 1]) { const d = new THREE.Mesh(new THREE.BoxGeometry(12, 1.5, 2.6), conc); d.position.set(s * 20, 0.55, 8); grp.add(d); const roof = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.2, 3), new THREE.MeshLambertMaterial({ color: park.look.wall })); roof.position.set(s * 20, 2.0, 8); grp.add(roof); }
-  const net = new THREE.Mesh(new THREE.PlaneGeometry(26, 9), new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); net.position.set(0, 4.5, 15); grp.add(net);
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(26, 9), new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); net.position.set(0, 4.5, 23); grp.add(net);
   return grp;
 }
 
@@ -200,7 +240,7 @@ export function buildSky(look) {
   const cv = canvas(8, 256), g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
   gr.addColorStop(0, hexs(look.top)); gr.addColorStop(0.55, hexs(look.mid)); gr.addColorStop(0.92, hexs(look.horizon)); gr.addColorStop(1, hexs(look.fog));
   g.fillStyle = gr; g.fillRect(0, 0, 8, 256);
-  const tex = new THREE.CanvasTexture(cv);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })); dome.rotation.y = 0;
   dome.scale.y = 0.8; grp.add(dome);
   if (look.bodyR > 0) {
@@ -317,14 +357,24 @@ export function buildSkyline(style, look, rnd) {
 /**
  * Build a whole ballpark. `opts`: { tier, time, weather, home, away, seed }. Returns { group, look, crowd, board, step(now, dt, mood), rain, dispose }.
  */
-export function buildPark(park, { tier = 'standard', time = 'day', weather = 'clear', home, away, seed = 1 } = {}) {
+/** Which parts of a group throw shadows and which catch them. */
+export function shade(obj, cast = true, receive = true) {
+  obj.traverse((o) => { if (o.isMesh && !o.material.transparent) { o.castShadow = cast; o.receiveShadow = receive; } });
+  return obj;
+}
+export function buildPark(base, { tier = 'standard', time = 'day', weather = 'clear', home, away, seed = 1 } = {}) {
+  const park = vivid(base), rich = tier !== 'low';
   const look = lookFor(time, weather), grp = new THREE.Group(), rnd = forkRng(seed, 'park-view:' + park.id);
-  const tex = new THREE.CanvasTexture(paintField(park, tier === 'low' ? 3.5 : tier === 'high' ? 8 : 5.5)); tex.anisotropy = 4;
-  const turf = new THREE.Mesh(new THREE.PlaneGeometry(S, S), new THREE.MeshLambertMaterial({ map: tex })); turf.rotation.x = -Math.PI / 2; turf.position.set(0, 0, CZ); grp.add(turf);
+  const tex = new THREE.CanvasTexture(paintField(park, tier === 'low' ? 3.5 : tier === 'high' ? 8 : 5.5)); tex.anisotropy = rich ? 16 : 4; tex.colorSpace = THREE.SRGBColorSpace;
+  const turf = new THREE.Mesh(new THREE.PlaneGeometry(S, S), new THREE.MeshLambertMaterial({ map: tex })); turf.rotation.x = -Math.PI / 2; turf.position.set(0, 0, CZ); turf.receiveShadow = true; grp.add(turf);
   const own = SIGNATURE[park.id];
-  grp.add(buildWall(park), own ? own.stands(park) : buildStands(park), buildDiamond(park), own ? own.lights(park, look) : buildLights(park, look));
-  const crowd = buildCrowd(park, tier, home, away, rnd, own); grp.add(crowd.mesh);
-  const board = (own ? own.scoreboard : buildScoreboard)(park, home, away); grp.add(board.mesh);
+  const blocks = !own && rich ? blocksFor(park) : null;
+  const stands = own ? own.stands(park) : blocks ? seating(park, blocks).mesh(lambert()) : buildStands(park);
+  grp.add(shade(buildWall(park, rich)), shade(stands), shade(buildDiamond(park)), shade(own ? own.lights(park, look) : buildLights(park, look), true, false));
+  grp.add(buildBoards(park, own));
+  if (!own) grp.add(markers(park));
+  const crowd = buildCrowd(park, tier, home, away, rnd, own ? own.seat : blocks && seatIn(blocks)); crowd.mesh.receiveShadow = true; grp.add(crowd.mesh);
+  const board = (own ? own.scoreboard : buildScoreboard)(park, home, away); grp.add(shade(board.mesh, true, false));
   const city = own ? own.backdrop(park, look, tier) : buildSkyline(park.skyline, look, rnd); grp.add(city);
   const facing = new THREE.Vector3();
   if (own?.extras) grp.add(own.extras(park));
