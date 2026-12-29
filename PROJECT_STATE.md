@@ -1,14 +1,14 @@
 # Project state: Prime Time Baseball
 
-Dec 29, 2026, version 0.28.0, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
+Dec 29, 2026, version 0.29.0, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
 
 ## Built
-Pitching changes (three relievers a club, pitchers who tire, a computer manager). Pinch hitters (three bench bats a club). Bunts (a sacrifice or for a hit). Stolen bases and pickoffs, with a slide or a dive into the base on those plays (not yet on batted balls). Modern MLB rules (simplified) in `src/rules/`, a "why" line for surprising calls, suggested plays and a rules guide. Full 3 or 9 inning games (you pitch and bat; fielding and running are automatic), 15 parks, 15 clubs, day, dusk and night, four kinds of weather, TV presentation, replays, daily game and share links.
+Pitching changes (three relievers a club, pitchers who tire, a computer manager). Pinch hitters (three bench bats a club). Bunts (a sacrifice or for a hit). Stolen bases and pickoffs, with a slide or a dive into the base on those plays (not yet on batted balls). Modern MLB rules (simplified) in `src/rules/`, a "why" line for surprising calls, suggested plays and a rules guide. Full 3 or 9 inning games (you pitch and bat; fielding and running are automatic), 15 parks (Charlotte's built to its own plan), 15 clubs, day, dusk and night, four kinds of weather, TV presentation, replays, daily game and share links.
 
 Every player is on the shared rig with the smooth body, with a Graphics setting for how finely. A raised pitching camera, a field radar, drag-to-aim touch controls and a phone layout with no listed faults. Batting help (control hints, a swing timing ring, swing feedback), momentum and pressure on the score bug, and a menu with a matchup card.
 
 ## Not built
-Pinch runners, signature stadiums, recorded sound.
+Pinch runners, signature stadiums for the other 14 parks, recorded sound.
 
 ## Known faults
 - Players are small in the after-hit view, and the new figures are thinner than the old ones there. A deep fly can leave the top of the picture (a ring marks it at the edge).
@@ -19,6 +19,8 @@ Pinch runners, signature stadiums, recorded sound.
 
 - A left-handed pitcher is drawn throwing right-handed.
 - Inside-the-park home runs and errors are far more common than in real baseball.
+
+- At the other two- and three-deck parks the home run camera may sit under a stand, as it did at Charlotte.
 
 ## Never verified
 A real phone or laptop GPU, audio by ear, touch controls with real thumbs.

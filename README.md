@@ -36,7 +36,7 @@ Put the gold ring on the ball and press **just before** it arrives: the bat take
 | Esc or P | pause |
 
 ## Where it stands
-Version 0.28.0, being upgraded one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). Done: the rules engine, the new figures for every player ([notes](docs/Figure%20sample.md)), reworked cameras and phone controls, batting help and a new menu. Also done: stolen bases, pickoffs, bunts, pinch hitters and pitching changes. Next: a Charlotte park and the other stadiums, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+Version 0.29.0, being upgraded one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). Done: the rules engine, the new figures for every player ([notes](docs/Figure%20sample.md)), reworked cameras and phone controls, batting help and a new menu. Also done: stolen bases, pickoffs, bunts, pinch hitters and pitching changes. Charlotte's Crown Field is the first park built to its own plan. Next: the other parks, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
 
 ## Running it
 ```
@@ -52,7 +52,7 @@ Checks: `npm run check` runs what CI runs (the browser parts need Playwright: se
 ## Layout
 - `src/field.js` geometry and the 15 parks; `teams.js` 15 clubs, their benches and bullpens; `look.js` light and weather
 - `src/physics.js pitch.js bat.js play.js game.js` the pure, seeded, fixed-step sim; `src/rules/` the rules engine, the only code that decides outs, runs and the count
-- `src/view.js players.js stage.js` ballpark, figures and per-frame staging; `src/rigfigures.js` every player on the shared rig; `src/radar.js` the field radar
+- `src/view.js players.js stage.js` ballpark, figures and per-frame staging; `src/parks/` parks built to their own plan; `src/wall.js` the wall line; `src/rigfigures.js` every player on the shared rig; `src/radar.js` the field radar
 - `src/coach.js` control hints, swing cue and feedback; `src/pressure.js` pressure and momentum (both screen only)
 - `src/broadcast.js director.js main.js index.html` TV graphics, cameras, orchestrator, menu
 - `src/audio.js shareplay.js states.js` sound, daily game and links, screens
