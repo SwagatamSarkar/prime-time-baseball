@@ -1,15 +1,16 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 29, 2026, at 0.29.0 (Crown Field, engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 29, 2026, at 0.29.1 (Crown Field approved and merged, engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-1. **Ask for the owner's play test** of stolen bases and pickoffs: does the STEAL button give enough time, and do the runner and the catcher's throw look right in motion? The owner approved the frames and had PR 32 merged.
-2. **Menu ideas from cricket** (looked at Dec 29, waiting for the owner to pick): the Daily button names the day's matchup; a "your record" line; the two folded sections become small tiles. Series, tournament and nets are out of scope.
-3. **Step 5 is built** (steals, bunts, pinch hitters, and pitching changes in 0.28.0). Its gate still needs the owner to play 9 innings. `node tools/bunts.mjs`, `pinch.mjs` and `bullpen.mjs` measure what the computer does. Pinch runners are not planned. Stamina and tiredness are in `src/bullpen.js`.
-4. **Charlotte park** (step 7, 0.29.0): built in `src/parks/charlotte.js` (with a depth of field on High on computers only, `?flat` turns it off), waiting for the owner to approve frames. Its pull request is not to be merged before that. After approval: the other parks in batches of three or four. A park of its own goes in `SIGNATURE` in `src/view.js`; keep camera settings there, not in `PARKS` (which is fingerprinted).
+1. **Next: the other 14 parks, in batches of three or four** (step 7). Suggested first batch: Bayfront, Northside, Gateway, Midtown. Each gets its own wall, stands, lights, scoreboard and landmark. The shared builders (`Batch`, stands, markers, lights, scoreboard, trees, the city's haze) are still inside `src/parks/charlotte.js`: move them to a shared file first and check Crown Field's frames do not change. A park of its own goes in `SIGNATURE` in `src/view.js`; keep camera settings there, not in `PARKS` (which is fingerprinted). Show frames and wait for approval before merging.
+2. **Open question:** the depth of field (High, computers only) softens the city and the scoreboard in play; `?flat` turns it off. The owner found it looked out of focus in the README pictures (retaken without it in 0.29.1). Ask whether to keep it in the game; do not give new parks one until then.
+3. **Ask for the owner's play test** of stolen bases and pickoffs: does the STEAL button give enough time, and do the runner and the catcher's throw look right in motion? The owner approved the frames and had PR 32 merged.
+4. **Menu ideas from cricket** (looked at Dec 29, waiting for the owner to pick): the Daily button names the day's matchup; a "your record" line; the two folded sections become small tiles. Series, tournament and nets are out of scope.
+5. **Step 5 is built** (steals, bunts, pinch hitters, and pitching changes in 0.28.0). Its gate still needs the owner to play 9 innings. `node tools/bunts.mjs`, `pinch.mjs` and `bullpen.mjs` measure what the computer does. Pinch runners are not planned. Stamina and tiredness are in `src/bullpen.js`.
 
 **Owed by the owner:**
-- Approve Crown Field, and say whether the Uptown towers are in the right places (they were placed from memory of the street grid).
+- Say whether the Uptown towers are in the right places (they were placed from memory of the street grid).
 - Does pitching feel too hard now (0.27.0: the computer scores more against you)?
 - A play test of pitching changes (0.28.0: does a tired pitcher feel it, and is the button easy to find?).
 - A play test of stolen bases (0.23.0), bunts (0.25.0) and pinch hitters (0.26.0: is 3 seconds enough to reach PINCH HIT?).

@@ -1,5 +1,6 @@
 // The pictures in the README and the link preview, all made from the game itself and drawn text: docs/banner.jpg (1280x640, the
 // same bytes as public/og.jpg), docs/screenshots/*.jpg and the touch icon from public/icon.svg. No outside art or fonts.
+// The depth of field is off (?flat): in a still picture it only looks out of focus. Desktop frames are taken at 2x.
 // Usage: npm run build && node tools/make_art.cjs   (env: see tools/lib/browser.cjs; GL=metal looks best on a Mac)
 const fs = require('fs'), path = require('path');
 const { open } = require('./lib/browser.cjs');
@@ -21,12 +22,12 @@ const banner = (frame) => `<!doctype html><meta charset="utf-8"><style>
   fs.mkdirSync(SHOTS, { recursive: true });
   const { base, browser, close } = await open('art');
   const errors = [];
-  /** A page with a game on it. `setup` = { home, time, human, camera }. */
-  async function game({ home = 'lynxes', time = 'dusk', human = 'home', camera = 'broadcast', viewport = { width: 1280, height: 720 }, phone = false } = {}) {
-    const ctx = await browser.newContext({ viewport, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone });
+  /** A page with a game on it. `setup` = { time, human, camera }. */
+  async function game({ time = 'dusk', human = 'home', camera = 'broadcast' } = {}) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
     const page = await ctx.newPage(); page.setDefaultTimeout(90000); page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(`${base}?quality=${phone ? 'standard' : 'high'}&time=${time}&weather=clear&cuts=off&seed=7`); await page.locator('#play').waitFor({ state: 'visible' });
-    await page.evaluate(({ home, human, camera }) => { const b = window.__baseball; b.cfg.camera = camera; b.start({ away: 'coyotes', home, innings: 9, seed: 7, human }); }, { home, human, camera });
+    await page.goto(`${base}?quality=high&flat&time=${time}&weather=clear&cuts=off&seed=7`); await page.locator('#play').waitFor({ state: 'visible' });
+    await page.evaluate(({ human, camera }) => { const b = window.__baseball; b.cfg.camera = camera; b.start({ away: 'coyotes', home: 'lynxes', innings: 9, seed: 7, human }); }, { human, camera });
     await page.waitForTimeout(600); await page.evaluate(() => window.__baseball.skip()); await page.waitForTimeout(4500);
     return page;
   }
@@ -38,18 +39,11 @@ const banner = (frame) => `<!doctype html><meta charset="utf-8"><style>
     await page.waitForTimeout(400);
   }
 
-  let p = await game(); await sweep(p, 5.6); await save(p, 'crown-dusk');
-  const frame = 'data:image/png;base64,' + (await p.screenshot()).toString('base64');
+  let p = await game(); await sweep(p, 5.6);
+  const frame = 'data:image/png;base64,' + (await p.screenshot()).toString('base64');       // behind the banner
   await p.context().close();
   p = await game({ time: 'night' }); await sweep(p, 7.4); await save(p, 'crown-night'); await p.context().close();
   p = await game({ human: 'away', camera: 'gameplay', time: 'day' }); await save(p, 'batting'); await p.context().close();
-  p = await game({ home: 'gulls', time: 'day' }); await p.evaluate(() => window.__baseball.lock('mound')); await p.waitForTimeout(400); await save(p, 'pitching'); await p.context().close();
-  for (const [name, o] of [['phone-pitching', {}], ['phone-batting', { human: 'away', camera: 'gameplay' }]]) {
-    p = await game({ ...o, time: 'day', viewport: { width: 390, height: 844 }, phone: true }); await save(p, name); await p.context().close();
-  }
-  // the menu, with Charlotte at home
-  const m = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  await m.goto(`${base}?quality=high&time=dusk&weather=clear&home=lynxes`); await m.locator('#play').waitFor({ state: 'visible' }); await m.waitForTimeout(5000); await save(m, 'menu'); await m.close();
 
   const b = await browser.newPage({ viewport: { width: 1280, height: 640 } });
   await b.setContent(banner(frame)); await b.waitForTimeout(300);
