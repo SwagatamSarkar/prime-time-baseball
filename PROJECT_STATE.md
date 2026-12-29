@@ -1,6 +1,6 @@
 # Project state: Prime Time Baseball
 
-Dec 28, 2026, version 0.22.0, engine v0.23.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
+Dec 28, 2026, version 0.22.1, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
 
 ## Built
 Modern MLB rules (simplified) in `src/rules/`, a "why" line for surprising calls, suggested plays and a rules guide. Full 3 or 9 inning games (you pitch and bat; fielding and running are automatic), 15 parks, 15 clubs, day, dusk and night, four kinds of weather, TV presentation, replays, daily game and share links.
