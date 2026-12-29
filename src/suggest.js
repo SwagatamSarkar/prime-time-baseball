@@ -2,8 +2,8 @@
 // Each idea is offered only if the rules allow it and the game can already do it (`can`, a list of action types).
 import { legalActions, battingSide, fieldingSide } from './rules/index.js';
 
-/** What the game can perform today. Steals, bunts and substitutions join this list in the depth step. */
-export const GAME_CAN = ['intentionalWalk'];
+/** What the game can perform today. Bunts and substitutions join this list in the depth step. */
+export const GAME_CAN = ['intentionalWalk', 'steal'];
 
 /**
  * `ctx`: speed(id) 0..1 for a runner, power 0..1 of the batter, pitches thrown by the pitcher.

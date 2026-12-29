@@ -56,8 +56,8 @@ test('suggestion: walk the big hitter late with first base open', () => {
 });
 test('suggestions are offered only for what the game can do', () => {
   const g = at({ bases: bases('a') });
-  assert.deepEqual(suggest(g, { speed: () => 0.9 }), []);
-  assert.equal(suggest(g, { speed: () => 0.9 }, ['steal'])[0].action, 'steal');
+  assert.deepEqual(suggest(g, { speed: () => 0.9 }, ['intentionalWalk']), []);
+  assert.equal(suggest(g, { speed: () => 0.9 })[0].action, 'steal');
 });
 
 test('why: a force out at second is flagged as surprising', () => {

@@ -4,6 +4,7 @@
 //   meter   -> a person's release meter is running
 //   windup  -> the pitcher's delivery, up to the release
 //   flight  -> the ball is on its way; the batter may swing (a person) or has decided already (the AI)
+//   steal   -> a runner went on the pitch and the catcher is throwing (steal.js)
 //   play    -> the ball is in play: fielders, throws and runners (play.js)
 //   result  -> the call or the result is on the screen
 //   between -> a half-inning ends
@@ -15,7 +16,8 @@ import { STEP, launch } from './physics.js';
 import { PITCH_TYPES, makePitch, isStrike, chooseAiPitch, errorRadius, scatter } from './pitch.js';
 import { judgeSwing, aiSwing, gauss, SWING_LAG, assistedAim } from './bat.js';
 import { startPlay, stepPlay } from './play.js';
-import { parkById } from './field.js';
+import { parkById, BASE_DIST } from './field.js';
+import { stealFrom, runTime, throwTime, stealAt, stealChance } from './steal.js';
 import { teamById, rosterOf, fieldersOf, DIFFICULTY, normalizeDifficulty } from './teams.js';
 import * as R from './rules/index.js';
 
@@ -36,7 +38,8 @@ export class Match {
     for (const s of R.SIDES) for (const p of [...this.rosters[s].lineup, this.rosters[s].pitcher]) this.players[p.id] = p;
     this.g = R.newGame({ innings: this.opts.innings, profile: R.profileFor(this.teams.home.level) });
     this.t = 0; this.events = []; this.phase = 'ready'; this.timer = 0.9; this.pitch = null; this.play = null; this.swung = null; this.aiPlan = null;
-    this.banner = null; this.pitchCount = 0; this.stats = { pitches: { away: 0, home: 0 }, strikeouts: { away: 0, home: 0 }, walks: { away: 0, home: 0 } };
+    this.banner = null; this.pitchCount = 0; this.stats = { pitches: { away: 0, home: 0 }, strikeouts: { away: 0, home: 0 }, walks: { away: 0, home: 0 }, steals: { away: 0, home: 0 }, caught: { away: 0, home: 0 } };
+    this.stealOrder = false; this.running = null; this.throwDown = null; this.held = null;
     this.sel = { type: 'FB', aim: [0, 0.8] };            // what a person has chosen to throw
     this.reticle = [0, 0.8];                              // where a person is aiming the bat
     this.meterT = 0; this.release = 0.3; this.lastBatter = null; this.lastPitchInfo = null; this.history = [];
@@ -63,8 +66,38 @@ export class Match {
   newBatter() {
     this.sel.type = this.pitcher.types[0];
     this.swung = null; this.aiPlan = null; this.pitch = null;
+    this.running = null; this.throwDown = null; this.lastResult = null;
     this.phase = 'ready'; this.timer = this.humanPitches ? 0.2 : 0.9;
     this.emit('batter', { batter: this.batter, side: this.batting });
+  }
+
+  // ------------------------------------------------------------------ the runners
+  /** May the person batting send (or hold) a runner now? */
+  canOrderSteal() {
+    if (!this.humanBats || this.g.over || !stealFrom(this.g)) return false;
+    return ['ready', 'meter'].includes(this.phase) || (this.phase === 'result' && !this.endKind && !this.throwDown);
+  }
+  /** Turns the steal on or off for the coming pitch. It is too late once the delivery has begun. */
+  orderSteal() {
+    if (!this.canOrderSteal()) return false;
+    this.stealOrder = !this.stealOrder;
+    return true;
+  }
+  /** The runner breaks. `early` is how much shorter this delivery is than the computer's, so both give the same race. */
+  breakForBase(early) {
+    const from = stealFrom(this.g);
+    if (!from) { this.stealOrder = false; return; }
+    const id = this.g.bases[from - 1], speed = (this.players[id] || { speed: 0.5 }).speed;
+    this.running = { id, from, t: 0, total: runTime(speed, from, Math.max(0.2, 0.43 + gauss(rand) * 0.08)) - early };
+    this.emit('runnerGoes', { from });
+  }
+  /** The computer decides for its own side, once a pitch. */
+  aiWantsSteal() {
+    const from = stealFrom(this.g);
+    if (!from) return false;
+    const speed = (this.players[this.g.bases[from - 1]] || { speed: 0.5 }).speed;
+    const p = stealChance(this.g, speed, this.g.score[this.batting] - this.g.score[this.fielding]);
+    return p > 0 && rand() < p;
   }
 
   // ------------------------------------------------------------------ the pitcher
@@ -94,6 +127,8 @@ export class Match {
     const target = scatter(rand, aim, rad);
     this.pendingPitch = { type, aim, target, release };
     this.phase = 'windup'; this.timer = delay; this.emit('windup', { human: this.humanPitches, release });
+    if (!this.humanBats || this.autoSteals) this.stealOrder = this.aiWantsSteal();
+    if (this.stealOrder) this.breakForBase(Math.max(0, WINDUP - delay));
   }
   releaseNow() {
     const { type, target, release } = this.pendingPitch, p = this.pitcher;
@@ -128,12 +163,14 @@ export class Match {
   // ------------------------------------------------------------------ one step
   step() {
     const dt = STEP; this.t += dt;
+    if (this.running && (this.phase === 'windup' || this.phase === 'flight' || this.phase === 'steal')) this.running.t += dt;
     switch (this.phase) {
       case 'ready': this.timer -= dt; if (this.timer <= 0 && !this.humanPitches) { if (this.aiWantsWalk()) this.walkOnPurpose(); else this.aiStartPitch(); } break;
       case 'meter': this.meterT += dt; if (this.meterT / METER_T > 1.04) this.pitchRelease(); break;
       case 'windup': this.timer -= dt; if (this.timer <= 0) this.releaseNow(); break;
       case 'flight': this.stepFlight(dt); break;
       case 'play': this.stepPlayPhase(); break;
+      case 'steal': this.throwDown.t += dt; if (this.throwDown.t >= this.throwDown.dur) this.settleSteal(); break;
       case 'result': case 'between': this.timer -= dt; if (this.timer <= 0) this.afterResult(); break;
       default: break;
     }
@@ -163,7 +200,7 @@ export class Match {
     if (this.phase !== 'ready' || !this.humanPitches) return false;
     this.walkOnPurpose(); return true;
   }
-  walkOnPurpose() { this.swung = null; this.pitchEnded(this.rule({ type: 'intentionalWalk', runnerId: this.batter.id }), 'Intentional walk', 'walk'); }
+  walkOnPurpose() { this.swung = null; this.stealOrder = false; this.pitchEnded(this.rule({ type: 'intentionalWalk', runnerId: this.batter.id }), 'Intentional walk', 'walk'); }
   /** The computer walks a big hitter late in a close game with first base open and a runner in scoring position. */
   aiWantsWalk() {
     const g = this.g, lead = g.score[this.fielding] - g.score[this.batting];
@@ -189,7 +226,10 @@ export class Match {
     const p = this.pitch.at(s.tc), from = [clamp(p[0], -0.7, 0.7), clamp(p[1], 0.25, 1.5), clamp(p[2], -1.1, -0.15)];
     const b = j.ball, ball = launch(b.ev, b.la, b.phi, b.backspin, from);
     const fielders = fieldersOf(this.teams[this.fielding]);
-    const runners = this.g.bases.map((id, i) => id && { id, base: i + 1, speed: (this.players[id] || { speed: 0.5 }).speed }).filter(Boolean);
+    // a runner who went on the pitch starts the play part of the way there
+    const run = this.running, gone = (id) => (run && run.id === id ? stealAt(run) / BASE_DIST : 0);
+    const runners = this.g.bases.map((id, i) => id && { id, base: i + 1, speed: (this.players[id] || { speed: 0.5 }).speed, lead: gone(id) }).filter(Boolean);
+    this.running = null; this.stealOrder = false;
     this.play = startPlay({ ball, park: this.park, fielders, runners, batter: { id: this.batter.id, speed: this.batter.speed }, outsBefore: this.g.outs, rnd: rand, diff: this.diff });
     this.play.la = b.la; this.play.ev = b.ev; this.play.q = j.q;
     this.phase = 'play'; this.lastPlay = { ev: b.ev, la: b.la, phi: b.phi, q: j.q };
@@ -226,9 +266,32 @@ export class Match {
     const fielding = turned ? this.batting : this.fielding, batting = R.other(fielding);
     if (r && (r.kind === 'strikeout' || r.kind === 'droppedThird')) this.stats.strikeouts[fielding]++;
     if (r && (r.kind === 'walk' || r.kind === 'ibb')) this.stats.walks[fielding]++;
+    const run = this.running; this.stealOrder = false;
+    const onBase = run && !(r && (r.end || ['walk', 'hbp', 'ibb', 'droppedThird'].includes(r.kind))) && g.bases[run.from - 1] === run.id && R.canSteal(g, run.from);
+    if (onBase) { this.throwToBase({ r }); return; }
+    this.running = null;
     if (r) this.result(r.label === 'Strikeout' ? (this.swung ? 'Strikeout swinging' : 'Strikeout looking') : r.label, r.kind, r, null);
     else this.result(`${text} · ${R.countText(g)}`, kind, null, null);
     if (r && r.runs) this.scored(r.runs, batting);
+  }
+
+  /** A pitch with a runner going: the catcher throws down, and the call waits for the tag. */
+  throwToBase(held) {
+    const { from } = this.running, catcher = fieldersOf(this.teams[this.fielding]).C;
+    this.held = held; this.phase = 'steal';
+    this.throwDown = { from, t: 0, dur: throwTime(from, catcher.arm ?? 0.5, this.lastLoc ? this.lastLoc[1] : 0.8) };
+    this.emit('throwDown', { from });
+  }
+  settleSteal() {
+    const run = this.running, side = this.batting, { r } = this.held;
+    const safe = run.t - run.total + gauss(rand) * 0.12 >= 0;
+    const o = this.rule({ type: 'steal', from: run.from, safe });
+    this.stats[safe ? 'steals' : 'caught'][side]++;
+    this.held = null;
+    const what = safe ? 'Stolen base' : 'Caught stealing';   // short enough for one line on a phone
+    const text = r ? `Strikeout, ${what.toLowerCase()}` : o.end ? what : `${what} · ${R.countText(this.g)}`;
+    // the batter's turn goes on unless the pitch itself ended it
+    this.result(text, r ? r.kind : o.kind, { ...o, runner: !r }, null);
   }
 
   /** The plain-English reason for a ruling, and whether a newcomer is likely to be surprised by it. */
@@ -240,10 +303,10 @@ export class Match {
   }
 
   result(text, kind, r, res) {
-    this.banner = { text, kind, end: r && r.end ? r.end : null, atBat: !!(r && (r.kind || r.end)) };
+    this.banner = { text, kind, end: r && r.end ? r.end : null, atBat: !!(r && !r.runner && (r.kind || r.end)) };
     this.lastKind = kind;
     this.phase = 'result';
-    const pa = !!(r && (r.outs || r.hit || r.kind === 'walk' || r.kind === 'ibb' || r.kind === 'droppedThird' || r.kind === 'hbp' || r.kind === 'strikeout' || r.kind === 'error' || r.kind === 'fc' || r.kind === 'dp' || r.end));
+    const pa = !!(r && !r.runner && (r.outs || r.hit || r.kind === 'walk' || r.kind === 'ibb' || r.kind === 'droppedThird' || r.kind === 'hbp' || r.kind === 'strikeout' || r.kind === 'error' || r.kind === 'fc' || r.kind === 'dp' || r.end));
     this.timer = r && r.end ? 2.0 : pa ? 1.9 : 1.0;
     if (res && res.runs) this.timer += 0.6;
     this.endKind = r ? r.end : null;
@@ -274,6 +337,7 @@ export class Match {
 
 /** What a computer player does for the person's side (tests and demos): throws and swings like the AI. */
 export function autoInput(m) {
+  m.autoSteals = true;
   if (m.phase === 'ready' && m.humanPitches) {
     const c = chooseAiPitch(rand, { pitcher: m.pitcher, balls: m.g.balls, strikes: m.g.strikes, bats: m.batter.hand });
     m.sel.type = c.type; m.sel.aim = c.aim; m.pitchStart();

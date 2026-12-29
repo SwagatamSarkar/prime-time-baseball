@@ -59,7 +59,7 @@ test('the whole field is on the rig and stays finite through computer play; dive
   assert.ok(all.every((f) => f.isRig), 'no old figures left');
   const events = () => { for (const e of m.drain()) stage.onEvent(e, m); };
   stage.dressAll(m); events();
-  for (let i = 0; i < 60 * 240 && !m.done; i++) {
+  for (let i = 0; i < 60 * 480 && !m.done; i++) {
     m.step(); m.step(); events();
     stage.update(m, m.play && stage.activePlay ? snapshot(m.play) : null, 1 / 60);
     if (i % 6) continue;

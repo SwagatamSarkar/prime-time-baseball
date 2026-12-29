@@ -44,11 +44,15 @@ Checked against MLB's [2026 Official Baseball Rules](https://mktg.mlbstatic.com/
 | Error | A fumble or bad throw on a play that ordinary effort would have made. | An easy pop-up is dropped. |
 | Fielder's choice | The fielders go for a runner instead of the batter: no hit. | Throw to second to force the runner. |
 
-## Running without a hit (not playable yet)
+## Stealing a base
 | Rule | Meaning | Example |
 |---|---|---|
 | Steal | A runner takes the next base while the pitch is thrown. | First to second. |
 | Caught stealing | The throw gets there first. | The catcher guns them down. |
+
+## Running without a hit (not playable yet)
+| Rule | Meaning | Example |
+|---|---|---|
 | Pickoff | A sudden throw catches a runner off base. | The pitcher throws to first. |
 | Wild pitch and passed ball | The pitch gets away, by the pitcher's or the catcher's fault, and runners move up. | A pitch in the dirt rolls to the backstop. |
 

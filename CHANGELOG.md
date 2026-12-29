@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.23.0: stolen bases (Dec 29, 2026)
+- With a runner on and the next base open, press G or STEAL before the pitcher starts. The runner goes on the pitch, the catcher throws down, and the call waits for the tag. Second and third only; with two runners, the lead one who can go. No steal of home and no double steal.
+- The runner's speed, the time of the pitch to the plate, a pitch in the dirt and the catcher's arm decide it.
+- A ball put in play finds the runner part of the way there, and they have to go back on a caught fly.
+- The computer steals too: about 0.8 attempts per team per 9 innings, safe 76% of the time (`node tools/steals.mjs`).
+- Suggested plays can now suggest a steal.
+- Fixed: after a home run, a later strikeout or walk could show no banner.
+- Balance baseline (computer on both sides, Pro): runs per team 4.78 to 4.55, strikeouts 9.5% to 9.54%, walks 4.35% to 4.23%, home runs 3.68% to 3.26%. Fingerprints and the simulation build moved.
+- Not yet: pickoffs, a slide into the base, a pitchout.
+- **Not verified:** a real phone or laptop, how the runner and the throw look in motion, whether the button gives enough time, and a runner going on a ball put in play (no frame of it).
+
 ## 0.22.0: every player on the new body, and a Graphics setting (Dec 28, 2026)
 - Fielders and runners have the smooth body: they run, lead off, throw, dive, reach up for a fly and get down to a grounder. The old box figures are only behind `?rig=old`.
 - Graphics setting in the menu (Auto, Low, Standard, High). Auto is High on a computer (before this it was Standard) and Low on a phone. Low draws fielders and runners barest, Standard with a plain face, High in full with a sculpted face. Changing it reloads the page.

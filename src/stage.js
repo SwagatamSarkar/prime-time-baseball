@@ -4,10 +4,12 @@ import * as THREE from 'three';
 import { buildFigure, dress, pose, buildBall } from './players.js';
 import { FIELD_POS, POSITIONS, BASES, MOUND_Z, PLATE_Z } from './field.js';
 import { SWING_LAG } from './bat.js';
+import { stealAt } from './steal.js';
 import { buildRigFigure, dressRig, reuseRig, drivePitcher, driveBatter, driveCatcher, driveFielder, driveRunner } from './rigfigures.js';
 import { teamById } from './teams.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+const THROW_AT = 0.45;   // seconds after the catch that the catcher's arm starts forward
 
 export class Stage {
   /** `rig` is null (the old figures), or 'smooth' or 'classic': everyone on the engine's rig. `detail` is the graphics level. */
@@ -99,8 +101,11 @@ export class Stage {
         }
       }
       // otherwise the fielder is at (or walking back to) his spot
-      let x = f.x, z = f.z; const dx = h[0] - x, dz = h[1] - z, d = Math.hypot(dx, dz);
-      if (d > 0.05) { const step = Math.min(d, 8 * dt); x += dx / d * step; z += dz / d * step; } else { x = h[0]; z = h[1]; }
+      // on a steal, one infielder goes to cover the base and the catcher throws there
+      const down = m.throwDown || m.running, cover = down && pos === (down.from === 1 ? 'SS' : '3B') ? BASES[down.from + 1] : null;
+      const to = cover || h;
+      let x = f.x, z = f.z; const dx = to[0] - x, dz = to[1] - z, d = Math.hypot(dx, dz);
+      if (d > 0.05) { const step = Math.min(d, 8 * dt); x += dx / d * step; z += dz / d * step; } else { x = to[0]; z = to[1]; }
       let mode = d > 0.3 ? 'run' : 'ready', extra = {}, tx = 0, tz = 0;
       if (pos === 'C' && d <= 0.3) { mode = 'crouch'; tz = -10; }
       if (pos === 'P' && d <= 0.3) {
@@ -109,6 +114,12 @@ export class Stage {
         else if (this.follow > 0) { mode = 'windup'; extra = { p: 1.1 + (0.55 - this.follow) * 0.2 }; }
       }
       f.throwT = -1;
+      if (cover && d <= 0.3) { tx = 0; tz = 0; }
+      if (pos === 'C' && m.throwDown) {
+        const k = m.throwDown.t - THROW_AT, b = BASES[m.throwDown.from + 1];
+        if (k > -0.25) { tx = b[0]; tz = b[1]; }
+        if (k >= 0 && k < 0.4) { mode = 'throw'; f.throwT = k; extra = { p: k / 0.4 }; }
+      }
       this._put(f, x, z, dt, tx, tz, mode, extra);
     }
 
@@ -139,14 +150,28 @@ export class Stage {
       m.g.bases.forEach((id, base) => {
         if (!id) return;
         const f = this.runnerFor(id), bp = BASES[base + 1], nx = BASES[(base + 2) % 4];
-        const lead = m.phase === 'flight' ? 1.7 : 0.9, dx = nx[0] - bp[0], dz = nx[1] - bp[1], dl = Math.hypot(dx, dz);
+        const dx = nx[0] - bp[0], dz = nx[1] - bp[1], dl = Math.hypot(dx, dz);
+        // a runner who went on the pitch is on the way, or has arrived
+        const run = m.running && m.running.id === id ? m.running : null;
+        if (run) {
+          const a = BASES[run.from], b = BASES[run.from + 1], u = base === run.from ? 1 : stealAt(run) / Math.hypot(b[0] - a[0], b[1] - a[1]);
+          this._put(f, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, dt, b[0], b[1], 'ready');
+          return;
+        }
+        const lead = m.phase === 'flight' ? 1.7 : 0.9;
         this._put(f, bp[0] + dx / dl * lead, bp[1] + dz / dl * lead, dt, nx[0], nx[1], 'ready');
       });
     }
 
     // the ball
     const bl = this.ball;
-    if (this.ballKind === 'pitch' && m.pitch && (m.phase === 'flight')) {
+    if (m.throwDown) {
+      // in the catcher's mitt, then on its way, then in the glove at the base
+      const { t, dur, from } = m.throwDown, b = BASES[from + 1], u = Math.max(0, Math.min(1, (t - THROW_AT - 0.2) / (dur - THROW_AT - 0.3)));
+      const x = b[0] * u, z = 0.9 + (b[1] - 0.9) * u, y = 1.2 - 0.5 * u + 4 * 1.2 * u * (1 - u);
+      this.ballPos.set(x, y, z); bl.set(x, y, z, 0.03); bl.group.visible = true;
+      if (u > 0 && u < 1) bl.pushTrail(x, y, z); else bl.clearTrail();
+    } else if (this.ballKind === 'pitch' && m.pitch && (m.phase === 'flight')) {
       const tg = m.pitch.tAtZ(1.05), t = Math.min(m.tFlight, tg), [x, y, z] = m.pitch.at(t);
       this.ballPos.set(x, y, z); bl.set(x, y, z, 0.03); bl.pushTrail(x, y, z); bl.group.visible = true;
     } else if (this.ballKind === 'glove' && m.pitch) {

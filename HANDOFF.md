@@ -1,11 +1,11 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 28, 2026 (night), at 0.22.0 on `main`. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 29, 2026. 0.22.0 is on `main` and deployed; stolen bases (0.23.0) are in a pull request from branch `steals`. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-1. **Check the deploy of 0.22.0** and ask for the owner's play test of it. PR 29 (fielders and runners on the new body, a Graphics setting) was merged on the owner's word, to merge everything that night.
-2. **New menu ideas from cricket.** The owner said the new menu and momentum row are better and asked for ideas from the cricket menu. Not looked at yet. Read `../prime-time-cricket` only (never change it); show frames if the look changes.
-3. **Step 5, depth:** steals, bunts, pinch hitters, pitching changes. One change to the simulation per pull request, with before and after numbers.
+1. **The steals pull request.** It adds a camera move and catcher and runner motion, so it waits for the owner to see the frames.
+2. **Menu ideas from cricket** (looked at Dec 29, waiting for the owner to pick): the Daily button names the day's matchup; a "your record" line; the two folded sections become small tiles. Series, tournament and nets are out of scope.
+3. **Rest of step 5:** pickoffs (and a slide into the base), bunts, pinch hitters, pitching changes. One change to the simulation per pull request, with before and after numbers.
 4. **Charlotte park** (step 7). Show frames.
 
 The owner asked for this order: figures, then step 5, then the park.
@@ -41,7 +41,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - `src/rules/` is the only code that decides outs, runs, the count and substitutions. `apply(state, event)` returns the new state and a ruling with a rule id and a reason. `play.js` and `game.js` report what physically happened.
 - `src/suggest.js` suggests plays; `GAME_CAN` in it lists what the game can perform. Add to it in step 5.
 - `docs/Baseball rules guide.md` is the plain-English reference.
-- Written and tested but not playable until step 5: steals, pickoffs, wild pitches, passed balls, bunts, substitutions.
+- Steals are playable (`src/steal.js`, `node tools/steals.mjs`). Written and tested but not playable yet: pickoffs, wild pitches, passed balls, bunts, substitutions.
 
 ## Carried into later steps
 - Inside-the-park home runs turn up about once in 11 games and errors at roughly twice the real rate: running and fielding tuning (step 5).
