@@ -9,7 +9,7 @@ A TV-broadcast-style baseball game that runs in the browser, on a laptop or a ph
 - 3 or 9 inning games, four difficulties, two players on one device or watch the computer play.
 - 15 fictional clubs and 15 parks, day, dusk and night, four kinds of weather.
 - TV presentation with replays, a daily game and links that replay the same game.
-- Modern MLB rules, simplified: force outs and tag-ups, infield fly, dropped third strike, foul tips, walks and intentional walks, sacrifice flies, double and triple plays, errors and fielder's choice, walk-offs and the extra-inning runner. See [the rules guide](docs/Baseball%20rules%20guide.md).
+- Modern MLB rules, simplified: force outs and tag-ups, infield fly, dropped third strike, foul tips, stolen bases, walks and intentional walks, sacrifice flies, double and triple plays, errors and fielder's choice, walk-offs and the extra-inning runner. See [the rules guide](docs/Baseball%20rules%20guide.md).
 - A line that explains surprising calls, and suggested plays for beginners.
 - Momentum and pressure on the score bug, with callouts for the big moments.
 - Help with batting: a line saying what to press, a ring that closes at the moment to swing, and early/late, high/low feedback.
@@ -24,6 +24,7 @@ Put the gold ring on the ball and press **just before** it arrives: the bat take
 | Space or click | pitch (again to release) and swing |
 | 1 to 4 | choose a pitch |
 | I | intentional walk (when you pitch) |
+| G | steal a base on the next pitch (when you bat with a runner on) |
 | Mouse, arrows or drag | aim |
 | C | change camera |
 | R | replay the last ball in play |
@@ -31,7 +32,7 @@ Put the gold ring on the ball and press **just before** it arrives: the bat take
 | Esc or P | pause |
 
 ## Where it stands
-Version 0.22.1, being upgraded one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). Done: the rules engine, the new figures for every player ([notes](docs/Figure%20sample.md)), reworked cameras and phone controls, batting help and a new menu. Next: steals, bunts, pitching changes and pinch hitters, a Charlotte park and the other stadiums, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+Version 0.23.0, being upgraded one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). Done: the rules engine, the new figures for every player ([notes](docs/Figure%20sample.md)), reworked cameras and phone controls, batting help and a new menu. Next: steals, bunts, pitching changes and pinch hitters, a Charlotte park and the other stadiums, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
 
 ## Running it
 ```

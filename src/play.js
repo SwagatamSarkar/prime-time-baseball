@@ -28,14 +28,15 @@ function makeFielder(pos, p, diff) {
  * Start a play.
  *   ball     a launched ball (physics.newBall)           park     the ball park
  *   fielders { P, C, '1B', ... } the players in the field  diff    the difficulty entry
- *   runners  [{ id, base, speed }] the runners on base; the batter is added at base 0
+ *   runners  [{ id, base, speed, lead }] the runners on base (`lead`: how far one who went on the pitch has got, in base
+ *            lengths); the batter is added at base 0
  *   batter   { id, speed }                                  outsBefore  outs when the ball was hit
  *   rnd      the match's random source
  */
 export function startPlay({ ball, park, fielders, runners = [], batter, outsBefore = 0, rnd, diff = { error: 1 } }) {
   const F = POSITIONS.map((pos) => makeFielder(pos, fielders[pos] || { range: 0.5, arm: 0.5, hands: 0.9 }, diff));
   const R = [{ id: batter.id, base: 0, s: 0, speed: (6.1 + 2.4 * batter.speed) / BASE_DIST, state: 'run', isBatter: true, delay: 0.3, start: 0, target: 1 }];
-  for (const r of runners) R.push({ id: r.id, base: r.base, s: r.base, speed: (6.1 + 2.4 * r.speed) / BASE_DIST, state: 'hold', start: r.base, delay: 0, target: r.base + 1 });
+  for (const r of runners) R.push({ id: r.id, base: r.base, s: r.base + (r.lead || 0), speed: (6.1 + 2.4 * r.speed) / BASE_DIST, state: r.lead ? 'run' : 'hold', start: r.base, delay: 0, target: r.base + 1 });
   const play = {
     t: 0, ball, park, F, R, rnd, diff, outsBefore, outs: [], scored: [], events: [], over: false, endT: null, end: null,
     fair: null, misplays: [], firstFielder: null, caught: false, expectCatch: false, plan: null, replan: true, holder: -1, thrown: null, errors: 0, firstTouchT: null,

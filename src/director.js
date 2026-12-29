@@ -106,13 +106,15 @@ export function chooseShot(d, m, st) {
   if (st.cutscene || st.lock) return;                                  // a cutscene owns the camera
   switch (m.phase) {
     case 'ready': case 'meter': case 'windup': case 'flight': want(pre); break;
+    // the catcher throws to a base: the high shot, which holds the whole diamond
+    case 'steal': want('track'); break;
     case 'play': {
       if (st.homer || (m.play && m.play.t < CONTACT_HOLD && !st.fielded)) break;
       want('track');
       break;
     }
     case 'result':
-      if (st.homer) break;
+      if (st.homer || m.throwDown) break;
       if (!st.hadPlay && (m.lastKind === 'strikeout' || m.lastKind === 'walk')) want('midBatter');
       else if (!st.hadPlay && m.lastKind !== 'strikeout' && m.lastKind !== 'walk') want(pre);
       break;

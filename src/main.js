@@ -31,9 +31,10 @@ import { SoundFX } from './audio.js';
 import { canChange } from './states.js';
 import { pressureOf, Momentum } from './pressure.js';
 import { controlsHint, swingCue, swingFeedback } from './coach.js';
+import { stealFrom } from './steal.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
-const BUILD = '0.21.0';
+const BUILD = '0.23.0';
 const $ = (id) => document.getElementById(id);
 const canvas = $('c'), ov = $('ov'), octx = ov.getContext('2d');
 let renderer;
@@ -185,7 +186,7 @@ const homeSide = () => m.batting === 'home';
 let momentum = null;
 const refreshBug = () => { bc.bug(m, { pressure: pressureOf(m.g), momentum: momentum.value }); parkView.board.draw({ home: m.g.score.home, away: m.g.score.away, text: `${R.halfLabel(m.g)} · ${m.g.outs} out · ${m.g.balls}-${m.g.strikes}` }); };
 function goodFor(side, big) { mood.hit((big ? 'big' : 'good') + (side === 'home' ? 'A' : 'B')); }
-function cheerLevel(kind) { return { homer: 1, triple: 0.8, double: 0.65, single: 0.45, walk: 0.3, strikeout: 0.45, dp: 0.7, out: 0.2 }[kind] ?? 0.25; }
+function cheerLevel(kind) { return { homer: 1, triple: 0.8, double: 0.65, single: 0.45, walk: 0.3, stolenBase: 0.4, strikeout: 0.45, dp: 0.7, out: 0.2 }[kind] ?? 0.25; }
 
 function onEvent(e) {
   stage.onEvent(e, m);
@@ -203,6 +204,8 @@ function onEvent(e) {
       if (state === 'game') { showTip(); callPressure(); }
       break;
     case 'windup': sound.whoosh(); note_ = ''; break;
+    case 'runnerGoes': bc.caption('The runner goes!', 1600); break;
+    case 'throwDown': sound.whoosh(); break;
     case 'release': {
       nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags |= 1; recEnd = -1;
       bc.pitchInfo(e.mph, pitchName(e.ptype)); sound.whoosh(); break;
@@ -247,8 +250,8 @@ const hideWhy = () => { clearTimeout(whyTimer); $('why').classList.remove('show'
 /** A suggestion before the at-bat, if the player wants them and this side is theirs. */
 function showTip() {
   if (cfg.tips === 'off' || (cfg.tips === 'auto' && cfg.difficulty !== 'rookie')) return;
-  const tip = suggest(m.g, { power: m.batter.power }).find((t) => (t.side === m.fielding ? m.humanPitches : m.humanBats));
-  if (tip) showWhy(`Suggested: intentional walk (I). ${tip.reason}`, 6000);
+  const tip = suggest(m.g, { power: m.batter.power, speed: (id) => (m.players[id] || { speed: 0.5 }).speed }).find((t) => (t.side === m.fielding ? m.humanPitches : m.humanBats));
+  if (tip) showWhy(`Suggested: ${tip.action === 'steal' ? 'steal a base (G)' : 'intentional walk (I)'}. ${tip.reason}`, 6000);
 }
 /** A tense at-bat is called out as the batter steps in. */
 function callPressure() {
@@ -263,7 +266,7 @@ function onResult(e) {
   const swing = momentum.update(m.g, e.pa);
   refreshBug();
   if (small) { bc.caption(`${say(k === 'strike' && m.swung ? 'whiff' : k)}  ${R.countText(m.g)}`, 1800); return; }
-  const hitKinds = ['single', 'double', 'triple', 'homer'], goodBat = hitKinds.includes(k) || k === 'walk' || k === 'ibb' || k === 'droppedThird' || k === 'hbp' || k === 'error';
+  const hitKinds = ['single', 'double', 'triple', 'homer'], goodBat = hitKinds.includes(k) || k === 'walk' || k === 'ibb' || k === 'droppedThird' || k === 'hbp' || k === 'error' || k === 'stolenBase';
   const label = e.text.startsWith('Strikeout') ? 'STRIKEOUT' : e.text;
   if (m.lastResult?.end !== 'homer') bc.banner(label, goodBat ? 'good' : 'bad', 1900);
   // a play that moves the game a long way says so
@@ -273,7 +276,7 @@ function onResult(e) {
   if (k === 'strikeout') { sound.call(true); sound.clap(6, 0.8); }
   sound[goodBat ? 'cheer' : 'clap'](...(goodBat ? [cheerLevel(k)] : [4, 0.7]));
   if (k === 'homer' && cfg.cuts !== 'off') autoReplayAt = 1.3;
-  if (m.lastResult && m.lastResult.kind !== 'foul') recEnd = simT + 1.4;
+  recEnd = simT + 1.4;
   if (k === 'strikeout' && !st.hadPlay) { /* the iso shot is chosen by chooseShot */ }
 }
 function onOver(e) {
@@ -342,6 +345,7 @@ addEventListener('keydown', (e) => {
   if (e.key === ' ') { e.preventDefault(); primary(); }
   else if (e.key >= '1' && e.key <= '4') selectPitch(Number(e.key) - 1);
   else if (e.key === 'i' || e.key === 'I') intentionalWalk();
+  else if (e.key === 'g' || e.key === 'G') orderSteal();
   else if (e.key === 'c' || e.key === 'C') cycleCamera();
   else if (e.key === 'r' || e.key === 'R') { if (rplay) endReplay(); else startReplay(); }
   else if (e.key === 'm' || e.key === 'M') { sound.init(); bMute(); }
@@ -374,6 +378,9 @@ $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endRepla
 $('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; toMenu(); };
 
 function intentionalWalk() { if (humanTurn() && m.intentionalWalk()) sound.ui(); }
+function orderSteal() { if (humanTurn() && m.orderSteal()) sound.ui(); }
+$('steal').addEventListener('pointerdown', (e) => { e.preventDefault(); sound.init(); orderSteal(); });
+$('steal').addEventListener('click', (e) => { if (e.detail === 0) orderSteal(); });   // detail 0: the keyboard
 function buildPicker() {
   const el = $('picker'); if (!m || !m.humanPitches || m.phase === 'over') { el.style.display = 'none'; return; }
   el.style.display = 'flex'; el.innerHTML = m.pitcher.types.map((t, i) => `<button type="button" data-i="${i}" class="${m.sel.type === t ? 'on' : ''}">${i + 1} · ${esc(PITCH_TYPES[t].name)}</button>`).join('') + '<button type="button" data-i="walk" title="Intentional walk (I)">Walk</button>';
@@ -424,6 +431,12 @@ function drawOverlay() {
     label = m.swung ? '' : 'SWING';
   }
   act.style.display = label ? 'block' : 'none'; if (label) act.textContent = label;
+  const steal = $('steal'), can = humanTurn() && state === 'game' && m.canOrderSteal();
+  steal.style.display = can ? 'block' : 'none';
+  if (can) {
+    const text = m.stealOrder ? 'GOING' : `STEAL ${stealFrom(m.g) === 1 ? '2ND' : '3RD'}`;
+    if (steal.textContent !== text) { steal.textContent = text; steal.classList.toggle('on', m.stealOrder); steal.setAttribute('aria-pressed', String(m.stealOrder)); }
+  }
   if (batting && !pitching) { const lx = keys; void lx; }
   if (m && state === 'game' && m.humanPitches && !m.humanBats && m.phase === 'flight' && m.pitch) { /* the tracker shows where it went */ }
 }
@@ -508,10 +521,10 @@ async function buildPreview() {
 }
 function toMenu() {
   go('menu'); m = null; $('radar').classList.remove('show'); scenes = []; rplay = null; $('over').style.display = 'none'; $('bumper').className = ''; bc.hidePitchInfo(); $('picker').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
-  ['bug', 'wp', 'tracker', 'lower', 'cap', 'coach', 'tools'].forEach((id) => { $(id).style.visibility = 'hidden'; });
+  ['bug', 'wp', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal'].forEach((id) => { $(id).style.visibility = 'hidden'; });
   $('menu').style.display = 'flex'; renderMenu(); schedulePreview();
 }
-function showHud() { ['bug', 'wp', 'tracker', 'lower', 'cap', 'coach', 'tools'].forEach((id) => { $(id).style.visibility = 'visible'; }); }
+function showHud() { ['bug', 'wp', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal'].forEach((id) => { $(id).style.visibility = 'visible'; }); }
 const begin = (setup) => { showHud(); startGame(setup); };
 $('play').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }) });
 $('daily').onclick = () => { const d = dailyGame(dateKey(), BUILD); begin({ ...d, human: cfg.human }); };

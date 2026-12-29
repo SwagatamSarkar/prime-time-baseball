@@ -80,6 +80,7 @@
     button,select{font:600 14px "Segoe UI",system-ui,sans-serif;border:0;border-radius:8px;padding:9px 14px;background:#ffffff22;color:#fff;cursor:pointer}
     button:hover{background:#ffffff38}button.on{background:var(--gold);color:#2a2000}
     #act{position:fixed;right:16px;bottom:64px;padding:20px 26px;background:var(--gold);color:#2a2000;font-size:17px;display:none}
+    #steal{position:fixed;right:16px;bottom:138px;display:none;touch-action:none;background:#0a101ae0;border:2px solid var(--gold)}#steal:hover{background:#1a2436}#steal.on{background:var(--gold);color:#2a2000}
     #coach{left:50%;bottom:150px;transform:translateX(-50%);width:max-content;max-width:min(520px,80vw);box-sizing:border-box;background:#05080dcc;border-radius:18px;padding:6px 16px;text-align:center;font-size:14px;opacity:0}
     #coach.show{opacity:1}
     #why{left:14px;top:calc(max(12px,env(safe-area-inset-top)) + 178px);max-width:250px;background:#05080dcc;border-left:4px solid var(--gold);border-radius:4px;padding:7px 10px;font-size:13px;line-height:1.35;opacity:0;transition:opacity .25s}
@@ -125,6 +126,7 @@
       #tools{top:max(8px,env(safe-area-inset-top));bottom:auto;right:auto;left:50%;transform:translateX(-50%);gap:4px}
       #tools button{min-width:52px;min-height:44px;padding:6px 5px;background:#0a101ad0}
       #act{right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:112px;height:76px;padding:0}
+      #steal{right:calc(max(10px,env(safe-area-inset-right)) + 120px);bottom:max(20px,env(safe-area-inset-bottom));min-width:104px;min-height:56px;padding:0 8px}
       #picker{gap:4px}#picker button{min-height:44px;min-width:44px;padding:9px 9px;background:#0a101ad0}#picker button.on{background:var(--gold)}
       #cap{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 52px);font-size:14px;padding:5px 14px}
       #rtag{bottom:auto;right:auto;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 90px)}
@@ -184,6 +186,7 @@
   <div class="hud" id="bumper"></div>
   <div class="hud" id="skip">Space to skip</div>
   <button id="act" type="button">SWING</button>
+  <button id="steal" type="button">STEAL 2ND</button>
   <div class="hud" id="tools"><button id="bCam" type="button">Camera</button><button id="bRep" type="button">Replay</button><button id="bMute" type="button">Sound</button><button id="bPause" type="button">Menu</button></div>
   <div class="panel" id="menu"><div class="card">
     <h1><small>Broadcast edition</small>Prime Time Baseball</h1>
@@ -195,7 +198,7 @@
     <div class="note" id="menuNote"></div>
     <details id="more"><summary>Ballpark, weather and settings</summary><div class="grid" id="opts"></div></details>
     <details id="how"><summary>How to play</summary><div class="howto">
-      <div><h3>Batting</h3><p>Put the gold ring on the ball. Press <b>just before</b> it arrives: the white ring closes and turns green at the moment. Aim a little under the ball to lift it.</p><p class="keys">Mouse or WASD: aim · Space or click: swing<br>Phone: drag anywhere to aim · SWING</p></div>
+      <div><h3>Batting</h3><p>Put the gold ring on the ball. Press <b>just before</b> it arrives: the white ring closes and turns green at the moment. Aim a little under the ball to lift it.</p><p class="keys">Mouse or WASD: aim · Space or click: swing<br>Phone: drag anywhere to aim · SWING<br>Runner on: <b>G</b> or STEAL sends them on the next pitch</p></div>
       <div><h3>Pitching</h3><p>Pick a pitch, aim, then start the meter and stop it on the white mark. A better release goes closer to your aim.</p><p class="keys">1–4: pitch · I: intentional walk · Space, Space<br>Phone: tap a pitch · drag · PITCH, RELEASE</p></div>
       <div><h3>The rest</h3><p>Fielding and running are automatic.</p><p class="keys">C: camera · R: replay · M: sound · Esc: pause</p></div>
     </div></details>
