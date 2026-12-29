@@ -47,6 +47,7 @@ const banner = (frame) => `<!doctype html><meta charset="utf-8"><style>
   await p.context().close();
   p = await game({ human: 'away', camera: 'gameplay', time: 'day' }); await save(p, 'batting'); await p.context().close();
 
+  p = await game({ time: 'day' }); await sweep(p, 5.6); await save(p, 'crown-day'); await p.context().close();
   p = await game({ time: 'day' }); await save(p, 'pitching'); await p.context().close();
   // the menu, with Charlotte at home
   const m = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
