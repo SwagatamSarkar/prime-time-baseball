@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.1: sharper pictures (Dec 29, 2026)
+- The README's screenshots, the banner and the link preview looked out of focus: they were taken with the depth of field on. They are retaken with it off.
+- The README shows two screenshots under the banner, not seven.
+- The game is unchanged.
+- **Not verified:** how the link preview looks in a messaging app.
+
 ## 0.29.0: Crown Field, the first park of its own (Dec 29, 2026)
 - Charlotte's park is built to its own plan: a two-deck stand with a roof behind the plate, a low open outfield (a lawn, and a small bleacher in right), distances on the wall, new light towers and a big scoreboard with the line score.
 - Beyond it is Uptown as seen from the plate, in simple shapes with no names or logos: the crowned tower as the landmark, its neighbours, the trees of the park across the street and the football stadium off the right-field corner. Where each tower sits is approximate.

@@ -1,4 +1,4 @@
-# Prime Time Baseball v0.29.0
+# Prime Time Baseball v0.29.1
 
 ![Prime Time Baseball: baseball in your browser, presented like a TV broadcast](docs/banner.jpg)
 
@@ -8,17 +8,8 @@
 
 | | |
 | --- | --- |
-| ![Uptown Charlotte beyond Crown Field at dusk](docs/screenshots/crown-dusk.jpg) | ![The same skyline at night, with lit windows](docs/screenshots/crown-night.jpg) |
-| Crown Field, Charlotte, at dusk | The same view at night |
-| ![Batting, from the closer camera](docs/screenshots/batting.jpg) | ![Pitching, from the broadcast camera](docs/screenshots/pitching.jpg) |
-| Batting, on the closer camera | Pitching, on the broadcast camera |
-
-| | |
-| --- | --- |
-| ![Batting on a phone held upright](docs/screenshots/phone-batting.jpg) | ![Pitching on a phone held upright](docs/screenshots/phone-pitching.jpg) |
-| Batting on a phone | Pitching on a phone |
-
-![The home screen: the matchup, length, difficulty and side](docs/screenshots/menu.jpg)
+| ![Batting, from the closer camera](docs/screenshots/batting.jpg) | ![Uptown Charlotte beyond Crown Field at night](docs/screenshots/crown-night.jpg) |
+| Batting | Crown Field, Charlotte, at night |
 
 ## Highlights
 
