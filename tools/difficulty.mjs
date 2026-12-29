@@ -1,6 +1,7 @@
 // How hard each difficulty is for a person, in numbers. Two stand-ins, both against the computer over many games:
 //   batting:  a player with a thumb's error (aim off by about 18 cm each way, timing by 0.09 s; AIM= and TIME= change them) who swings at strikes
-//   pitching: a player who picks spots like the computer and releases near the mark, against the computer batter
+//   pitching: a player who picks spots like the computer and releases near the mark, against the computer batter. They change
+//             pitchers as the computer would; KEEP=1 leaves the starter in all game
 // Usage: node tools/difficulty.mjs [games]
 import { seedRandom, rand } from '@prime-time/engine/core/rng.js';
 import { Match, autoInput } from '../src/game.js';
@@ -27,6 +28,7 @@ for (const difficulty of DIFFICULTIES) {
   for (let i = 0; i < N; i++) {
     seedRandom(5000 + i);
     const m = new Match({ away: 'coyotes', home: 'gulls', innings: 3, difficulty, human: 'home' });
+    if (process.env.KEEP) m.bullpens.home = [];
     for (let n = 0; !m.done && n < 1_000_000; n++) {
       person(m); const batting = m.humanBats, side = batting ? bat : pit; m.step();
       for (const e of m.drain()) {

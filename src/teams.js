@@ -86,6 +86,38 @@ export function benchOf(team) {
   if (!benches.has(t.id)) benches.set(t.id, makeBench(t));
   return benches.get(t.id);
 }
+// The bullpen has its own random stream too. Each reliever has a job: the long one can go a while, the setup one and the closer
+// throw harder for an inning. `stamina` is in pitches of a 9-inning game (bullpen.js scales it for a shorter one).
+const BULLPEN = [
+  { role: 'long', stamina: 45, velocity: -0.02, control: 0.02, movement: -0.02, types: ['FB', 'SL', 'CB', 'CH'] },
+  { role: 'setup', stamina: 28, velocity: 0.07, control: -0.01, movement: 0.04, types: ['FB', 'SL', 'CH'] },
+  { role: 'closer', stamina: 24, velocity: 0.12, control: 0.01, movement: 0.07, types: ['FB', 'SL', 'CB'] },
+];
+function makeBullpen(team) {
+  const rnd = forkRng(team.id, 'bullpen'), pick = (a) => a[Math.floor(rnd() * a.length)], r = rosterOf(team);
+  const others = [...r.hitters, r.pitcher, ...benchOf(team)];
+  const names = new Set(others.map((p) => p.name)), nums = new Set(others.map((p) => p.num));
+  const s = team.strength;
+  const starter = { ...r.pitcher, role: 'starter', stamina: Math.round(76 + rnd() * 18) };
+  const relievers = BULLPEN.map((b, i) => {
+    let name, num;
+    do { name = `${pick(FIRST)} ${pick(LAST)}`; } while (names.has(name)); names.add(name);
+    do { num = 1 + Math.floor(rnd() * 98); } while (nums.has(num)); nums.add(num);
+    return {
+      id: `${team.id}-R${i}`, name, num, pos: 'P', role: b.role, stamina: b.stamina, hand: rnd() < 0.3 ? 'L' : 'R',
+      velocity: clamp(0.62 + s + b.velocity + (rnd() - 0.5) * 0.2), control: clamp(0.6 + s + b.control + (rnd() - 0.5) * 0.2), movement: clamp(0.58 + s + b.movement + (rnd() - 0.5) * 0.2),
+      range: 0.5, arm: 0.7, hands: 0.9, speed: 0.4, types: b.types,
+    };
+  });
+  return { starter, relievers };
+}
+const bullpens = new Map();
+/** A team's pitchers: { starter (the roster's pitcher, with stamina), relievers }. Built once and reused. */
+export function bullpenOf(team) {
+  const t = typeof team === 'string' ? teamById(team) : team;
+  if (!bullpens.has(t.id)) bullpens.set(t.id, makeBullpen(t));
+  return bullpens.get(t.id);
+}
 /** Who plays each position in the field for a team: { P, C, '1B', ... }. `lineup` is the one in the game now. */
 export function fieldersOf(team, lineup) {
   const r = rosterOf(team), out = { P: r.pitcher };

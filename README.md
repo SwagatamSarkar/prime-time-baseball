@@ -28,6 +28,7 @@ Put the gold ring on the ball and press **just before** it arrives: the bat take
 | B | bunt, and again to pull back (when you bat) |
 | H | pinch hitter: late in the game, before the batter's first pitch (when you bat) |
 | T | throw over to the runner (when you pitch; twice a batter) |
+| N | bullpen: change pitcher (when you pitch; after three batters) |
 | Mouse, arrows or drag | aim |
 | C | change camera |
 | R | replay the last ball in play |
@@ -35,7 +36,7 @@ Put the gold ring on the ball and press **just before** it arrives: the bat take
 | Esc or P | pause |
 
 ## Where it stands
-Version 0.27.0, being upgraded one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). Done: the rules engine, the new figures for every player ([notes](docs/Figure%20sample.md)), reworked cameras and phone controls, batting help and a new menu. Also done: stolen bases, pickoffs, bunts and pinch hitters. Next: pitching changes, a Charlotte park and the other stadiums, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+Version 0.28.0, being upgraded one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). Done: the rules engine, the new figures for every player ([notes](docs/Figure%20sample.md)), reworked cameras and phone controls, batting help and a new menu. Also done: stolen bases, pickoffs, bunts, pinch hitters and pitching changes. Next: a Charlotte park and the other stadiums, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
 
 ## Running it
 ```
@@ -49,7 +50,7 @@ URL options: `?quality=low|standard|high` (also the Graphics setting in the menu
 Checks: `npm run check` runs what CI runs (the browser parts need Playwright: see `tools/lib/browser.cjs`).
 
 ## Layout
-- `src/field.js` geometry and the 15 parks; `teams.js` 15 clubs; `look.js` light and weather
+- `src/field.js` geometry and the 15 parks; `teams.js` 15 clubs, their benches and bullpens; `look.js` light and weather
 - `src/physics.js pitch.js bat.js play.js game.js` the pure, seeded, fixed-step sim; `src/rules/` the rules engine, the only code that decides outs, runs and the count
 - `src/view.js players.js stage.js` ballpark, figures and per-frame staging; `src/rigfigures.js` every player on the shared rig; `src/radar.js` the field radar
 - `src/coach.js` control hints, swing cue and feedback; `src/pressure.js` pressure and momentum (both screen only)

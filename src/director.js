@@ -47,6 +47,11 @@ export const SHOTS = {
     const side = Math.sign(x);
     return { pos: [side * 6, 5.5, -9], look: [x - side * 1.2, 1.5, z], hfov: tall(c) ? 24 : 34 };
   },
+  // a new pitcher coming in: close on him as he jogs to the mound, from the plate side
+  newArm: (c) => {
+    const p = c.stage.fielders?.P.root.position || { x: 0, z: MOUND_Z };
+    return { pos: [p.x * 0.4 + 1.6, 2.5, MOUND_Z + 9], look: [p.x, 1.15, p.z], hfov: tall(c) ? 16 : 32 };
+  },
   // the centre-field camera over the pitcher's shoulder: the classic pitch shot
   tv: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, 0.4], hfov: tall(c) ? 9 : 10.5 }),
   // the same camera pulled wider for when you are batting

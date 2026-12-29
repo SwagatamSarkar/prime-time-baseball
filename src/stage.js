@@ -46,6 +46,15 @@ export class Stage {
     (this.batter.isRig ? dressRig : dress)(this.batter, this.teams.batting, { away: ba, batting: true });
     for (const f of this.runnerPool) (f.isRig ? dressRig : dress)(f, this.teams.batting, { away: ba, batting: true });
   }
+  /** A reliever comes in: a different person, who jogs to the mound from the first or third base side. */
+  newArm(m) {
+    const f = this.fielders.P, left = m.fielding === 'home';   // the home bullpen is down the right side, the visitors' down the left
+    const role = m.pitcher.role;
+    f.x = left ? 7 : -7; f.z = MOUND_Z - 2.5; f.px = null; f.vs = 0; f.throwT = -1; f.root.position.set(f.x, 0, f.z);
+    f.heading = Math.atan2(-f.x, MOUND_Z - f.z);
+    if (f.isRig) { reuseRig(f, { skin: { long: 1, setup: 3, closer: 2 }[role] ?? 0 }); f.k = 0; f.k0 = undefined; f.after = 9; f.yaw = f.heading; }
+    this.wu = null; this.follow = 0;
+  }
   /** A new batter steps in. */
   newBatter(m) {
     this.activePlay = null; this.ballShown = false; this.ball.clearTrail(); this.ballKind = 'none'; this.wu = null; this.follow = 0; this.swingDone = 0;

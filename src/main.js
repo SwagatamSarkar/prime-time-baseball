@@ -32,9 +32,10 @@ import { canChange } from './states.js';
 import { pressureOf, Momentum } from './pressure.js';
 import { controlsHint, swingCue, swingFeedback } from './coach.js';
 import { stealFrom } from './steal.js';
+import { staminaFor, tiredness, tiredWord } from './bullpen.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
-const BUILD = '0.27.0';
+const BUILD = '0.28.0';
 const $ = (id) => document.getElementById(id);
 const canvas = $('c'), ov = $('ov'), octx = ov.getContext('2d');
 let renderer;
@@ -177,11 +178,29 @@ async function startGame(setup) {
   $('menu').style.display = 'none'; $('over').style.display = 'none'; $('pause').style.display = 'none'; $('bumper').className = '';
   go('game');
   for (const e of m.drain()) onEvent(e);
-  refreshBug(); buildPicker(); note_ = '';
+  refreshBug(); buildPicker(); note_ = ''; newArm = null; warned.clear();
   introScene();
 }
 
 // ------------------------------------------------------------ match events -> sound, crowd, graphics
+// A pitching change is shown once nothing else holds the screen: the new pitcher jogs in, close, with a card.
+let newArm = null;
+const warned = new Set();
+function changeScene() {
+  const { pitcher } = newArm; newArm = null;
+  if (m.pitcher.id !== pitcher.id) return;
+  const text = `Pitching change: #${pitcher.num} ${pitcher.name}`;
+  if (cfg.cuts === 'off') { bc.caption(text, 2600); bc.pitcherCard(m, 3000); return; }
+  stage.newArm(m); director.cut('newArm'); sound.sting('open');
+  bc.caption(text, 2800); bc.pitcherCard(m, 2800); bc.hidePitchInfo();
+  scene_({ block: true, dur: dur(3), steps: [], onEnd: () => { if (!st.lock) director.cut(preShot(m, st)); bc.batterCard(m); } });
+}
+/** Say once that your pitcher is tiring, so the bullpen is not a surprise. */
+function warnTired() {
+  if (!m.humanPitches || !m.tired || warned.has(m.pitcher.id)) return;
+  warned.add(m.pitcher.id);
+  showWhy(`${m.pitcher.name} is tiring: slower and wilder from here. Bring in a reliever with BULLPEN (N).`, 6000);
+}
 const homeSide = () => m.batting === 'home';
 let momentum = null, pinchNote = '';
 const refreshBug = () => { bc.bug(m, { pressure: pressureOf(m.g), momentum: momentum.value }); parkView.board.draw({ home: m.g.score.home, away: m.g.score.away, text: `${R.halfLabel(m.g)} · ${m.g.outs} out · ${m.g.balls}-${m.g.strikes}` }); };
@@ -205,6 +224,7 @@ function onEvent(e) {
       pinchNote = '';
       break;
     case 'windup': sound.whoosh(); note_ = ''; break;
+    case 'pitchingChange': newArm = { ...e }; buildPicker(); break;
     case 'pinchHit': pinchNote = `Pinch hitter: #${e.batter.num} ${e.batter.name}`; break;
     case 'runnerGoes': bc.caption('The runner goes!', 1600); break;
     case 'throwDown': sound.whoosh(); break;
@@ -212,6 +232,7 @@ function onEvent(e) {
     case 'pickoffSafe': sound.glove(0.9); bc.caption('Back in time.', 1200); buildPicker(); break;
     case 'release': {
       nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags |= 1; recEnd = -1;
+      warnTired();
       bc.pitchInfo(e.mph, pitchName(e.ptype)); sound.whoosh(); break;
     }
     case 'swing': sound.whoosh(); if (e.human) note_ = swingFeedback(m.swung, m.batter.hand, { aimed: m.opts.assist !== 'timing' }); break;
@@ -260,8 +281,8 @@ const hideWhy = () => { clearTimeout(whyTimer); $('why').classList.remove('show'
 /** A suggestion before the at-bat, if the player wants them and this side is theirs. */
 function showTip() {
   if (cfg.tips === 'off' || (cfg.tips === 'auto' && cfg.difficulty !== 'rookie')) return;
-  const tip = suggest(m.g, { power: m.batter.power, bench: Math.max(0, ...m.bench.map((p) => p.power)), speed: (id) => (m.players[id] || { speed: 0.5 }).speed }).find((t) => (t.side === m.fielding ? m.humanPitches : m.humanBats));
-  if (tip) showWhy(`Suggested: ${{ steal: 'steal a base (G)', bunt: 'bunt (B)', pinchHit: 'a pinch hitter (H)' }[tip.action] || 'intentional walk (I)'}. ${tip.reason}`, 6000);
+  const tip = suggest(m.g, { power: m.batter.power, bench: Math.max(0, ...m.bench.map((p) => p.power)), tired: m.tired > 0, speed: (id) => (m.players[id] || { speed: 0.5 }).speed }).find((t) => (t.side === m.fielding ? m.humanPitches : m.humanBats));
+  if (tip) showWhy(`Suggested: ${{ steal: 'steal a base (G)', bunt: 'bunt (B)', pinchHit: 'a pinch hitter (H)', changePitcher: 'a pitching change (N)' }[tip.action] || 'intentional walk (I)'}. ${tip.reason}`, 6000);
 }
 /** A tense at-bat is called out as the batter steps in. */
 function callPressure() {
@@ -352,7 +373,7 @@ function selectPitch(i) { if (!m || !m.humanPitches) return; const t = m.pitcher
 addEventListener('keydown', (e) => {
   if (e.repeat && !/^Arrow|^[wasd]$/i.test(e.key)) return;
   keys.add(e.key.toLowerCase()); if (guard.blocked) return;
-  if (benchOpen()) { if (e.key === 'Escape' || e.key === 'h' || e.key === 'H') closeBench(); return; }
+  if (benchOpen()) { if (['Escape', 'h', 'H', 'n', 'N'].includes(e.key)) closeBench(); return; }
   if (e.key === ' ') { e.preventDefault(); primary(); }
   else if (e.key >= '1' && e.key <= '4') selectPitch(Number(e.key) - 1);
   else if (e.key === 'i' || e.key === 'I') intentionalWalk();
@@ -360,6 +381,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === 't' || e.key === 'T') pickoff();
   else if (e.key === 'b' || e.key === 'B') toggleBunt();
   else if (e.key === 'h' || e.key === 'H') openBench();
+  else if (e.key === 'n' || e.key === 'N') openPen();
   else if (e.key === 'c' || e.key === 'C') cycleCamera();
   else if (e.key === 'r' || e.key === 'R') { if (rplay) endReplay(); else startReplay(); }
   else if (e.key === 'm' || e.key === 'M') { sound.init(); bMute(); }
@@ -391,23 +413,40 @@ function togglePause() { if (state === 'menu' || state === 'over' || benchOpen()
 $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
 $('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; toMenu(); };
 
-// The bench: the game waits while it is open.
+// The bench and the bullpen: one panel, and the game waits while it is open.
 const benchOpen = () => $('benchPanel').style.display === 'flex';
 function openBench() {
   if (!humanTurn() || !m.canPinchHit()) return;
-  sound.init(); sound.ui(); paused = true; drag = null; keys.clear();
   const b = m.batter;
+  openPanel('pinch', 'Pinch hitter', 'Keep the batter');
   $('benchNow').textContent = `Now batting: #${b.num} ${b.name} · ${statLine(b)}`;
   $('benchList').innerHTML = m.bench.map((p) => `<button type="button" class="hitter" data-id="${p.id}"><b>#${p.num} ${esc(p.name)}</b><span>${esc(statLine(p))}</span></button>`).join('');
+}
+function openPanel(kind, title, keep) {
+  sound.init(); sound.ui(); paused = true; drag = null; keys.clear();
+  $('benchPanel').dataset.kind = kind; $('benchPanel').setAttribute('aria-label', title);
+  $('benchTitle').textContent = title; $('benchBack').textContent = keep;
   $('benchPanel').style.display = 'flex';
   $('benchBack').focus({ preventScroll: true });
 }
+const ROLE = { starter: 'Starter', long: 'Long relief', setup: 'Set-up', closer: 'Closer' };
+/** Can be opened whenever the person is waiting to pitch; before the third batter the relievers cannot be picked yet. */
+const penOpen = () => humanTurn() && m.humanPitches && m.phase === 'ready' && m.bullpens[m.fielding].length > 0;
+function openPen() {
+  if (!penOpen()) return;
+  const p = m.pitcher, may = m.canChangePitcher(), left = Math.max(0, m.stamina - m.work[m.fielding].pitches);
+  openPanel('pen', 'Bullpen', 'Keep the pitcher');
+  $('benchNow').textContent = `On the mound: #${p.num} ${p.name} · ${m.work[m.fielding].pitches} pitches, ${tiredWord(m.tired)}${left ? ` (about ${left} left)` : ''}${may ? '' : ' · A pitcher must face three batters first.'}`;
+  $('benchList').innerHTML = m.bullpens[m.fielding].map((r) => `<button type="button" class="hitter" data-id="${r.id}" ${may ? '' : 'disabled'}><b>#${r.num} ${esc(r.name)} · ${ROLE[r.role]}</b><span>${esc(statLine(r))} · good for ${staminaFor(r, m.g.innings)} pitches</span></button>`).join('');
+}
 function closeBench() { $('benchPanel').style.display = 'none'; paused = false; }
 $('pinch').addEventListener('click', openBench);
+$('pen').addEventListener('click', openPen);
 $('benchBack').onclick = closeBench;
 $('benchList').onclick = (e) => {
   const el = e.target.closest('[data-id]'); if (!el) return;
   closeBench();
+  if ($('benchPanel').dataset.kind === 'pen') { if (m.changePitcher(el.dataset.id)) for (const ev of m.drain()) onEvent(ev); return; }
   if (m.pinchHit(el.dataset.id)) { for (const ev of m.drain()) onEvent(ev); bc.batterCard(m); }
 };
 function intentionalWalk() { if (humanTurn() && m.intentionalWalk()) sound.ui(); }
@@ -421,8 +460,9 @@ $('steal').addEventListener('click', (e) => { if (e.detail === 0) orderSteal(); 
 function buildPicker() {
   const el = $('picker'); if (!m || !m.humanPitches || m.phase === 'over') { el.style.display = 'none'; return; }
   el.style.display = 'flex'; el.innerHTML = m.pitcher.types.map((t, i) => `<button type="button" data-i="${i}" class="${m.sel.type === t ? 'on' : ''}">${i + 1} · ${esc(PITCH_TYPES[t].name)}</button>`).join('') + '<button type="button" data-i="walk" title="Intentional walk (I)">Walk</button>'
-    + (stealFrom(m.g) && m.g.throwsOver < R.MAX_THROWS_OVER ? `<button type="button" data-i="pick" title="Throw over (T)">Pick ${stealFrom(m.g) === 1 ? '1st' : '2nd'}</button>` : '');
-  const press = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'walk') intentionalWalk(); else if (b.dataset.i === 'pick') pickoff(); else selectPitch(Number(b.dataset.i)); };
+    + (stealFrom(m.g) && m.g.throwsOver < R.MAX_THROWS_OVER ? `<button type="button" data-i="pick" title="Throw over (T)">Pick ${stealFrom(m.g) === 1 ? '1st' : '2nd'}</button>` : '')
+    + (m.humanBats ? '<button type="button" data-i="pen" title="Bullpen (N)">Bullpen</button>' : '');
+  const press = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'walk') intentionalWalk(); else if (b.dataset.i === 'pick') pickoff(); else if (b.dataset.i === 'pen') openPen(); else selectPitch(Number(b.dataset.i)); };
   el.onpointerdown = press; el.onclick = (e) => { if (e.detail === 0) press(e); };   // detail 0: the keyboard
 }
 // The line that says what to press now, or how the last swing went.
@@ -476,6 +516,12 @@ function drawOverlay() {
     if (steal.textContent !== text) { steal.textContent = text; steal.classList.toggle('on', m.stealOrder); steal.setAttribute('aria-pressed', String(m.stealOrder)); }
   }
   $('pinch').style.display = humanTurn() && state === 'game' && m.canPinchHit() ? 'block' : 'none';
+  const pen = $('pen'), bull = state === 'game' && m && !m.humanBats && penOpen();
+  pen.style.display = bull ? 'block' : 'none';
+  if (bull) {
+    const t = m.tired, n = m.work[m.fielding].pitches, text = t ? `${n} · ${tiredWord(t)}` : `${n} pitches`;   // short: it has 104 px on a phone
+    if (pen.lastChild.textContent !== text) { pen.lastChild.textContent = text; pen.className = t ? tiredWord(t) : ''; }
+  }
   const bunt = $('bunt'), may = humanTurn() && state === 'game' && !m.swung && (m.canBunt() || (m.bunting && m.phase === 'flight'));
   bunt.style.display = may ? 'block' : 'none';
   if (may) {
@@ -565,10 +611,10 @@ async function buildPreview() {
 }
 function toMenu() { closeBench();
   go('menu'); m = null; $('radar').classList.remove('show'); scenes = []; rplay = null; $('over').style.display = 'none'; $('bumper').className = ''; bc.hidePitchInfo(); $('picker').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
-  ['bug', 'wp', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal', 'bunt', 'pinch'].forEach((id) => { $(id).style.visibility = 'hidden'; });
+  ['bug', 'wp', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal', 'bunt', 'pinch', 'pen'].forEach((id) => { $(id).style.visibility = 'hidden'; });
   $('menu').style.display = 'flex'; renderMenu(); schedulePreview();
 }
-function showHud() { ['bug', 'wp', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal', 'bunt', 'pinch'].forEach((id) => { $(id).style.visibility = 'visible'; }); }
+function showHud() { ['bug', 'wp', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal', 'bunt', 'pinch', 'pen'].forEach((id) => { $(id).style.visibility = 'visible'; }); }
 const begin = (setup) => { showHud(); startGame(setup); };
 $('play').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }) });
 $('daily').onclick = () => { const d = dailyGame(dateKey(), BUILD); begin({ ...d, human: cfg.human }); };
@@ -624,6 +670,7 @@ function frame(now) {
   } else if (m && !paused) {
     if (state === 'game') {
       runScenes(raw);
+      if (newArm && !st.cutscene && !st.homer) changeScene();
       if (!st.cutscene) { updateAim(raw); simulate(f.dt); }
       const play = m.play && stage.activePlay ? snapshot(m.play) : null; lastSnap = play;
       stage.update(m, play, st.cutscene ? raw : f.dt);

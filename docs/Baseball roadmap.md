@@ -10,7 +10,7 @@ Scope: figures, cameras, phone controls, depth (pitching changes, steals, bunts,
 | 2 | Rules engine; Charlotte Aviators | Rules gap report approved; game still plays | Done, Dec 28 (the club is the Charlotte Lynxes) |
 | 3 | One pitcher and batter figure sample behind `?rig=new` | Approved on a phone | Approved, Dec 28, smooth body |
 | 4 | Cameras and phone controls | A full inning pitched and batted on phone and laptop | Built, Dec 28; the inning on phone and laptop owed |
-| 5 | Depth | Balance targets met; 9 innings played | |
+| 5 | Depth | Balance targets met; 9 innings played | Built, Dec 29 (0.28.0), balance met; the 9 innings owed |
 | 6 | All figures | Frame rate held | |
 | 7 | Stadiums and backdrops, Charlotte first | First park approved | |
 | 8 | Sound and calls | Approved by ear | |
