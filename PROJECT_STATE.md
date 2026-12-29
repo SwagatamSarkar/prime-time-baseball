@@ -1,6 +1,6 @@
 # Project state: Prime Time Baseball
 
-Dec 29, 2026, version 0.29.2, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
+Dec 29, 2026, version 0.29.3, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
 
 ## Code
 The layout is in `QUICKSTART.md`. The sim is pure and seeded; `src/rules/` alone decides outs, runs and the count; a park built to its own plan is in `src/parks/`.
