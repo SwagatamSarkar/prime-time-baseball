@@ -66,7 +66,7 @@ The look foundation and the play camera behind the plate (the owner chose the hi
 | # | Work | State |
 |---|---|---|
 | 1 | Look foundation and the play camera behind the plate | done (0.30.0) |
-| 2 | Bayfront and Northside as parks of their own | built (0.31.0), owner to look |
+| 2 | Bayfront and Northside as parks of their own | done (0.31.0) |
 | 3 | Opening cutscene and splash screen, README pictures | next |
 | 4 | Gateway and Midtown | |
 | 5 | Peachtree, Bayou, Summit, Sonoran | |
