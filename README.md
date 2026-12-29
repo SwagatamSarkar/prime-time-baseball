@@ -1,19 +1,47 @@
-# Prime Time Baseball
+# Prime Time Baseball v0.29.0
 
-## About
-A TV-broadcast-style baseball game that runs in the browser, on a laptop or a phone. You pitch and bat; fielding and running are automatic. Everything (stadiums, players, sound) is generated in code.
+![Prime Time Baseball: baseball in your browser, presented like a TV broadcast](docs/banner.jpg)
 
-**[Play it](https://swagatamsarkar.github.io/prime-time-baseball/)**
+**Play it now:** https://swagatamsarkar.github.io/prime-time-baseball/ (keyboard and mouse, or touch on a phone held either way)
 
-## What is in the game
-- 3 or 9 inning games, four difficulties, two players on one device or watch the computer play.
-- 15 fictional clubs and 15 parks, day, dusk and night, four kinds of weather.
-- TV presentation with replays, a daily game and links that replay the same game.
-- Modern MLB rules, simplified: force outs and tag-ups, infield fly, dropped third strike, foul tips, stolen bases and pickoffs, bunts, pinch hitters, walks and intentional walks, sacrifice flies, double and triple plays, errors and fielder's choice, walk-offs and the extra-inning runner. See [the rules guide](docs/Baseball%20rules%20guide.md).
-- A line that explains surprising calls, and suggested plays for beginners.
-- Momentum and pressure on the score bug, with callouts for the big moments.
-- Help with batting: a line saying what to press, a ring that closes at the moment to swing, and early/late, high/low feedback.
-- A phone layout with touch aim: drag anywhere, and press the big button with the other thumb.
+**Baseball in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): you pitch and bat, fielding and running are automatic. Fifteen clubs, fifteen parks in real American cities, and modern MLB rules (simplified). Nothing to install, no account, nothing sent anywhere. All clubs, parks and players are fictional.
+
+| | |
+| --- | --- |
+| ![Uptown Charlotte beyond Crown Field at dusk](docs/screenshots/crown-dusk.jpg) | ![The same skyline at night, with lit windows](docs/screenshots/crown-night.jpg) |
+| Crown Field, Charlotte, at dusk | The same view at night |
+| ![Batting, from the closer camera](docs/screenshots/batting.jpg) | ![Pitching, from the broadcast camera](docs/screenshots/pitching.jpg) |
+| Batting, on the closer camera | Pitching, on the broadcast camera |
+
+| | |
+| --- | --- |
+| ![Batting on a phone held upright](docs/screenshots/phone-batting.jpg) | ![Pitching on a phone held upright](docs/screenshots/phone-pitching.jpg) |
+| Batting on a phone | Pitching on a phone |
+
+![The home screen: the matchup, length, difficulty and side](docs/screenshots/menu.jpg)
+
+## Highlights
+
+### Play
+- **Pitching:** up to four pitches (fastball, slider, curveball, changeup), aim, and a release meter.
+- **Batting:** put the ring on the ball and press just before it arrives. A white ring closes at the moment to swing, and you are told whether you were early or late, high or low.
+- **Decisions that matter late:** pitching changes from a bullpen of three, pitchers who tire, pinch hitters, stolen bases, pickoffs, bunts and intentional walks.
+- **Modern rules, simplified:** force outs and tag-ups, infield fly, dropped third strike, foul tips, sacrifice flies, double and triple plays, errors and fielder's choice, walk-offs and the extra-inning runner ([rules guide](docs/Baseball%20rules%20guide.md)). Surprising calls get a line saying why.
+- **A computer opponent** that picks pitches, swings, changes pitchers and sends up pinch hitters.
+
+### Modes
+- Games of **3 or 9 innings** on four difficulties: Rookie, Pro, All-Star and Legend.
+- **Play ball** against the computer as home or away, **two players** on one device, or **watch a game**.
+- **Daily game** (the same for everyone on a given day), **Surprise me**, and **share links** that open the same game.
+
+### Atmosphere
+- **TV presentation:** opening fly-over, player cards, score bug with momentum and pressure, pitch tracker, field radar, cameras that follow the ball and replays.
+- **Day, dusk and night**, with clear, overcast, rain or fog.
+- **Crown Field, Charlotte:** the first park built to its own plan, with a line-score board and Uptown beyond the outfield. On High on a computer it has a depth of field. The other fourteen parks have their own walls, colours and city backdrops.
+
+### Made from code
+- Players, parks, crowd, skylines and sound are drawn or synthesised in code. No third-party model, picture or recording ships ([asset manifest](ASSET_MANIFEST.md)).
+- Every game is seeded and replays exactly.
 
 ## How to bat
 Put the gold ring on the ball and press **just before** it arrives: the bat takes 0.15 s to get there. The white ring closes and turns green at the right moment. Aim a little under the ball to lift it. If it is still hard, pick Rookie (a wider aim circle and more time), or "Timing assist" under Batting in the settings.
@@ -35,28 +63,37 @@ Put the gold ring on the ball and press **just before** it arrives: the bat take
 | M | sound on or off |
 | Esc or P | pause |
 
+On a phone, drag anywhere to aim and press the big button with the other thumb. STEAL, BUNT, PINCH HIT and BULLPEN appear when they are allowed.
+
+## Parks
+| Level | Parks |
+| --- | --- |
+| Major League | Bayfront Park (San Francisco), Northside Grounds (Chicago), Gateway Field (St. Louis), Midtown Yard (New York), Peachtree Park (Atlanta), Summit Field (Denver), Sonoran Park (Phoenix), Bayou Park (Houston) |
+| Triple-A | Capitol Mill Field (Raleigh), Prairie Yard (Omaha), Wasatch Park (Salt Lake City), Crown Field (Charlotte) |
+| Double-A | Riverbend Field (Chattanooga) |
+| Single-A | Pine Grove Park (Eugene), Gem City Field (Dayton) |
+
 ## Where it stands
-Version 0.29.0, being upgraded one step at a time: see [the roadmap](docs/Baseball%20roadmap.md). Done: the rules engine, the new figures for every player ([notes](docs/Figure%20sample.md)), reworked cameras and phone controls, batting help and a new menu. Also done: stolen bases, pickoffs, bunts, pinch hitters and pitching changes. Charlotte's Crown Field is the first park built to its own plan. Next: the other parks, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+Being upgraded one step at a time ([roadmap](docs/Baseball%20roadmap.md)). Done: the rules engine, new figures for every player, cameras and phone controls, depth (steals, bunts, pinch hitters, pitching changes) and the first signature park. Next: the other parks, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
 
-## Running it
-```
-npm run dev
-npm test
-npm run build
-```
+Not yet verified on real devices: frame rate on a phone since the new figures and park, and sound by ear.
 
-URL options: `?quality=low|standard|high` (also the Graphics setting in the menu: a computer starts on High, a phone on Low), `?park=<id>&time=day|dusk|night&weather=clear|overcast|rain|fog`, `?autostart=play|watch`, `?cuts=off`, `?fps=1` (frame-rate readout), `?rig=old|parts` (earlier figures, or the stacked-part body, for comparison).
+## Playtesting with friends
+Give them [docs/PLAYTEST.md](docs/PLAYTEST.md): how to play, what to try and how to send feedback.
 
-Checks: `npm run check` runs what CI runs (the browser parts need Playwright: see `tools/lib/browser.cjs`).
+## Found a bug?
+Open a [GitHub issue](https://github.com/SwagatamSarkar/prime-time-baseball/issues) saying what happened, on what device and browser. A share link from the end of the game helps to reproduce it.
 
-## Layout
-- `src/field.js` geometry and the 15 parks; `teams.js` 15 clubs, their benches and bullpens; `look.js` light and weather
-- `src/physics.js pitch.js bat.js play.js game.js` the pure, seeded, fixed-step sim; `src/rules/` the rules engine, the only code that decides outs, runs and the count
-- `src/view.js players.js stage.js` ballpark, figures and per-frame staging; `src/parks/` parks built to their own plan; `src/wall.js` the wall line; `src/rigfigures.js` every player on the shared rig; `src/radar.js` the field radar
-- `src/coach.js` control hints, swing cue and feedback; `src/pressure.js` pressure and momentum (both screen only)
-- `src/broadcast.js director.js main.js index.html` TV graphics, cameras, orchestrator, menu
-- `src/audio.js shareplay.js states.js` sound, daily game and links, screens
-- `test/figuresize.test.js` prints how tall a player appears (px at 1080p, 16:9 and portrait) for each camera shot against cricket's Broadcast figure (110 to 130 px). Report only until the cap is set; needs engine 0.9.0.
+## Docs
+- `HANDOFF.md`: current state, working rules and next steps (start here when resuming work)
+- `PROJECT_STATE.md`: what is built, what is not, known faults
+- `QUICKSTART.md`: install, run, URL options, layout of the code
+- `CHANGELOG.md`: version history, newest first
+- `docs/Baseball roadmap.md`: the work plan
+- `docs/Baseball rules guide.md`: the rules in plain English
+- `DEPLOY.md`: how the site is published
+- `ASSET_MANIFEST.md`: every shipped file and where it came from
+- `LICENSE`: all rights reserved
 
-## Repo
-This game lives in its own repo and uses the shared engine, pinned to a tagged release in `package.json` (`@prime-time/engine`, repo [prime-time-engine](https://github.com/SwagatamSarkar/prime-time-engine)). Live site: https://swagatamsarkar.github.io/prime-time-baseball/. See `DEPLOY.md`, `docs/Baseball roadmap.md` for the work plan, and `HANDOFF.md` to pick the work up. History before 0.8.0 is in the monorepo changelog copied below.
+## Run it from source
+You only need this to work on the code; to play, use the link at the top. See [QUICKSTART.md](QUICKSTART.md).

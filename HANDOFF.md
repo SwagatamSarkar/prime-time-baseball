@@ -59,6 +59,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - Known faults are in `PROJECT_STATE.md`. `tools/mobile.known.json` is empty: keep it so.
 
 ## Working notes
+- `tools/make_art.cjs` remakes the banner, screenshots and link preview; run it after a visible change. New public files need a row in `ASSET_MANIFEST.md`.
 - Vite allows one preview server per project: with one running on 5233, the browser checks' own server fails to start and they use that one (it serves the current `dist/`). Run them with `PORT=5233`.
 - `test-output/frames/park.cjs` (every camera, with draw calls), `homer.cjs` (a real home run), `dof.cjs` (High with and without the depth of field), `city.sh` (the city at three hours), `time.cjs` (milliseconds a frame) and `grid.cjs` (one picture from many).
 - Upgrading the engine needs `npm install --allow-git=all github:SwagatamSarkar/prime-time-engine#vX.Y.Z`, then `npm ci` to confirm.

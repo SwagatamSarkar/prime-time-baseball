@@ -8,6 +8,7 @@
 - The home run camera at this park sees the field and the seats; before, it sat under the back of a stand and was almost black.
 - Draw calls, Standard, upright, at dusk (before to after): pitching views 83 to 83, after-hit 227 to 215, wide field 228 to 215, menu 192 to 172, home run 182 to 183. In landscape the home run shot goes from 60 to 181, because it now has the field in it, and the game-over shot from 123 to 129.
 - Triangles rise by about 3% in the pitching views and 11 to 13% in the wide ones. Time to draw a frame on the Mac: unchanged in the pitching views and on Low, up to about 10% longer in the wide views on Standard (about 3.6 to 3.9 ms).
+- A logo (also the tab icon), a banner, screenshots and a link preview, made from the game by `tools/make_art.cjs`. The README is rewritten in the other games' shape, with `QUICKSTART.md`, `ASSET_MANIFEST.md` and `docs/PLAYTEST.md`.
 - The other 14 parks and the simulation are unchanged: fingerprints did not move.
 - **Not verified:** a real phone (frame rate or looks), the look in motion, and the tower layout against the real view.
 

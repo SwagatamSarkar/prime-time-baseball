@@ -2,6 +2,9 @@
 
 Dec 29, 2026, version 0.29.0, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
 
+## Code
+The layout is in `QUICKSTART.md`. The sim is pure and seeded; `src/rules/` alone decides outs, runs and the count; a park built to its own plan is in `src/parks/`.
+
 ## Built
 Pitching changes (three relievers a club, pitchers who tire, a computer manager). Pinch hitters (three bench bats a club). Bunts (a sacrifice or for a hit). Stolen bases and pickoffs, with a slide or a dive into the base on those plays (not yet on batted balls). Modern MLB rules (simplified) in `src/rules/`, a "why" line for surprising calls, suggested plays and a rules guide. Full 3 or 9 inning games (you pitch and bat; fielding and running are automatic), 15 parks (Charlotte's built to its own plan), 15 clubs, day, dusk and night, four kinds of weather, TV presentation, replays, daily game and share links.
 
