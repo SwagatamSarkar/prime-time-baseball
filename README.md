@@ -1,4 +1,4 @@
-# Prime Time Baseball v0.29.1
+# Prime Time Baseball v0.29.2
 
 ![Prime Time Baseball: baseball in your browser, presented like a TV broadcast](docs/banner.jpg)
 
@@ -6,10 +6,14 @@
 
 **Baseball in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): you pitch and bat, fielding and running are automatic. Fifteen clubs, fifteen parks in real American cities, and modern MLB rules (simplified). Nothing to install, no account, nothing sent anywhere. All clubs, parks and players are fictional.
 
+![Crown Field, Charlotte, by day, with Uptown beyond the outfield](docs/screenshots/crown-day.jpg)
+
 | | |
 | --- | --- |
-| ![Batting, from the closer camera](docs/screenshots/batting.jpg) | ![Uptown Charlotte beyond Crown Field at night](docs/screenshots/crown-night.jpg) |
-| Batting | Crown Field, Charlotte, at night |
+| ![Batting, from the closer camera](docs/screenshots/batting.jpg) | ![Pitching, from the broadcast camera](docs/screenshots/pitching.jpg) |
+| Batting | Pitching |
+
+![The home screen: the matchup, length, difficulty and side](docs/screenshots/menu.jpg)
 
 ## Highlights
 

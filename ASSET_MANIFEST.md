@@ -6,6 +6,6 @@ Every file that ships in `public/` (and so in the build) has a row here. Everyth
 |---|---|---|---|
 | `public/icon.svg` | The logo and tab icon: a baseball on navy | Own work, drawn as SVG paths | `index.html`, the banner |
 | `public/apple-touch-icon.png` | iPhone home-screen icon, 180 px, from `icon.svg` | `tools/make_art.cjs` | `index.html` |
-| `public/og.jpg` | Link preview, 1280x640: a frame of the game with the title (the same file as `docs/banner.jpg`) | `tools/make_art.cjs` | `index.html` (Open Graph and Twitter tags) |
+| `public/og.jpg` | Link preview, 1280x640: a frame of the game with the title (`docs/banner.jpg` is the same at 2560x1280) | `tools/make_art.cjs` | `index.html` (Open Graph and Twitter tags) |
 
 The pictures in `docs/screenshots/` are in the repo only and do not ship.

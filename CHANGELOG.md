@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.2: a sharper banner (Dec 29, 2026)
+- The banner was still soft: a hazy dusk view under a dark fade, at 1280 px wide. It is now the city at night, at 2560x1280, with a shorter fade. The link preview matches it at 1280x640.
+- The README shows Crown Field by day, batting, pitching and the menu under the banner.
+- The game is unchanged.
+- **Not verified:** how the link preview looks in a messaging app.
+
 ## 0.29.1: sharper pictures (Dec 29, 2026)
 - The README's screenshots, the banner and the link preview looked out of focus: they were taken with the depth of field on. They are retaken with it off.
 - The README shows two screenshots under the banner, not seven.
