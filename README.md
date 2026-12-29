@@ -6,7 +6,12 @@
 
 **Baseball in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): you pitch and bat, fielding and running are automatic. Fifteen clubs, fifteen parks in real American cities, and modern MLB rules (simplified). Nothing to install, no account, nothing sent anywhere. All clubs, parks and players are fictional.
 
-![Batting at Crown Field, from the closer camera](docs/screenshots/batting.jpg)
+| | |
+| --- | --- |
+| ![Batting, from the closer camera](docs/screenshots/batting.jpg) | ![Pitching, from the broadcast camera](docs/screenshots/pitching.jpg) |
+| Batting | Pitching |
+
+![The home screen: the matchup, length, difficulty and side](docs/screenshots/menu.jpg)
 
 ## Highlights
 

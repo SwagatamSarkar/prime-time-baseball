@@ -2,7 +2,7 @@
 
 ## 0.29.2: a sharper banner (Dec 29, 2026)
 - The banner was still soft: a hazy dusk view under a dark fade, at 1280 px wide. It is now the city at night, at 2560x1280, with a shorter fade. The link preview matches it at 1280x640.
-- The README shows one screenshot under the banner; the night skyline there repeated the banner.
+- The README shows batting, pitching and the menu under the banner.
 - The game is unchanged.
 - **Not verified:** how the link preview looks in a messaging app.
 

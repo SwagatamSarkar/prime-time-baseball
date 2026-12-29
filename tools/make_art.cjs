@@ -47,6 +47,12 @@ const banner = (frame) => `<!doctype html><meta charset="utf-8"><style>
   await p.context().close();
   p = await game({ human: 'away', camera: 'gameplay', time: 'day' }); await save(p, 'batting'); await p.context().close();
 
+  p = await game({ time: 'day' }); await save(p, 'pitching'); await p.context().close();
+  // the menu, with Charlotte at home
+  const m = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
+  m.on('pageerror', (e) => errors.push(e.message));
+  await m.goto(`${base}?quality=high&flat&time=dusk&weather=clear&home=lynxes`); await m.locator('#play').waitFor({ state: 'visible' }); await m.waitForTimeout(5000); await save(m, 'menu'); await m.close();
+
   // the README banner at 2x, so a Retina screen does not stretch it; the link preview at 1280x640, under 300 KB
   for (const [out, scale] of [['docs/banner.jpg', 2], ['public/og.jpg', 1]]) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 640 }, deviceScaleFactor: scale });
