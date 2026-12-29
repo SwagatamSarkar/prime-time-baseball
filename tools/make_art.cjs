@@ -1,5 +1,5 @@
-// The pictures in the README and the link preview, all made from the game itself and drawn text: docs/banner.jpg (1280x640, the
-// same bytes as public/og.jpg), docs/screenshots/*.jpg and the touch icon from public/icon.svg. No outside art or fonts.
+// The pictures in the README and the link preview, all made from the game itself and drawn text: docs/banner.jpg (2560x1280),
+// public/og.jpg (the same at 1280x640), docs/screenshots/*.jpg and the touch icon from public/icon.svg. No outside art or fonts.
 // The depth of field is off (?flat): in a still picture it only looks out of focus. Desktop frames are taken at 2x.
 // Usage: npm run build && node tools/make_art.cjs   (env: see tools/lib/browser.cjs; GL=metal looks best on a Mac)
 const fs = require('fs'), path = require('path');
@@ -9,8 +9,8 @@ const icon = () => 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(ROOT
 
 const banner = (frame) => `<!doctype html><meta charset="utf-8"><style>
   html,body{margin:0;width:1280px;height:640px;overflow:hidden;background:#000;font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#fff}
-  .bg{position:absolute;inset:0;background:url(${frame}) center/cover}
-  .scrim{position:absolute;inset:0;background:linear-gradient(0deg,rgba(4,8,20,.94) 0,rgba(4,8,20,.72) 30%,rgba(4,8,20,0) 58%)}
+  .bg{position:absolute;inset:0;background:url(${frame}) center top/cover}
+  .scrim{position:absolute;inset:0;background:linear-gradient(0deg,rgba(4,8,20,.95) 0,rgba(4,8,20,.8) 22%,rgba(4,8,20,0) 40%)}
   .box{position:absolute;left:52px;right:52px;bottom:40px;display:flex;align-items:center;gap:30px;text-shadow:0 4px 20px rgba(0,0,0,.7)}
   img{width:148px;height:148px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))}
   .t{font-size:82px;line-height:.98;font-weight:900;font-style:italic;letter-spacing:-2px}.t span{color:#ffd04a}
@@ -39,20 +39,27 @@ const banner = (frame) => `<!doctype html><meta charset="utf-8"><style>
     await page.waitForTimeout(400);
   }
 
-  let p = await game(); await sweep(p, 5.6);
-  const frame = 'data:image/png;base64,' + (await p.screenshot()).toString('base64');       // behind the banner
+  let p = await game({ time: 'night' }); await sweep(p, 7.4);
+  // behind the banner: the city from over the field, without the scoreboard, which the title would half cover
+  await p.evaluate(() => window.__baseball.scene.traverse((o) => { if (o.geometry?.parameters?.width === 32 && o.geometry.parameters.height === 15) o.parent.visible = false; }));
+  await p.waitForTimeout(400);
+  const frame = 'data:image/png;base64,' + (await p.screenshot()).toString('base64');
   await p.context().close();
-  p = await game({ time: 'night' }); await sweep(p, 7.4); await save(p, 'crown-night'); await p.context().close();
   p = await game({ human: 'away', camera: 'gameplay', time: 'day' }); await save(p, 'batting'); await p.context().close();
 
-  const b = await browser.newPage({ viewport: { width: 1280, height: 640 } });
-  await b.setContent(banner(frame)); await b.waitForTimeout(300);
-  let jpg;
-  for (const q of [90, 84, 78, 72, 66]) { jpg = await b.screenshot({ type: 'jpeg', quality: q }); if (jpg.length < 300 * 1024) break; }
-  for (const out of ['docs/banner.jpg', 'public/og.jpg']) fs.writeFileSync(path.join(ROOT, out), jpg);
+  // the README banner at 2x, so a Retina screen does not stretch it; the link preview at 1280x640, under 300 KB
+  for (const [out, scale] of [['docs/banner.jpg', 2], ['public/og.jpg', 1]]) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 640 }, deviceScaleFactor: scale });
+    await page.setContent(banner(frame)); await page.waitForTimeout(300);
+    let jpg;
+    for (const q of [90, 84, 78, 72, 66]) { jpg = await page.screenshot({ type: 'jpeg', quality: q }); if (jpg.length < 300 * 1024 * scale * scale) break; }
+    fs.writeFileSync(path.join(ROOT, out), jpg); console.log(out, `${(jpg.length / 1024).toFixed(0)} KB`);
+    await page.close();
+  }
+  const b = await browser.newPage();
   await b.setViewportSize({ width: 180, height: 180 });
   await b.setContent(`<body style="margin:0;background:#0a1020"><img width="180" height="180" src="${icon()}">`); await b.waitForTimeout(200);
   await b.screenshot({ path: path.join(ROOT, 'public/apple-touch-icon.png') });
-  console.log(`banner ${(jpg.length / 1024).toFixed(0)} KB | errors: ${errors.join('; ') || 'none'}`);
+  console.log(`errors: ${errors.join('; ') || 'none'}`);
   await close();
 })().catch((e) => { console.error(e); process.exit(1); });

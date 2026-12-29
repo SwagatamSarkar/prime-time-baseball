@@ -1,6 +1,6 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 29, 2026, at 0.29.1 (Crown Field approved and merged, engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 29, 2026, at 0.29.2 (Crown Field approved and merged, engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
 1. **Next: the other 14 parks, in batches of three or four** (step 7). Suggested first batch: Bayfront, Northside, Gateway, Midtown. Each gets its own wall, stands, lights, scoreboard and landmark. The shared builders (`Batch`, stands, markers, lights, scoreboard, trees, the city's haze) are still inside `src/parks/charlotte.js`: move them to a shared file first and check Crown Field's frames do not change. A park of its own goes in `SIGNATURE` in `src/view.js`; keep camera settings there, not in `PARKS` (which is fingerprinted). Show frames and wait for approval before merging.
