@@ -1,4 +1,4 @@
-# Prime Time Baseball v0.29.3
+# Prime Time Baseball v0.30.0
 
 ![Prime Time Baseball: baseball in your browser, presented like a TV broadcast](docs/banner.jpg)
 
@@ -10,8 +10,10 @@
 
 | | |
 | --- | --- |
-| ![Batting, from the closer camera](docs/screenshots/batting.jpg) | ![Pitching, from the broadcast camera](docs/screenshots/pitching.jpg) |
-| Batting | Pitching |
+| ![Batting at Bayfront Park at twilight](docs/screenshots/batting.jpg) | ![Pitching at Crown Field by day](docs/screenshots/pitching.jpg) |
+| Batting at Bayfront Park, twilight | Pitching at Crown Field |
+
+![Gateway Field, St. Louis, at night](docs/screenshots/gateway-night.jpg)
 
 ![The home screen: the matchup, length, difficulty and side](docs/screenshots/menu.jpg)
 
@@ -30,9 +32,10 @@
 - **Daily game** (the same for everyone on a given day), **Surprise me**, and **share links** that open the same game.
 
 ### Atmosphere
-- **TV presentation:** opening fly-over, player cards, score bug with momentum and pressure, pitch tracker, field radar, cameras that follow the ball and replays.
+- **TV presentation:** opening fly-over, player cards, score bug with momentum and pressure, pitch tracker, field radar, a broadcast camera behind the plate that follows the ball, and replays.
 - **Day, dusk and night**, with clear, overcast, rain or fog.
-- **Crown Field, Charlotte:** the first park built to its own plan, with a line-score board and Uptown beyond the outfield. On High on a computer it has a depth of field. The other fourteen parks have their own walls, colours and city backdrops.
+- **A full ballpark:** sun shadows, stepped stands, a crowd that stands and waves, and outfield boards for sponsors that do not exist.
+- **Crown Field, Charlotte:** the first park built to its own plan, with a line-score board and Uptown beyond the outfield. The other fourteen parks have their own walls, colours and city backdrops.
 
 ### Made from code
 - Players, parks, crowd, skylines and sound are drawn or synthesised in code. No third-party model, picture or recording ships ([asset manifest](ASSET_MANIFEST.md)).
@@ -69,7 +72,7 @@ On a phone, drag anywhere to aim and press the big button with the other thumb. 
 | Single-A | Pine Grove Park (Eugene), Gem City Field (Dayton) |
 
 ## Where it stands
-Being upgraded one step at a time ([roadmap](docs/Baseball%20roadmap.md)). Done: the rules engine, new figures for every player, cameras and phone controls, depth (steals, bunts, pinch hitters, pitching changes) and the first signature park. Next: the other parks, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+Being upgraded one step at a time ([roadmap](docs/Baseball%20roadmap.md)). Done: the rules engine, new figures for every player, cameras and phone controls, depth (steals, bunts, pinch hitters, pitching changes), the first signature park and a brighter look for all fifteen. Next: more parks of their own, an opening that shows them, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
 
 Not yet verified on real devices: frame rate on a phone since the new figures and park, and sound by ear.
 

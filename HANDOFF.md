@@ -1,10 +1,10 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 29, 2026, at 0.29.3 (the park kit; engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 29, 2026, at 0.30.0 (the look and the camera behind the plate; engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-1. **Follow `docs/Venue graphics plan.md`** (from the owner's notes of Dec 29 on 0.29.2). Next is session A, the look foundation for every park: tone mapping, shadows, brighter turf and wall, ad boards, a better spectator. Show frames before merging. The shared builders are in `src/parks/kit.js`; a park of its own goes in `SIGNATURE` in `src/view.js`, with camera settings there, not in `PARKS` (which is fingerprinted). The README pictures are all Crown Field for now: as parks are upgraded, mix venues (`tools/make_art.cjs`; depth of field off, 2x).
-2. **Waiting on the owner:** play cameras behind the plate (mock-up shown Dec 29: `mockA` pos [0.9, 3.6, 8.5] look [0, 3.4, -30] hfov 34 upright / 52 wide; `mockB` pos [0, 8.5, 13.5] look [0, 1.5, -30] hfov 36 / 56), and whether to drop the depth of field at Crown Field (recommended).
+1. **Follow `docs/Venue graphics plan.md`.** Session A is built (0.30.0). Next, in a fresh context: the opening cutscene and splash screen, then Bayfront and Northside as parks of their own. The shared builders are in `src/parks/kit.js`; a park of its own goes in `SIGNATURE` in `src/view.js`, with camera settings there, not in `PARKS` (which is fingerprinted). `tools/make_art.cjs` makes the README pictures (2x); keep a mix of venues in them.
+2. **Ask for the owner's play test of 0.30.0:** can they aim and bat from behind the plate, on a computer and an upright phone, and what is the frame rate with `?fps=1`?
 3. **Ask for the owner's play test** of stolen bases and pickoffs: does the STEAL button give enough time, and do the runner and the catcher's throw look right in motion? The owner approved the frames and had PR 32 merged.
 4. **Menu ideas from cricket** (looked at Dec 29, waiting for the owner to pick): the Daily button names the day's matchup; a "your record" line; the two folded sections become small tiles. Series, tournament and nets are out of scope.
 5. **Step 5 is built** (steals, bunts, pinch hitters, and pitching changes in 0.28.0). Its gate still needs the owner to play 9 innings. `node tools/bunts.mjs`, `pinch.mjs` and `bullpen.mjs` measure what the computer does. Pinch runners are not planned. Stamina and tiredness are in `src/bullpen.js`.
@@ -62,7 +62,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 ## Working notes
 - `tools/make_art.cjs` remakes the banner, screenshots and link preview; run it after a visible change. New public files need a row in `ASSET_MANIFEST.md`.
 - Vite allows one preview server per project: with one running on 5233, the browser checks' own server fails to start and they use that one (it serves the current `dist/`). Run them with `PORT=5233`.
-- `test-output/frames/park.cjs` (every camera, with draw calls), `homer.cjs` (a real home run), `dof.cjs` (High with and without the depth of field), `city.sh` (the city at three hours), `time.cjs` (milliseconds a frame) and `grid.cjs` (one picture from many).
+- `test-output/frames/park.cjs` (every camera, with draw calls), `homer.cjs` (a real home run), `city.sh` (the city at three hours), `time.cjs` (milliseconds a frame) and `grid.cjs` (one picture from many).
 - Upgrading the engine needs `npm install --allow-git=all github:SwagatamSarkar/prime-time-engine#vX.Y.Z`, then `npm ci` to confirm.
 - `BUILD` in `src/main.js` is the simulation build (it seeds the daily game and marks share links), not the package version. Change it only when the simulation changes.
 - A new club goes at the end of `TEAMS`; the daily game draws from the first 14.

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.30.0: a brighter ballpark, seen from behind the plate (Dec 29, 2026)
+- **Camera:** pitching, batting and watching are now seen from high behind the plate, so the outfield, scoreboard and city are in the picture. The centre-field camera is gone. The close "gameplay" camera is still a setting.
+- **Colour:** tone mapping at every graphics level, brighter light at each hour, and greener turf. The painted turf, sky and signs were read in the wrong colour space, which greyed them.
+- **Shadows** from the sun or the lights on Standard and High.
+- **Ad boards** with invented sponsors along every outfield wall, and on the second deck of the bigger parks.
+- **Stands** are stepped, with aisles, at every park on Standard and High; a small park's outfield is a lawn. Distances are painted on every wall.
+- **Spectators** have heads on Standard and High, and arms on High, where there are also more of them.
+- The depth of field at Crown Field is removed.
+- With a mouse, the hints and play-by-play are at the top of the screen, clear of the batter.
+- Low keeps its single-box crowd, plain stands and no shadows.
+- Cost: the camera sees more of the park, so while waiting for a pitch Low draws about 120 to 185 calls (before: 81 to 86), about the same as after a hit. High draws about 300 to 375 calls (before: 85 to 210) and 1.0 to 1.3 million triangles (before: 0.3 to 0.5 million).
+- Time to draw a pitching view on the Mac (1440x800 at Retina size, Bayfront by day): Low 3.5 to 2.9 ms, High 5.0 to 6.8 ms.
+- The simulation is unchanged.
+- **Not verified:** frame rate on a phone or a high-resolution computer screen, and how aiming and batting feel from the new camera.
+
 ## 0.29.3: a shared kit for parks (Dec 29, 2026)
 - What parks of their own share (seating, roof, wall distances, light towers, the line-score board, the skyline's materials and trees) moved from `src/parks/charlotte.js` to `src/parks/kit.js`.
 - Crown Field is unchanged: a hash of its geometry, instances, materials and painted textures is the same before and after, on all three graphics levels and at all three hours.

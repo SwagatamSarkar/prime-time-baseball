@@ -22,6 +22,9 @@ From the owner's notes on 0.29.2: add a splash screen; the opening cutscene is f
 4. **One capture script, one contact sheet per park.** Look at one sheet, not dozens of frames.
 5. **Design for the cameras that are on screen:** what the play, cutscene and home-run cameras cannot see is not built.
 
+## Done: session A (0.30.0)
+The look foundation and the play camera behind the plate (the owner chose the higher of the two mock-ups, lowered and brought closer so the batter fits). The depth of field is gone. Rows 1 and 2 below are done; 3 and 4 (cutscene, splash screen) are next, then the parks.
+
 ## Order of work (each its own pull request, frames shown first)
 | # | Work | Session |
 |---|---|---|
@@ -42,6 +45,6 @@ Real places as simple shapes: invented names, no logos. Fences come from `PARKS`
 | Gateway | night | red brick arches round the stands | the great steel arch, the river |
 | Midtown | night | close right-field stand, a white frieze along the roof | dense tall towers with a spire, a raised railway |
 
-## Not decided
-- Play cameras (2).
-- Depth of field on High at Crown Field: recommended off, as the new parks have none.
+## Decided (Dec 29)
+- Play camera: behind the plate (`home` in `src/director.js`).
+- No depth of field.

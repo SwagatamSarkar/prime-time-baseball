@@ -11,7 +11,7 @@ npm run check     # everything CI runs
 The browser checks need Playwright: set `PLAYWRIGHT` to its folder, or see `tools/lib/browser.cjs`.
 
 ## URL options
-`?quality=low|standard|high` (also the Graphics setting: a computer starts on High, a phone on Low), `?park=<id>&time=day|dusk|night&weather=clear|overcast|rain|fog`, `?home=<club>&away=<club>`, `?autostart=play|watch`, `?cuts=off`, `?fps=1` (frame-rate readout), `?flat` (no depth of field), `?rig=old|parts` (earlier figures, for comparison).
+`?quality=low|standard|high` (also the Graphics setting: a computer starts on High, a phone on Low), `?park=<id>&time=day|dusk|night&weather=clear|overcast|rain|fog`, `?home=<club>&away=<club>`, `?autostart=play|watch`, `?cuts=off`, `?fps=1` (frame-rate readout), `?rig=old|parts` (earlier figures, for comparison).
 
 ## Tools
 - `node tools/determinism.mjs`, `tools/fingerprints.mjs`, `tools/balance.mjs --check`: the sim's guards
