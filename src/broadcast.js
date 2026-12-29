@@ -5,6 +5,15 @@ import { teamName } from './teams.js';
 import { PITCH_TYPES } from './pitch.js';
 import * as R from './rules/index.js';
 
+export const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+/** Dark or light writing on a team colour. */
+export const inkOn = (n) => (((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 > 150 ? '#111722' : '#ffffff');
+export const shortName = (name) => { const [first, ...rest] = String(name).split(' '); return rest.length ? `${first[0]}. ${rest.join(' ')}` : first; };
+const avgOf = (p) => /AVG (\.\d+)/.exec(statLine(p))?.[1] ?? '';
+/** A player's name strip: team block and number, name and role, and three numbers. */
+export const card = (t, p, role, stats) => `<div class="pc-team" style="background:${hex(t.colors.primary)};color:${inkOn(t.colors.primary)};border-color:${hex(t.colors.secondary)}"><small>${esc(t.abbr)}</small><b>${p.num}</b></div>
+  <div class="pc-name"><b>${esc(p.name)}</b><span>${esc(role)}</span></div>
+  <div class="pc-stats">${stats.map(([k, v]) => `<div><b>${esc(v ?? '–')}</b><span>${k}</span></div>`).join('')}</div>`;
 const rate = (v, lo, hi) => lo + (hi - lo) * v;
 const dot3 = (n) => n.toFixed(3).replace(/^0/, '');
 /** Season-style numbers from ratings (invented, stable for a player). */
@@ -49,29 +58,30 @@ export class Broadcast {
   setSpeech(on) { this.speech = !!on && typeof speechSynthesis !== 'undefined'; }
   speak(text) { if (!this.speech || !text) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.pitch = 0.9; u.volume = 0.8; speechSynthesis.speak(u); } catch { /* no speech here */ } }
 
-  // ------------------------------------------------------------ the score bug
+  // ------------------------------------------------------------ the score bar
   bug(m, mood = null) {
-    const g = m.g, a = m.teams.away, h = m.teams.home, bat = m.batting;
-    const row = (t, side) => `<div class="tm ${bat === side ? 'at' : ''}"><i style="background:#${t.colors.primary.toString(16).padStart(6, '0')};border-color:#${t.colors.secondary.toString(16).padStart(6, '0')}"></i><b>${esc(t.abbr)}</b><span>${g.score[side]}</span></div>`;
-    const dots = (n, max, cls) => Array.from({ length: max }, (_, i) => `<u class="${cls} ${i < n ? 'on' : ''}"></u>`).join('');
-    const b = g.bases, on = (i) => (b[i] ? 'on' : '');
-    const tag = R.halfLabel(g).replace('Top', '▲').replace('Bottom', '▼');
-    this.$('bug').innerHTML = `${row(a, 'away')}${row(h, 'home')}
-      <div class="mid"><div class="inn">${esc(tag)}</div>
-      <svg viewBox="0 0 40 34" class="dia"><rect class="bs ${on(1)}" x="22" y="12" width="9" height="9" transform="rotate(45 26.5 16.5)"/><rect class="bs ${on(1) ? 'on' : ''}" x="0" y="0" width="0" height="0"/><rect class="bs ${on(1) && false ? '' : ''}" x="0" y="0" width="0" height="0"/><rect class="bs ${b[1] ? 'on' : ''}" x="15.5" y="3" width="9" height="9" transform="rotate(45 20 7.5)"/><rect class="bs ${b[2] ? 'on' : ''}" x="4" y="12" width="9" height="9" transform="rotate(45 8.5 16.5)"/></svg>
-      <div class="cnt"><span>${g.balls}-${g.strikes}</span><span class="outs">${dots(g.outs, 2, 'o')}</span></div></div>`;
+    const g = m.g, bat = m.batting, fld = m.fielding;
+    const row = (side) => { const t = m.teams[side]; return `<div class="sb-team ${bat === side ? 'at' : ''}" style="--c:${hex(t.colors.primary)};--c2:${hex(t.colors.secondary)};--on:${inkOn(t.colors.primary)}"><b>${esc(t.abbr)}</b><span>${g.score[side]}</span></div>`; };
+    const b = g.bases, base = (i, x, y) => `<rect class="bs ${b[i] ? 'on' : ''}" x="${x}" y="${y}" width="9" height="9" transform="rotate(45 ${x + 4.5} ${y + 4.5})"/>`;
+    const outs = Array.from({ length: 2 }, (_, i) => `<u class="o ${i < g.outs ? 'on' : ''}"></u>`).join('');
+    const p = m.pitcher, h = m.batter, wp = R.winProbability(g), hw = Math.round(wp * 100), a = m.teams.away, home = m.teams.home;
+    this.$('bug').innerHTML = `<div class="sb-main">
+      <div class="sb-teams">${row('away')}${row('home')}</div>
+      <div class="sb-cell sb-inn"><i class="${g.half === 'top' ? 'up' : 'down'}"></i><b>${esc(R.ordinal(g.inning))}</b></div>
+      <div class="sb-cell sb-bases"><svg viewBox="0 0 40 28" class="dia" aria-label="bases">${base(2, 5, 13)}${base(1, 15.5, 3)}${base(0, 26, 13)}</svg></div>
+      <div class="sb-cell sb-count"><b>${g.balls}-${g.strikes}</b><span class="outs">${outs}<small>OUT</small></span></div>
+      <div class="sb-cell sb-man sb-p"><small>${esc(m.teams[fld].abbr)} P · ${m.work[fld].pitches}</small><b>${esc(shortName(p.name))}</b></div>
+      <div class="sb-cell sb-man sb-b"><small>AT BAT · ${esc(avgOf(h))}</small><b>${esc(shortName(h.name))}</b></div>
+    </div>
+    <div class="sb-sub"><span class="sb-wp" title="Win probability"><em>${esc(a.abbr)} ${100 - hw}%</em><i><u style="width:${100 - hw}%;background:${hex(a.colors.primary)}"></u><u style="width:${hw}%;background:${hex(home.colors.primary)}"></u></i><em>${hw}% ${esc(home.abbr)}</em></span></div>`;
     if (mood) this.situation(m, mood);
-    // bases are drawn above: 1B on the right, 2B on top, 3B on the left (b[0] is first)
-    this.$('bug').querySelector('.dia').innerHTML = `<rect class="bs ${b[1] ? 'on' : ''}" x="15.5" y="3" width="9" height="9" transform="rotate(45 20 7.5)"/><rect class="bs ${b[0] ? 'on' : ''}" x="26" y="14" width="9" height="9" transform="rotate(45 30.5 18.5)"/><rect class="bs ${b[2] ? 'on' : ''}" x="5" y="14" width="9" height="9" transform="rotate(45 9.5 18.5)"/>`;
-    const wp = R.winProbability(g), hw = Math.round(wp * 100);
-    this.$('wp').innerHTML = `<small>Win probability</small><div class="wpbar"><i style="width:${100 - hw}%;background:#${a.colors.primary.toString(16).padStart(6, '0')}"></i><i style="width:${hw}%;background:#${h.colors.primary.toString(16).padStart(6, '0')}"></i></div><div class="wpt"><span>${esc(a.abbr)} ${100 - hw}%</span><span>${esc(h.abbr)} ${hw}%</span></div>`;
   }
-  /** The bottom row of the score bug: who has the momentum, and how tense it is. */
+  /** The momentum and pressure meters in the bar's lower strip. */
   situation(m, { pressure, momentum }) {
-    const hex = (t) => '#' + t.colors.secondary.toString(16).padStart(6, '0'), side = momentum >= 0 ? 'home' : 'away', t = m.teams[side];
+    const side = momentum >= 0 ? 'home' : 'away', t = m.teams[side];
     const size = Math.round(Math.abs(momentum) * 50), has = size >= 6;
-    this.$('bug').insertAdjacentHTML('beforeend', `<div class="situ p${pressure.level}">
-      <span class="who">${has ? esc(t.abbr) : 'Even'}</span><span class="mo" title="Momentum"><i style="${side === 'home' ? 'left' : 'right'}:50%;width:${has ? size : 0}%;background:${hex(t)}"></i></span>
+    this.$('bug').querySelector('.sb-sub').insertAdjacentHTML('afterbegin', `<div class="situ p${pressure.level}">
+      <span class="who">${has ? esc(t.abbr) : 'Even'}</span><span class="mo" title="Momentum"><i style="${side === 'home' ? 'left' : 'right'}:50%;width:${has ? size : 0}%;background:${hex(t.colors.secondary)}"></i></span>
       <span class="pr" title="Pressure">${[0, 1, 2].map((i) => `<u class="${i < pressure.level ? 'on' : ''}"></u>`).join('')}<b>${pressure.label}</b></span></div>`);
   }
   linescore(m) {
@@ -85,11 +95,13 @@ export class Broadcast {
   lower(html, ms = 4200) { const el = this.$('lower'); el.innerHTML = html; el.classList.add('show'); clearTimeout(this.lowerT); this.lowerT = setTimeout(() => el.classList.remove('show'), ms); }
   batterCard(m) {
     const b = m.batter, t = m.teams[m.batting], order = R.batterIndex(m.g) + 1;
-    this.lower(`<div class="chip" style="background:#${t.colors.primary.toString(16).padStart(6, '0')}">${esc(t.abbr)}</div><div><b>#${b.num} ${esc(b.name)}</b><span>${esc(statLine(b))}</span></div><em>${order}${['th','st','nd','rd'][order] || 'th'} in the order</em>`);
+    const [, hr, sb] = /HR (\d+) · SB (\d+)/.exec(statLine(b)) || [];
+    this.lower(card(t, b, `${b.pos} · bats ${b.hand === 'L' ? 'left' : 'right'} · ${order}${['th', 'st', 'nd', 'rd'][order] || 'th'} in the order`, [['AVG', avgOf(b)], ['HR', hr], ['SB', sb]]));
   }
   pitcherCard(m, ms = 4200) {
     const p = m.pitcher, t = m.teams[m.fielding];
-    this.lower(`<div class="chip" style="background:#${t.colors.primary.toString(16).padStart(6, '0')}">${esc(t.abbr)}</div><div><b>#${p.num} ${esc(p.name)}</b><span>${esc(statLine(p))}</span></div><em>Pitch count ${m.work[m.fielding].pitches}</em>`, ms);
+    const era = /ERA ([\d.]+)/.exec(statLine(p))?.[1], mph = /(\d+) mph/.exec(statLine(p))?.[1];
+    this.lower(card(t, p, `Pitcher · throws ${p.hand === 'L' ? 'left' : 'right'}`, [['ERA', era], ['MPH', mph], ['PITCHES', m.work[m.fielding].pitches]]), ms);
   }
   banner(text, kind = '', ms = 1700) {
     const el = this.$('banner'); el.className = 'show ' + kind; el.innerHTML = `<span>${esc(text)}</span>`; clearTimeout(this.bannerT); this.bannerT = setTimeout(() => { el.className = ''; }, ms);
@@ -118,7 +130,9 @@ export class Broadcast {
     this.dots.slice(-8).forEach((d, i, a) => { const k = (i + 1) / a.length; g.beginPath(); g.arc(X(d.x), Y(d.y), 6 + 2 * k, 0, 7); g.fillStyle = d.strike ? `rgba(255,86,70,${0.35 + 0.65 * k})` : `rgba(90,200,255,${0.35 + 0.65 * k})`; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = i === a.length - 1 ? 2 : 0.6; g.stroke(); });
     if (live) { g.beginPath(); g.arc(X(live[0]), Y(live[1]), 9, 0, 7); g.strokeStyle = '#ffd04a'; g.lineWidth = 2; g.stroke(); }
   }
-  pitchInfo(mph, name) { this.$('pinfo').innerHTML = `<b>${mph}</b><small>MPH</small><span>${esc(name)}</span>`; this.$('pinfo').classList.add('show'); }
+  pitchInfo(mph, name) { this.$('pinfo').innerHTML = `<em>Pitch</em><b>${mph}</b><small>MPH</small><span>${esc(name)}</span>`; this.$('pinfo').classList.add('show'); }
+  /** A ball in play: how hard, how high and how far, in the pitch box's place. */
+  hitInfo({ mph, angle, feet }) { this.$('pinfo').innerHTML = `<em>Off the bat</em><b>${mph}</b><small>MPH</small><span>${angle}° launch</span>${feet ? `<span class="far">${feet} ft</span>` : ''}`; this.$('pinfo').classList.add('show'); }
   hidePitchInfo() { this.$('pinfo').classList.remove('show'); }
   teamLine(t) { return esc(teamName(t)); }
 }

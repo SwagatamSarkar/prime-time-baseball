@@ -15,7 +15,7 @@ function measure() {
   // Buttons that sit in one row are named as a group: a wider font (CI is Linux) moves which of them touches what.
   const name = (el) => (el.closest('#tools') ? 'tools' : el.dataset.i !== undefined ? 'pitch' : el.id ? '#' + el.id : el.textContent.trim().slice(0, 20));
   const controls = [...(panel || document).querySelectorAll('button, select')].filter(visible).map((el) => ({ n: name(el), r: el.getBoundingClientRect() }));
-  const covers = panel ? [] : ['bug', 'wp', 'tracker', 'pinfo', 'radar', 'rtag', 'coach', 'why', 'lower', 'cap', 'meter'].map((id) => document.getElementById(id)).filter(visible).map((el) => ({ n: '#' + el.id, r: el.getBoundingClientRect() }));
+  const covers = panel ? [] : ['bug', 'tracker', 'pinfo', 'radar', 'rtag', 'coach', 'why', 'lower', 'cap', 'meter'].map((id) => document.getElementById(id)).filter(visible).map((el) => ({ n: '#' + el.id, r: el.getBoundingClientRect() }));
   const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
   const faults = [];
   for (const c of controls) {
@@ -51,7 +51,7 @@ function measure() {
     const cards = () => page.evaluate(() => {
       const cap = document.getElementById('cap'), lower = document.getElementById('lower');
       cap.textContent = 'Right down the middle.  1-2'; cap.classList.add('show');
-      lower.innerHTML = '<div class="chip">PHX</div><div><b>#2 Tomas Bellamy</b><span>RF · bats R · AVG .271 · HR 30 · SB 17</span></div>'; lower.classList.add('show');
+      lower.innerHTML = '<div class="pc-team"><small>PHX</small><b>2</b></div><div class="pc-name"><b>Tomas Bellamy</b><span>RF · bats right · 3rd in the order</span></div><div class="pc-stats"><div><b>.271</b><span>AVG</span></div><div><b>30</b><span>HR</span></div></div>'; lower.classList.add('show');
     });
     await page.goto(base + '?quality=low&time=day&weather=clear&cuts=off');
     await page.addStyleTag({ content: '*{transition:none!important;animation:none!important}' });
