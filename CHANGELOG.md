@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.31.0: Bayfront and Northside, parks of their own (Dec 29, 2026)
+- **Bayfront Park:** a brick arcade with seats on top in right, low seats in centre, and across the water the grey suspension bridge with the East Bay hills, port cranes, boats and palms.
+- **Northside Grounds:** a leaf-covered wall with no ads on it, open bleachers, the tall green scoreboard with its clock and flags, brick flats with seats on their roofs, a church tower, the lake and the downtown towers far off.
+- Both cities now show from the play camera, on a wide screen and an upright phone.
+- At these two parks a home run is watched from the field side, so no stand or board is in the way.
+- `docs/Venue graphics plan.md` has the plan for all the parks, from a scan of each city's skyline.
+- Fences, rules and fingerprints are unchanged. Draw calls on the home view are slightly lower than 0.30.0 at these parks.
+- Not verified: frame rate on a real phone, how the water and flags look in motion, and a home run at these parks in a live game (the camera was checked with the ball placed by hand). The lake at Northside is seen only from high cameras.
+
 ## 0.30.0: a brighter ballpark, seen from behind the plate (Dec 29, 2026)
 - **Camera:** pitching, batting and watching are now seen from high behind the plate, so the outfield, scoreboard and city are in the picture. The centre-field camera is gone. The close "gameplay" camera is still a setting.
 - **Colour:** tone mapping at every graphics level, brighter light at each hour, and greener turf. The painted turf, sky and signs were read in the wrong colour space, which greyed them.

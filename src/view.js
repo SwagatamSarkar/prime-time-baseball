@@ -7,6 +7,8 @@ import { splitFor, sideOf } from '@prime-time/engine/stadium/crowd.js';
 import { MOUND_Z, BASE_DIST, BASES, FIELD_POS } from './field.js';
 import { wallR, wallH, polar } from './wall.js';
 import { CHARLOTTE } from './parks/charlotte.js';
+import { BAYFRONT } from './parks/bayfront.js';
+import { NORTHSIDE } from './parks/northside.js';
 import { seating, seatIn, boards, markers, lambert } from './parks/kit.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lookFor } from './look.js';
@@ -17,7 +19,7 @@ const col = (n) => new THREE.Color(n);
 const TAU = Math.PI * 2;
 export { wallR, wallH };
 /** Parks built to their own plan. The rest are drawn from the park's numbers alone. */
-const SIGNATURE = { crownfield: CHARLOTTE };
+const SIGNATURE = { crownfield: CHARLOTTE, bayfront: BAYFRONT, northside: NORTHSIDE };
 /** Camera settings of a park built to its own plan, or an empty object. */
 export const cameraFor = (park) => SIGNATURE[park?.id]?.camera || {};
 
@@ -128,7 +130,7 @@ function buildBoards(park, own) {
   const marks = [-42, -23, 0, 23, 42], tall = (h) => Math.min(h - 0.15, 2.1), low = (h) => Math.min(h - 0.15, 1.5);
   const runs = [{ from: -44.5, to: 44.5, back: -0.12, y0: () => 0.32, y1: tall, skip: marks }, { from: 46, to: 128, back: -0.12, y0: () => 0.32, y1: low }, { from: -128, to: -46, back: -0.12, y0: () => 0.32, y1: low }];
   if (!own && tiersFor(park) > 1) runs.push({ from: -180, to: 180, back: 12.85, y0: (h) => h + 2.7, y1: (h) => h + 4.5 });
-  return boards(park, runs);
+  return boards(park, own?.boards ?? runs);
 }
 
 /** A random seat in the tiers of a park drawn from its numbers. */

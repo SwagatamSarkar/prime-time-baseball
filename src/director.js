@@ -79,9 +79,15 @@ export const SHOTS = {
   field: (c) => ({ pos: [0, 24, 33], look: [c.ball.x * (tall(c) ? 0.75 : 0.3), 0, -19 + c.ball.z * (tall(c) ? 0.4 : 0.2)], hfov: tall(c) ? 48 : 56, ease: [1, 2, 1] }),
   // the camera in the seats behind the wall where a home run lands
   bleachers: (c) => {
-    const phi = Math.atan2(c.ball.x, -c.ball.z) * 180 / Math.PI, R = wallR(c.park, phi), [x, z] = polar(R + 24, phi), h = wallH(c.park, phi);
+    const phi = Math.atan2(c.ball.x, -c.ball.z) * 180 / Math.PI, R = wallR(c.park, phi), h = wallH(c.park, phi), far = Math.hypot(c.ball.x, c.ball.z);
+    // a park with stands or a board close behind the wall (`fromField`) is watched from the field side instead, high and to
+    // one side: nothing can stand in the way, and the ball drops into the seats with the city behind
+    if (cameraFor(c.park).fromField) {
+      const [x, z] = polar(R - 24, phi + (phi > 0 ? -15 : 15)), k = Math.min(1, (R + 12) / Math.max(1, far));
+      return { pos: [x, h + 9, z], look: [c.ball.x * k, Math.max(3, c.ball.y), c.ball.z * k], hfov: 44, ease: [0, 6, 0] };
+    }
     // behind an open outfield there is only paving past the lawn, so the camera stops following there
-    const k = cameraFor(c.park).cheer ? Math.min(1, (R + 6) / Math.max(1, Math.hypot(c.ball.x, c.ball.z))) : 1;
+    const [x, z] = polar(R + 24, phi), k = cameraFor(c.park).cheer ? Math.min(1, (R + 6) / Math.max(1, far)) : 1;
     return { pos: [x, h + 9, z], look: [c.ball.x * k, Math.max(2, c.ball.y), c.ball.z * k], hfov: 42, ease: [0, 6, 0] };
   },
   // the crowd cheering: a low shot into one section

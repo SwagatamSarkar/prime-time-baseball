@@ -1,4 +1,4 @@
-# Prime Time Baseball v0.30.0
+# Prime Time Baseball v0.31.0
 
 ![Prime Time Baseball: baseball in your browser, presented like a TV broadcast](docs/banner.jpg)
 
@@ -35,7 +35,7 @@
 - **TV presentation:** opening fly-over, player cards, score bug with momentum and pressure, pitch tracker, field radar, a broadcast camera behind the plate that follows the ball, and replays.
 - **Day, dusk and night**, with clear, overcast, rain or fog.
 - **A full ballpark:** sun shadows, stepped stands, a crowd that stands and waves, and outfield boards for sponsors that do not exist.
-- **Crown Field, Charlotte:** the first park built to its own plan, with a line-score board and Uptown beyond the outfield. The other fourteen parks have their own walls, colours and city backdrops.
+- **Three parks built to their own plans:** Crown Field in Charlotte (Uptown beyond an open outfield), Bayfront Park in San Francisco (a brick arcade and the bridge across the bay) and Northside Grounds in Chicago (a leafy wall, the tall scoreboard and the rooftops). The other twelve parks have their own walls, colours and city backdrops.
 
 ### Made from code
 - Players, parks, crowd, skylines and sound are drawn or synthesised in code. No third-party model, picture or recording ships ([asset manifest](ASSET_MANIFEST.md)).
