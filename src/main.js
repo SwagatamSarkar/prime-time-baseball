@@ -34,7 +34,7 @@ import { controlsHint, swingCue, swingFeedback } from './coach.js';
 import { stealFrom } from './steal.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
-const BUILD = '0.24.0';
+const BUILD = '0.25.0';
 const $ = (id) => document.getElementById(id);
 const canvas = $('c'), ov = $('ov'), octx = ov.getContext('2d');
 let renderer;
@@ -216,6 +216,12 @@ function onEvent(e) {
     case 'take': bc.addDot(e.x, e.y, e.strike); sound.pop(); sound.call(e.strike); break;
     case 'whiff': { const l = m.lastLoc || [0, 0.8]; bc.addDot(l[0], l[1], isStrike(l[0], l[1])); sound.pop(0.8); mood.hit(m.fielding === 'home' ? 'goodA' : 'goodB'); break; }
     case 'tip': sound.crack(0.15); break;
+    case 'square': if (e.on) bc.caption(say('bunt'), 1100); sound.ui(); break;
+    case 'bunt': {
+      sound.crack(e.result === 'hit' ? 0.2 : 0.1);
+      if (e.result === 'miss') mood.hit(m.fielding === 'home' ? 'goodA' : 'goodB');
+      break;
+    }
     case 'hit': {
       $('lower').classList.remove('show'); hideWhy();
       flags |= 2; st.hadPlay = true; st.fielded = false; st.homer = false;
@@ -253,7 +259,7 @@ const hideWhy = () => { clearTimeout(whyTimer); $('why').classList.remove('show'
 function showTip() {
   if (cfg.tips === 'off' || (cfg.tips === 'auto' && cfg.difficulty !== 'rookie')) return;
   const tip = suggest(m.g, { power: m.batter.power, speed: (id) => (m.players[id] || { speed: 0.5 }).speed }).find((t) => (t.side === m.fielding ? m.humanPitches : m.humanBats));
-  if (tip) showWhy(`Suggested: ${tip.action === 'steal' ? 'steal a base (G)' : 'intentional walk (I)'}. ${tip.reason}`, 6000);
+  if (tip) showWhy(`Suggested: ${{ steal: 'steal a base (G)', bunt: 'bunt (B)' }[tip.action] || 'intentional walk (I)'}. ${tip.reason}`, 6000);
 }
 /** A tense at-bat is called out as the batter steps in. */
 function callPressure() {
@@ -349,6 +355,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'i' || e.key === 'I') intentionalWalk();
   else if (e.key === 'g' || e.key === 'G') orderSteal();
   else if (e.key === 't' || e.key === 'T') pickoff();
+  else if (e.key === 'b' || e.key === 'B') toggleBunt();
   else if (e.key === 'c' || e.key === 'C') cycleCamera();
   else if (e.key === 'r' || e.key === 'R') { if (rplay) endReplay(); else startReplay(); }
   else if (e.key === 'm' || e.key === 'M') { sound.init(); bMute(); }
@@ -381,6 +388,9 @@ $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endRepla
 $('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; toMenu(); };
 
 function intentionalWalk() { if (humanTurn() && m.intentionalWalk()) sound.ui(); }
+function toggleBunt() { if (humanTurn()) m.toggleBunt(); }
+$('bunt').addEventListener('pointerdown', (e) => { e.preventDefault(); sound.init(); toggleBunt(); });
+$('bunt').addEventListener('click', (e) => { if (e.detail === 0) toggleBunt(); });
 function pickoff() { if (humanTurn() && m.pickoff()) sound.ui(); }
 function orderSteal() { if (humanTurn() && m.orderSteal()) sound.ui(); }
 $('steal').addEventListener('pointerdown', (e) => { e.preventDefault(); sound.init(); orderSteal(); });
@@ -426,14 +436,14 @@ function drawOverlay() {
       octx.lineWidth = 1.5 * dpr; octx.beginPath(); octx.moveTo(cx - rad * 0.4, cy); octx.lineTo(cx + rad * 0.4, cy); octx.moveTo(cx, cy - rad * 0.4); octx.lineTo(cx, cy + rad * 0.4); octx.stroke();
       m.reticle = [aim.x, aim.y];
     }
-    const cue = ringOn() && m.phase === 'flight' && !m.swung && m.pitch ? swingCue(m.tFlight, m.pitch, m.diff.win * (0.9 + 0.2 * m.batter.contact)) : null;
+    const cue = ringOn() && m.phase === 'flight' && !m.swung && !m.bunting && m.pitch ? swingCue(m.tFlight, m.pitch, m.diff.win * (0.9 + 0.2 * m.batter.contact)) : null;
     if (cue) {
       // with the timing assist there is no aim ring, so the cue closes on the middle of the zone
       const full = m.opts.assist !== 'timing', [x, y] = full ? [aim.x, aim.y] : [0, ZONE.cy];
       const [cx, cy] = proj(x, y, HIT_Z), [rx] = proj(x + AIM_RADIUS, y, HIT_Z), rad = Math.max(10 * dpr, Math.abs(rx - cx));
       octx.lineWidth = (cue.now ? 5 : 2.5) * dpr; octx.strokeStyle = cue.now ? '#6dff7a' : 'rgba(255,255,255,0.9)'; octx.beginPath(); octx.arc(cx, cy, rad * cue.scale, 0, 7); octx.stroke();
     }
-    label = m.swung ? '' : 'SWING';
+    label = m.swung || m.bunting ? '' : 'SWING';
   }
   act.style.display = label ? 'block' : 'none'; if (label) act.textContent = label;
   const steal = $('steal'), can = humanTurn() && state === 'game' && m.canOrderSteal();
@@ -442,7 +452,12 @@ function drawOverlay() {
     const text = m.stealOrder ? 'GOING' : `STEAL ${stealFrom(m.g) === 1 ? '2ND' : '3RD'}`;
     if (steal.textContent !== text) { steal.textContent = text; steal.classList.toggle('on', m.stealOrder); steal.setAttribute('aria-pressed', String(m.stealOrder)); }
   }
-  if (batting && !pitching) { const lx = keys; void lx; }
+  const bunt = $('bunt'), may = humanTurn() && state === 'game' && !m.swung && (m.canBunt() || (m.bunting && m.phase === 'flight'));
+  bunt.style.display = may ? 'block' : 'none';
+  if (may) {
+    const text = m.bunting ? 'PULL BACK' : 'BUNT';
+    if (bunt.textContent !== text) { bunt.textContent = text; bunt.classList.toggle('on', m.bunting); bunt.setAttribute('aria-pressed', String(m.bunting)); }
+  }
   if (m && state === 'game' && m.humanPitches && !m.humanBats && m.phase === 'flight' && m.pitch) { /* the tracker shows where it went */ }
 }
 /** Where a ball in the air will come down, until someone has it. */
@@ -526,10 +541,10 @@ async function buildPreview() {
 }
 function toMenu() {
   go('menu'); m = null; $('radar').classList.remove('show'); scenes = []; rplay = null; $('over').style.display = 'none'; $('bumper').className = ''; bc.hidePitchInfo(); $('picker').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
-  ['bug', 'wp', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal'].forEach((id) => { $(id).style.visibility = 'hidden'; });
+  ['bug', 'wp', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal', 'bunt'].forEach((id) => { $(id).style.visibility = 'hidden'; });
   $('menu').style.display = 'flex'; renderMenu(); schedulePreview();
 }
-function showHud() { ['bug', 'wp', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal'].forEach((id) => { $(id).style.visibility = 'visible'; }); }
+function showHud() { ['bug', 'wp', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal', 'bunt'].forEach((id) => { $(id).style.visibility = 'visible'; }); }
 const begin = (setup) => { showHud(); startGame(setup); };
 $('play').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }) });
 $('daily').onclick = () => { const d = dailyGame(dateKey(), BUILD); begin({ ...d, human: cfg.human }); };

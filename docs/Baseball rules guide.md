@@ -11,7 +11,7 @@ Checked against MLB's [2026 Official Baseball Rules](https://mktg.mlbstatic.com/
 | Strike | A pitch swung at and missed, or in the **strike zone** and not swung at. | A fastball down the middle that the batter watches. |
 | Foul | A ball hit outside the foul lines. It counts as a strike, but never the third. | With two strikes, five fouls in a row change nothing. |
 | Foul tip | A nick that the catcher holds. It is a strike, even the third. | Two strikes, a tiny edge of the bat, into the mitt: out. |
-| Foul bunt (not playable yet) | A **bunt** that goes foul with two strikes is strike three. | Bunting with two strikes is a risk. |
+| Foul bunt | A **bunt** that goes foul with two strikes is strike three. | Bunting with two strikes is a risk. |
 | Walk | Four balls: the batter takes first, and only runners in the way move up. | Runner on second only: they stay there. |
 | Intentional walk | The fielding side sends the batter to first on purpose. | A slugger is up with first base empty. |
 | Hit by pitch | A pitch outside the zone hits the batter, who takes first. | An inside fastball catches the elbow. |
@@ -33,7 +33,7 @@ Checked against MLB's [2026 Official Baseball Rules](https://mktg.mlbstatic.com/
 | Scoring | A runner who touches home before the third out scores. | A single brings in the runner from third. |
 | Third out | No run counts if the third out is a force, a catch, or the batter before first. | Two out, grounder to first: the run does not count. |
 | Sacrifice fly | A catch is made, then the runner from third comes home. | A deep fly with one out. |
-| Sacrifice bunt (not playable yet) | The batter is put out bunting so a runner can move up. | A runner goes from first to second. |
+| Sacrifice bunt | The batter is put out bunting so a runner can move up. | A runner goes from first to second. |
 | Ground-rule double | A fair ball that bounces over the wall: two bases for everyone. | The runner on first stops at third. |
 | Home run | A fair ball over the wall on the fly: everyone scores. | With the bases full it is a **grand slam**. |
 

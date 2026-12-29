@@ -8,10 +8,11 @@ export function controlsHint(m, { touch = false, ring = true } = {}) {
   if (m.humanPitches && meter) return touch ? 'Tap RELEASE when the bar reaches the white mark' : 'Space when the bar reaches the white mark';
   if (m.humanPitches && m.phase === 'ready') return touch ? 'Pick a pitch · drag to aim · tap PITCH' : 'Keys 1–4: pitch · mouse or WASD: aim · Space: start · I: walk him' + (m.canPickoff?.() ? ' · T: throw over' : '');
   if (m.humanBats && before && !m.swung) {
+    if (m.bunting) return touch ? 'Bunting: drag the ring onto the ball · Pull back to let it go' : 'Bunting: keep the gold ring on the ball · B: pull back';
     const go = !touch && m.canOrderSteal?.() ? ' · G: steal' : '';
     const press = ring ? 'when the white ring closes' : 'just BEFORE the ball arrives';
     if (m.opts.assist === 'timing') return touch ? `Tap SWING ${press}` : `Space ${press}${go}`;
-    return touch ? `Drag: put the gold ring on the ball · tap SWING ${press}` : `Mouse or WASD: gold ring on the ball · Space or click ${press}${go}`;
+    return touch ? `Drag: put the gold ring on the ball · tap SWING ${press}` : `Mouse or WASD: gold ring on the ball · Space or click ${press}${go} · B: bunt`;
   }
   return '';
 }

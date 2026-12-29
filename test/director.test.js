@@ -105,3 +105,20 @@ test('a throw over and a steal go close on the base, with the bag and a diving r
     for (const [a, b] of [[x, z], out]) { const v = new THREE.Vector3(a, 0.4, b).project(cam); assert.ok(Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.8, `base ${base} at ${aspect}: ${v.x.toFixed(2)},${v.y.toFixed(2)}`); }
   }
 });
+
+test('a bunt is watched close on the ball, then on the base it is thrown to, with the runner coming in', () => {
+  const d = new Director(), st = { camera: 'broadcast' };
+  chooseShot(d, { phase: 'play', play: { t: 1, bunt: true } }, st); assert.equal(d.name, 'bunt');
+  chooseShot(d, { phase: 'play', play: { t: 2, bunt: true, thrown: { base: 1 } } }, st); assert.equal(d.name, 'bag'); assert.equal(d.opts.base, 1);
+  chooseShot(d, { phase: 'play', play: { t: 3, bunt: true, thrown: null } }, st); assert.equal(d.name, 'bag', 'it stays on the call');
+  d.cut('bunt'); chooseShot(d, { phase: 'play', play: { t: 3, bunt: true, R: [{ state: 'run', base: 0, s: 0.8 }] } }, st); assert.equal(d.name, 'bag', 'no throw: first, as the batter arrives');
+  for (const aspect of [1.78, 2.16, 0.46]) {
+    const cam = new THREE.PerspectiveCamera(), inView = (x, z) => { const v = new THREE.Vector3(x, 0.8, z).project(cam); assert.ok(Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.85, `${aspect}: ${x.toFixed(1)},${z.toFixed(1)} at ${v.x.toFixed(2)},${v.y.toFixed(2)}`); };
+    for (const [bx, bz] of [[-5, -8], [0, -2], [7, -10]]) { d.cut('bunt'); d.update(1 / 60, { ...fake(bx, 0.2, bz), aspect }); d.apply(cam, aspect); cam.updateMatrixWorld(true); inView(bx, bz); }
+    for (const base of [1, 2, 3]) {
+      d.cut('bag', { base, run: true }); d.update(1 / 60, { ...fake(), aspect }); d.apply(cam, aspect); cam.updateMatrixWorld(true);
+      const [x, z] = BASES[base], [px, pz] = BASES[base - 1], l = Math.hypot(px - x, pz - z);
+      inView(x, z); inView(x + (px - x) / l * 5, z + (pz - z) / l * 5);
+    }
+  }
+});
