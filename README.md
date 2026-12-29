@@ -1,4 +1,4 @@
-# Prime Time Baseball v0.29.2
+# Prime Time Baseball v0.29.3
 
 ![Prime Time Baseball: baseball in your browser, presented like a TV broadcast](docs/banner.jpg)
 

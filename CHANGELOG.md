@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.3: a shared kit for parks (Dec 29, 2026)
+- What parks of their own share (seating, roof, wall distances, light towers, the line-score board, the skyline's materials and trees) moved from `src/parks/charlotte.js` to `src/parks/kit.js`.
+- Crown Field is unchanged: a hash of its geometry, instances, materials and painted textures is the same before and after, on all three graphics levels and at all three hours.
+- `docs/Venue graphics plan.md`: what makes the venues look plain or hidden, and the order of work.
+- **Not verified:** a real device.
+
 ## 0.29.2: a sharper banner (Dec 29, 2026)
 - The banner was still soft: a hazy dusk view under a dark fade, at 1280 px wide. It is now the city at night, at 2560x1280, with a shorter fade. The link preview matches it at 1280x640.
 - The README shows Crown Field by day, batting, pitching and the menu under the banner.
