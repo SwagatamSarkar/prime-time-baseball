@@ -34,7 +34,7 @@ import { controlsHint, swingCue, swingFeedback } from './coach.js';
 import { stealFrom } from './steal.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
-const BUILD = '0.26.0';
+const BUILD = '0.27.0';
 const $ = (id) => document.getElementById(id);
 const canvas = $('c'), ov = $('ov'), octx = ov.getContext('2d');
 let renderer;

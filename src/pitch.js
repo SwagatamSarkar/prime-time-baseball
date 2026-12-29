@@ -63,9 +63,9 @@ export function chooseAiPitch(rnd, { pitcher, balls, strikes, bats = 'R', ptsLef
   const edges = [[-0.24, 1.05], [0.24, 1.05], [-0.24, 0.55], [0.24, 0.55], [-0.25, 0.8], [0.25, 0.8], [0, 0.5], [0, 1.1]];
   const edge = () => edges[Math.floor(rnd() * edges.length)];
   const near = () => { const o = [[0.32, 0.8], [-0.32, 0.8], [0, 1.2], [0, 0.4], [0.3, 1.15], [-0.3, 0.45], [0.3, 0.42], [-0.3, 1.15]]; return o[Math.floor(rnd() * o.length)]; };
-  if (behind) spot = k < 0.5 ? SPOTS.middle : k < 0.9 ? edge() : near();
+  if (behind) spot = k < 0.43 ? SPOTS.middle : k < 0.9 ? edge() : near();
   else if (ahead) spot = k < 0.3 ? SPOTS.chase : k < 0.45 ? SPOTS.dirt : k < 0.75 ? near() : edge();
-  else spot = k < 0.12 ? SPOTS.middle : k < 0.62 ? edge() : near();
+  else spot = k < 0.12 ? SPOTS.middle : k < 0.58 ? edge() : near();
   return { type, aim: [spot[0] * flip, spot[1]] };
 }
 

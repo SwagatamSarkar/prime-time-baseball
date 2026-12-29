@@ -1,6 +1,6 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 29, 2026, at 0.26.0 (pinch hitters, engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 29, 2026, at 0.27.0 (balance targets met, engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
 1. **Ask for the owner's play test** of stolen bases and pickoffs: does the STEAL button give enough time, and do the runner and the catcher's throw look right in motion? The owner approved the frames and had PR 32 merged.
@@ -11,6 +11,7 @@ Last updated Dec 29, 2026, at 0.26.0 (pinch hitters, engine v0.24.0). Read this,
 The owner asked for this order: figures, then step 5, then the park.
 
 **Owed by the owner:**
+- Does pitching feel too hard now (0.27.0: the computer scores more against you)?
 - A play test of stolen bases (0.23.0), bunts (0.25.0) and pinch hitters (0.26.0: is 3 seconds enough to reach PINCH HIT?).
 - A look at the 0.22.0 figures. Raise two points: in the after-hit view they are thinner than the old ones and a little harder to see (a larger scale is an easy change); and computers now start on High graphics.
 - Does batting feel fair now on Rookie and Pro (0.21.0), and is the computer batter still too weak or now too strong?
@@ -19,8 +20,8 @@ The owner asked for this order: figures, then step 5, then the park.
 ## Owner's 0.20.0 play test (Dec 28)
 Camera after a hit better; upright batting distance better; PITCH after turning upright works (that fault is closed); batting with hints and ring still hard to connect (answered in 0.21.0); new menu and momentum row better (cricket ideas, above); pitching too easy on Rookie, computer batter hardly hits (answered in 0.21.0).
 
-## Difficulty (0.21.0)
-`diff.reach` in `src/teams.js` widens a person's aim circle; `aiSkill` is the computer batter. Measure with `node tools/difficulty.mjs` (the table is in the CHANGELOG). Cost of it: computer-against-computer strikeouts are 9.5% (real baseball about 22%), runs 4.78 per team per 9 (4.55 and 9.54% with steals, 0.23.0). Revisit in step 5 if the owner finds contact too easy.
+## Difficulty and balance (0.27.0)
+`diff.reach` in `src/teams.js` widens a person's aim circle; `aiSkill` is the computer batter. `node tools/difficulty.mjs 200` measures what a person meets (table in the CHANGELOG). `node tools/balance.mjs 1500 9` measures the computer against itself, which is what the flagship targets describe: they are met (4.56 runs, strikeouts 21.7%, walks 9.0%, home runs 3.2%). The computer's knobs are its timing and aim spread in `aiSwing` (`src/bat.js`) and where `chooseAiPitch` aims (`src/pitch.js`).
 
 ## Owner's 0.17.0 play test (answered)
 Pitching view good; upright batting a little far; camera after a hit hard to follow; PITCH dead after landscape to upright; catcher good; phone 30 fps, worst 34 ms, low, 181 draws; full inning done on phone and laptop (step 4's gate is met); batting hard, pitching easy.
@@ -49,7 +50,6 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 
 ## Carried into later steps
 - Inside-the-park home runs turn up about once in 11 games and errors at roughly twice the real rate: running and fielding tuning (step 5).
-- Strikeouts are low since 0.21.0 (difficulty tuning on the owner's play test): see `PROJECT_STATE.md` and `tools/difficulty.mjs`.
 - Computer runners rarely leave early or tag up on a foul fly. A dropped third strike has no animation.
 - Triple-A's extra-inning, three-batter and pickoff rules are unverified.
 

@@ -1,5 +1,6 @@
-// Plays many matches with computers on both sides (or human:'none' for the AI-only mode) and prints the numbers that show whether
-// the game plays like baseball. Usage: node tools/balance.mjs [games=30] [innings=9] [human=both|none]
+// Plays many matches, the computer against itself, and prints the numbers that show whether the game plays like baseball.
+// human=both puts a stand-in person on both sides instead (a person's timing window and aim circle), which is not what the
+// targets in the flagship plan describe. Usage: node tools/balance.mjs [games=30] [innings=9] [human=none|both]
 //   --check    compare 30 nine-inning games with tools/balance.baseline.json (exit 1 outside the drift band below, or on any bad match)
 //   --update   rewrite that baseline (only when a change to play is meant; say why in the commit)
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import { TEAMS } from '../src/teams.js';
 
 const MODE = process.argv.includes('--update') ? 'update' : process.argv.includes('--check') ? 'check' : null;
 const ARGS = MODE ? [] : process.argv.slice(2);   // the baseline is always the same 30 games
-const N = Number(ARGS[0]) || 30, INN = Number(ARGS[1]) || 9, HUMAN = ARGS[2] || 'both';
+const N = Number(ARGS[0]) || 30, INN = Number(ARGS[1]) || 9, HUMAN = ARGS[2] || 'none';
 const c = { pa: 0, pitches: 0, k: 0, bb: 0, hbp: 0, hr: 0, h: 0, single: 0, double: 0, triple: 0, out: 0, ground: 0, fly: 0, dp: 0, fc: 0, err: 0, foul: 0, whiff: 0, take: 0, strike: 0, ball: 0, runs: 0, innings: 0, games: 0, plays: 0, playT: 0, maxPlayT: 0, hits: 0, ev: 0, evN: 0, sf: 0 };
 const kinds = {};
 let bad = 0;

@@ -74,9 +74,9 @@ export function aiSwing(rnd, { pitch, batter, balls, strikes, diff }) {
   const hard = 0.8 + pitch.T.hard * 0.5;
   // most swings are decent; some are late, early or under the ball (more against good pitches, fewer for good contact hitters)
   const bad = rnd() < clamp(0.75 * hard * (1.3 - batter.contact) / skill, 0.1, 0.8);
-  const st = 0.050 * (1.15 - 0.4 * batter.contact) / skill * (bad ? 2.9 : 0.85);
-  const sl = 0.072 * (1.2 - 0.5 * batter.contact) / skill * (bad ? 2.0 : 0.9);
-  const lift = 0.012 + 0.04 * batter.power + (rnd() < 0.2 + 0.4 * batter.power ? 0.06 : 0);
+  const st = 0.0825 * (1.15 - 0.4 * batter.contact) / skill * (bad ? 2.9 : 0.85);
+  const sl = 0.051 * (1.2 - 0.5 * batter.contact) / skill * (bad ? 2.0 : 0.9);
+  const lift = 0.012 + 0.04 * batter.power + (rnd() < 0.14 + 0.28 * batter.power ? 0.06 : 0);
   return { swing: true, tPress: pitch.tHit - SWING_LAG + gauss(rnd) * st, rx: bx + gauss(rnd) * sl, ry: by - lift + gauss(rnd) * sl * 0.8 };
 }
 

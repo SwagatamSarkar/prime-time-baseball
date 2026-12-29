@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.27.0: the balance targets are met (Dec 29, 2026)
+- The computer batter mistimes more, so it strikes out more, and meets the ball squarer when it does connect. The computer pitcher misses the zone a little more often.
+- Computer against computer, 1,500 games of 9 innings, against the targets (MLB 2026):
+
+| | 0.26.0 | 0.27.0 | Target |
+|---|---|---|---|
+| Runs per team per 9 | 3.81 | 4.56 | 4.48 |
+| Strikeouts | 14.1% | 21.7% | 22.1% |
+| Walks | 5.9% | 9.0% | 8.9% |
+| Home runs | 3.1% | 3.2% | 3.0% |
+
+- Your swing, timing window and aim circle are unchanged. When you pitch, the computer strikes out more (13% to 22% on Pro), gets about as many hits, and scores more (`node tools/difficulty.mjs 200`):
+
+| Computer batting against you | Rookie | Pro | All-Star | Legend |
+|---|---|---|---|---|
+| Strikeouts | 19% to 27% | 13% to 22% | 11% to 18% | 9% to 15% |
+| Runs in a 3-inning game | 1.07 to 1.48 | 1.40 to 2.05 | 1.88 to 2.32 | 2.90 to 2.87 |
+
+- **The balance check now measures the computer against itself.** Before, it put a stand-in person on both sides, with a person's wider timing window and aim circle, so the "computer on both sides" figures in earlier entries (runs about 5, strikeouts about 10%) are not comparable with these.
+- Fingerprints and the simulation build moved, so daily games and old share links play differently.
+- **Not verified:** a real device, and whether pitching and batting feel right by hand.
+
 ## 0.26.0: pinch hitters (Dec 29, 2026)
 - Every club has three bench bats, one each strong on power, contact and eye. Rosters and daily matchups are unchanged.
 - When you bat, late in the game (the 3rd of 3 innings, from the 7th of 9) and before the batter's first pitch, **H** or PINCH HIT opens the bench. The game waits while it is open, and the computer pitcher gives you 3 seconds to press it.
