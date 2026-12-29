@@ -3,7 +3,7 @@
 // Shots are described by a position, a look-at point and a *horizontal* field of view (the vertical one follows the screen shape).
 import * as THREE from 'three';
 import { MOUND_Z, BASES } from './field.js';
-import { wallR, wallH } from './view.js';
+import { wallR, wallH, cameraFor } from './view.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const polar = (r, phiDeg) => { const p = phiDeg * Math.PI / 180; return [Math.sin(p) * r, -Math.cos(p) * r]; };
@@ -84,18 +84,20 @@ export const SHOTS = {
   // the camera in the seats behind the wall where a home run lands
   bleachers: (c) => {
     const phi = Math.atan2(c.ball.x, -c.ball.z) * 180 / Math.PI, R = wallR(c.park, phi), [x, z] = polar(R + 24, phi), h = wallH(c.park, phi);
-    return { pos: [x, h + 9, z], look: [c.ball.x, Math.max(2, c.ball.y), c.ball.z], hfov: 42, ease: [0, 6, 0] };
+    // behind an open outfield there is only paving past the lawn, so the camera stops following there
+    const k = cameraFor(c.park).cheer ? Math.min(1, (R + 6) / Math.max(1, Math.hypot(c.ball.x, c.ball.z))) : 1;
+    return { pos: [x, h + 9, z], look: [c.ball.x * k, Math.max(2, c.ball.y), c.ball.z * k], hfov: 42, ease: [0, 6, 0] };
   },
   // the crowd cheering: a low shot into one section
   crowd: (c, t, o) => {
-    const phi = o.phi ?? 30, R = wallR(c.park, phi), [x, z] = polar(R - 18, phi), [lx, lz] = polar(R + 14, phi);
+    const want = o.phi ?? 30, cheer = cameraFor(c.park).cheer, phi = cheer ? cheer[want < 0 ? 0 : 1] : want, R = wallR(c.park, phi), [x, z] = polar(R - 18, phi), [lx, lz] = polar(R + 14, phi);
     return { pos: [x, 3.2 + t * 0.15, z], look: [lx, wallH(c.park, phi) + 6, lz], hfov: 30 };
   },
   // a strikeout or a walk: the batter and catcher from the front side, at a middle distance
   // (from the side, so the catcher is beside him, and aimed a little high so the call sits above his head)
   midBatter: (c) => ({ pos: [frontSide(c) * 10, 2.6, 2.8], look: [0, 1.6, 0.4], hfov: tall(c) ? 36 : 40 }),
   // an establishing sweep from behind the plate, out over centre field to the city beyond the stands
-  orbit: (c, t) => { const a = -0.9 + t * 0.14; return { pos: [Math.sin(a) * 22, 30 + 4 * Math.cos(a), 12], look: [-Math.sin(a) * 40, 22, -150], hfov: 62 }; },
+  orbit: (c, t) => { const a = -0.9 + t * 0.14; return { pos: [Math.sin(a) * 22, 30 + 4 * Math.cos(a), 12], look: [-Math.sin(a) * 40, c.aspect > 1 ? cameraFor(c.park).skyY ?? 22 : 22, -150], hfov: 62 }; },
   // the opening fly-over: from outside the park, down over the stands to the plate
   flyover: (c, t) => {
     const u = ease(t / 7), x = 110 * (1 - u), y = 78 - 54 * u, z = -230 + 262 * u;

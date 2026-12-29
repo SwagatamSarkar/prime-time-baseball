@@ -50,3 +50,14 @@ test('figures pose in every mode and the ball rig takes a trail', () => {
   for (const m of ['idle', 'ready', 'run', 'crouch', 'stance', 'swing', 'set', 'windup', 'throw', 'dive', 'catch', 'cheer']) { P.pose(f, m, { p: 0.5, v: 6, dt: 1 / 60, t: 1 }); assert.ok(Number.isFinite(f.armR.rotation.x), m); }
   const b = P.buildBall(); b.set(1, 2, -3); for (let i = 0; i < 30; i++) b.pushTrail(i, 1, -i); assert.equal(b.trail.geometry.drawRange.count, b.N);
 });
+
+test('Crown Field has its own plan: seats behind the wall all round, and no city behind a camera that faces the plate', async () => {
+  const park = PARKS.find((p) => p.id === 'crownfield'), { CHARLOTTE } = await import('../src/parks/charlotte.js'), { forkRng } = await import('@prime-time/engine/core/rng.js');
+  const rnd = forkRng(1, 'seats');
+  for (let i = 0; i < 500; i++) { const s = CHARLOTTE.seat(park, rnd); assert.ok(Math.hypot(s.x, s.z) > V.wallR(park, s.phi), `seat inside the wall at ${s.phi}`); assert.ok(s.y > 0 && s.y < 20); }
+  const THREE = await import('three'), v = V.buildPark(park, { tier: 'low', home: TEAMS[0], away: TEAMS[1] }), camera = new THREE.PerspectiveCamera();
+  const hidden = () => v.group.children.filter((o) => !o.visible).length;
+  camera.position.set(7.5, 6.2, -62); camera.lookAt(0, 1, 0); camera.updateMatrixWorld(); v.step(0, { a: 0, b: 0, neutral: 0 }, -9, camera); assert.equal(hidden(), 1);
+  camera.position.set(0, 24, 33); camera.lookAt(0, 0, -19); camera.updateMatrixWorld(); v.step(0, { a: 0, b: 0, neutral: 0 }, -9, camera); assert.equal(hidden(), 0);
+  v.dispose();
+});

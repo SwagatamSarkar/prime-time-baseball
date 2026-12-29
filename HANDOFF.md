@@ -1,16 +1,15 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 29, 2026, at 0.28.0 (pitching changes, engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 29, 2026, at 0.29.0 (Crown Field, engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
 1. **Ask for the owner's play test** of stolen bases and pickoffs: does the STEAL button give enough time, and do the runner and the catcher's throw look right in motion? The owner approved the frames and had PR 32 merged.
 2. **Menu ideas from cricket** (looked at Dec 29, waiting for the owner to pick): the Daily button names the day's matchup; a "your record" line; the two folded sections become small tiles. Series, tournament and nets are out of scope.
 3. **Step 5 is built** (steals, bunts, pinch hitters, and pitching changes in 0.28.0). Its gate still needs the owner to play 9 innings. `node tools/bunts.mjs`, `pinch.mjs` and `bullpen.mjs` measure what the computer does. Pinch runners are not planned. Stamina and tiredness are in `src/bullpen.js`.
-4. **Charlotte park** (step 7). Show frames.
-
-The owner asked for this order: figures, then step 5, then the park.
+4. **Charlotte park** (step 7, 0.29.0): built in `src/parks/charlotte.js` (with a depth of field on High on computers only, `?flat` turns it off), waiting for the owner to approve frames. Its pull request is not to be merged before that. After approval: the other parks in batches of three or four. A park of its own goes in `SIGNATURE` in `src/view.js`; keep camera settings there, not in `PARKS` (which is fingerprinted).
 
 **Owed by the owner:**
+- Approve Crown Field, and say whether the Uptown towers are in the right places (they were placed from memory of the street grid).
 - Does pitching feel too hard now (0.27.0: the computer scores more against you)?
 - A play test of pitching changes (0.28.0: does a tired pitcher feel it, and is the button easy to find?).
 - A play test of stolen bases (0.23.0), bunts (0.25.0) and pinch hitters (0.26.0: is 3 seconds enough to reach PINCH HIT?).
@@ -60,6 +59,9 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - Known faults are in `PROJECT_STATE.md`. `tools/mobile.known.json` is empty: keep it so.
 
 ## Working notes
+- `tools/make_art.cjs` remakes the banner, screenshots and link preview; run it after a visible change. New public files need a row in `ASSET_MANIFEST.md`.
+- Vite allows one preview server per project: with one running on 5233, the browser checks' own server fails to start and they use that one (it serves the current `dist/`). Run them with `PORT=5233`.
+- `test-output/frames/park.cjs` (every camera, with draw calls), `homer.cjs` (a real home run), `dof.cjs` (High with and without the depth of field), `city.sh` (the city at three hours), `time.cjs` (milliseconds a frame) and `grid.cjs` (one picture from many).
 - Upgrading the engine needs `npm install --allow-git=all github:SwagatamSarkar/prime-time-engine#vX.Y.Z`, then `npm ci` to confirm.
 - `BUILD` in `src/main.js` is the simulation build (it seeds the daily game and marks share links), not the package version. Change it only when the simulation changes.
 - A new club goes at the end of `TEAMS`; the daily game draws from the first 14.

@@ -21,7 +21,8 @@ import { AIM_RADIUS } from './bat.js';
 import { HIT_Z, PLATE_Z, ZONE } from './field.js';
 import * as R from './rules/index.js';
 import { suggest } from './suggest.js';
-import { buildPark, buildSky } from './view.js';
+import { createPost, POST_LOOK } from '@prime-time/engine/render/post.js';
+import { buildPark, buildSky, cameraFor } from './view.js';
 import { Stage } from './stage.js';
 import { lightFigures } from './rigfigures.js';
 import { Broadcast, say, pitchName, statLine } from './broadcast.js';
@@ -49,6 +50,23 @@ const guard = createGlGuard(canvas, { onRestored() { /* the park is rebuilt on t
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 2400);
+// Depth of field (with a little bloom), on High on a computer, at a park whose plan asks for it. Built when first wanted. Only
+// what is far behind the play softens. The engine's own grade is turned right down: it crushes the stands behind the plate.
+// Edges are smoothed by one cheap last pass (FXAA), not multisampling, which did not hold 60 frames a second on a Retina Mac.
+const soft = { contrast: 1.0, saturation: 1.05, vignette: 0.12, split: 0 };
+Object.assign(POST_LOOK, {
+  'baseball-day': { ...soft, threshold: 1.1, strength: 0.10, radius: 0.45 }, 'baseball-dusk': { ...soft, threshold: 0.95, strength: 0.18, radius: 0.5 },
+  'baseball-night': { ...soft, threshold: 0.92, strength: 0.20, radius: 0.45 },
+});
+let post = null;
+const wantsPost = tier === 'high' && !startsLowUa(navigator.userAgent) && !params.has('flat');
+function draw(dt) {
+  if (!(wantsPost && park && cameraFor(park).depthOfField)) { renderer.info.autoReset = true; renderer.render(scene, camera); return; }
+  post ||= createPost(renderer, scene, camera, { maxRatio: 1.5, samples: 0, fxaa: true });
+  post.setLook('baseball-' + time); post.setFinish(true, true);
+  renderer.info.autoReset = false; renderer.info.reset();               // several passes: count the whole frame's draws
+  post.render(dt);
+}
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.4); scene.add(sun); scene.add(sun.target);
 // The pitcher and batter are on the engine's shared rig with the smooth body. ?rig=parts is the same rig with its stacked-part
@@ -203,7 +221,8 @@ function warnTired() {
 }
 const homeSide = () => m.batting === 'home';
 let momentum = null, pinchNote = '';
-const refreshBug = () => { bc.bug(m, { pressure: pressureOf(m.g), momentum: momentum.value }); parkView.board.draw({ home: m.g.score.home, away: m.g.score.away, text: `${R.halfLabel(m.g)} · ${m.g.outs} out · ${m.g.balls}-${m.g.strikes}` }); };
+const lineScore = (g) => ({ line: g.line, hits: g.hits, errors: g.errors, innings: g.innings });
+const refreshBug = () => { bc.bug(m, { pressure: pressureOf(m.g), momentum: momentum.value }); parkView.board.draw({ ...lineScore(m.g), home: m.g.score.home, away: m.g.score.away, text: `${R.halfLabel(m.g)} · ${m.g.outs} out · ${m.g.balls}-${m.g.strikes}` }); };
 function goodFor(side, big) { mood.hit((big ? 'big' : 'good') + (side === 'home' ? 'A' : 'B')); }
 function cheerLevel(kind) { return { homer: 1, triple: 0.8, double: 0.65, single: 0.45, walk: 0.3, stolenBase: 0.4, strikeout: 0.45, dp: 0.7, out: 0.2 }[kind] ?? 0.25; }
 
@@ -265,7 +284,7 @@ function onEvent(e) {
     case 'play:groundrule': bc.banner('Ground-rule double', '', 1800); break;
     case 'play:foul': case 'play:foulout': break;
     case 'play:score': sound.clap(6, 0.9); break;
-    case 'runs': { goodFor(e.side, e.runs > 1 || e.tied); sound.cheer(Math.min(1, 0.5 + e.runs * 0.2)); sound.organTune('walkup'); parkView.board.draw({ home: e.score.home, away: e.score.away, text: 'RUN SCORES' }); break; }
+    case 'runs': { goodFor(e.side, e.runs > 1 || e.tied); sound.cheer(Math.min(1, 0.5 + e.runs * 0.2)); sound.organTune('walkup'); parkView.board.draw({ ...lineScore(m.g), home: e.score.home, away: e.score.away, text: 'RUN SCORES' }); break; }
     case 'result': onResult(e); break;
     case 'over': onOver(e); break;
     default: break;
@@ -622,7 +641,7 @@ $('watch').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.hom
 $('random').onclick = () => { const a = TEAMS[(Math.random() * TEAMS.length) | 0]; let h = TEAMS[(Math.random() * TEAMS.length) | 0]; if (h === a) h = TEAMS[(TEAMS.indexOf(a) + 1) % TEAMS.length]; begin({ ...randomGame({ away: a.id, home: h.id, innings: cfg.innings }), park: undefined }); };
 
 // ------------------------------------------------------------ the frame
-function resize() { const dpr = Math.min(2, window.devicePixelRatio || 1); renderer.setSize(innerWidth, innerHeight, false); ov.width = Math.round(innerWidth * dpr); ov.height = Math.round(innerHeight * dpr); }
+function resize() { const dpr = Math.min(2, window.devicePixelRatio || 1); renderer.setSize(innerWidth, innerHeight, false); post?.setSize(innerWidth, innerHeight); ov.width = Math.round(innerWidth * dpr); ov.height = Math.round(innerHeight * dpr); }
 resize();
 // A phone that has just turned can report the old size for a moment, or be left scrolled, so taps land beside what is drawn:
 // put the page back, measure again shortly after, and let go of any half-finished drag.
@@ -682,7 +701,7 @@ function frame(now) {
     director.update(raw, { ball: stage.ballShown || true ? { x: stage.ballPos.x, y: stage.ballPos.y, z: stage.ballPos.z } : stage.ballPos, park, stage, aspect: innerWidth / innerHeight, land: landing() });
     if (mood) { const wv = mood.step(raw, { pressure: R.leverage(m.g), allowWave: m.phase === 'ready' }); if (wv) { waveT = 0; waveDur = wv; } }
     if (waveT >= 0) { waveT += raw; if (waveT > waveDur) waveT = -1; }
-    parkView.step(now, mood.v, waveT >= 0 ? -3.14 + (waveT / waveDur) * 6.28 : -9);
+    parkView.step(now, mood.v, waveT >= 0 ? -3.14 + (waveT / waveDur) * 6.28 : -9, camera);
     if (parkView.rain) parkView.rain.update(tsec, camera.position);
     if (tsec > thunderAt && weather === 'rain') { $('flash').style.opacity = 0.8; setTimeout(() => { $('flash').style.opacity = 0; sound.thunder(); }, 140); thunderAt = tsec + 18 + Math.random() * 30; }
     $('radar').classList.toggle('show', (state === 'game' || state === 'over') && !st.cutscene && !overShown);
@@ -701,7 +720,7 @@ function frame(now) {
   if (f.zoom) { camera.fov *= 1 - f.zoom; camera.updateProjectionMatrix(); }
   if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);
   else if (weather !== 'rain') $('flash').style.opacity = 0;
-  renderer.render(scene, camera);
+  draw(raw);
   requestAnimationFrame(frame);
 }
 

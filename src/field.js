@@ -50,7 +50,8 @@ export function fenceAt(park, phi) {
 // Fifteen ballparks in real American cities, eight "major" and seven "minor" (Triple-A down to Single-A). The names are generic on purpose
 // (no real stadium brands). `fence.d` / `fence.h` are the distance and wall height at the left line, left-centre, centre, right-centre and
 // right line. `skyline` picks the city backdrop drawn in view.js; `cap` (0..1) is how full and how big the stands are; `time` is the usual
-// hour and `climate` weights the weather a random or daily game draws.
+// hour and `climate` weights the weather a random or daily game draws. A park built to its own plan (src/parks/) draws its own
+// backdrop, so its `skyline` is not used; its cameras' settings live with it too, not here (these entries are fingerprinted).
 const C = (grass, dirt, wall, wallTop, stands) => ({ grass, grass2: grass + 0x0a1208, dirt, wall, wallTop, stands });
 export const LEVELS = { major: 'Major League', aaa: 'Triple-A', aa: 'Double-A', a: 'Single-A' };
 export const PARKS = [
