@@ -1,6 +1,6 @@
 # Project state: Prime Time Baseball
 
-Dec 29, 2026, version 0.26.0, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
+Dec 29, 2026, version 0.27.0, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
 
 ## Built
 Pinch hitters (three bench bats a club). Bunts (a sacrifice or for a hit). Stolen bases and pickoffs, with a slide or a dive into the base on those plays (not yet on batted balls). Modern MLB rules (simplified) in `src/rules/`, a "why" line for surprising calls, suggested plays and a rules guide. Full 3 or 9 inning games (you pitch and bat; fielding and running are automatic), 15 parks, 15 clubs, day, dusk and night, four kinds of weather, TV presentation, replays, daily game and share links.
@@ -15,7 +15,7 @@ Playable pitching changes, pinch runners, signature stadiums, recorded sound.
 - Phone frame rate at 0.17.0: 30 fps, worst 34 ms, low quality, 181 draws.
 - R does nothing until a ball has been put in play.
 - In portrait the strike zone is small while pitching: aim by the ring and the pitch tracker.
-- Balance is low against real baseball: strikeouts 9.6% and walks 4.8% (5.16 runs per team per 9 innings and home runs 4.0% are near or above it), no hit batters in 30 games.
+- The computer against itself meets the flagship targets (0.27.0: 4.56 runs per team per 9 innings, strikeouts 21.7%, walks 9.0%, home runs 3.2%). A person's results depend on the difficulty (`node tools/difficulty.mjs`).
 
 - Inside-the-park home runs and errors are far more common than in real baseball.
 
