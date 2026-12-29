@@ -60,10 +60,36 @@ export function rosterOf(team) {
   if (!cache.has(t.id)) cache.set(t.id, makeTeamPlayers(t));
   return cache.get(t.id);
 }
-/** Who plays each position in the field for a team: { P, C, '1B', ... }. */
-export function fieldersOf(team) {
+// The bench has its own random stream, so adding it leaves every roster as it was. Each bat has one strength.
+const BENCH = [['power', 0.2, -0.02], ['contact', -0.04, 0.2], ['eye', 0.04, 0.08]];
+function makeBench(team) {
+  const rnd = forkRng(team.id, 'bench'), pick = (a) => a[Math.floor(rnd() * a.length)], r = rosterOf(team);
+  const names = new Set([...r.hitters, r.pitcher].map((p) => p.name)), nums = new Set([...r.hitters, r.pitcher].map((p) => p.num));
+  const s = team.strength;
+  return BENCH.map(([kind, power, contact], i) => {
+    let name, num;
+    do { name = `${pick(FIRST)} ${pick(LAST)}`; } while (names.has(name)); names.add(name);
+    do { num = 1 + Math.floor(rnd() * 98); } while (nums.has(num)); nums.add(num);
+    // good at the plate in one way, weaker than a regular in the field
+    return {
+      id: `${team.id}-B${i}`, name, num, pos: 'PH', hand: rnd() < 0.45 ? 'L' : 'R',
+      contact: clamp(0.56 + s + contact + (rnd() - 0.5) * 0.2), power: clamp(0.5 + s + power + (rnd() - 0.5) * 0.2),
+      eye: clamp(0.55 + s + (kind === 'eye' ? 0.2 : 0) + (rnd() - 0.5) * 0.2), speed: clamp(0.45 + (rnd() - 0.5) * 0.4),
+      range: clamp(0.4 + s + (rnd() - 0.5) * 0.2), arm: clamp(0.4 + (rnd() - 0.5) * 0.3), hands: clamp(0.8 + s + (rnd() - 0.5) * 0.1, 0.7, 0.99),
+    };
+  });
+}
+const benches = new Map();
+/** The three bats a team can send up. Built once and reused. */
+export function benchOf(team) {
+  const t = typeof team === 'string' ? teamById(team) : team;
+  if (!benches.has(t.id)) benches.set(t.id, makeBench(t));
+  return benches.get(t.id);
+}
+/** Who plays each position in the field for a team: { P, C, '1B', ... }. `lineup` is the one in the game now. */
+export function fieldersOf(team, lineup) {
   const r = rosterOf(team), out = { P: r.pitcher };
-  for (const p of r.lineup) if (p.pos !== 'DH') out[p.pos] = p;
+  for (const p of lineup || r.lineup) if (p.pos !== 'DH') out[p.pos] = p;
   return out;
 }
 

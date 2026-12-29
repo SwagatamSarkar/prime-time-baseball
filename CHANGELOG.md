@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.26.0: pinch hitters (Dec 29, 2026)
+- Every club has three bench bats, one each strong on power, contact and eye. Rosters and daily matchups are unchanged.
+- When you bat, late in the game (the 3rd of 3 innings, from the 7th of 9) and before the batter's first pitch, **H** or PINCH HIT opens the bench. The game waits while it is open, and the computer pitcher gives you 3 seconds to press it.
+- The player taken out cannot come back. The pinch hitter takes their place in the order and in the field.
+- The computer sends up a bat late in a close game, for a clearly weaker hitter: about 1 per team per game.
+- Suggested plays can now suggest a pinch hitter.
+- Balance, computer on both sides, 1,500 games of 9 innings, 0.25.0 to 0.26.0: runs per team per 9 5.01 to 5.16, strikeouts 9.8% to 9.6%, walks 4.8% unchanged, home runs 3.9% to 4.0%. `node tools/pinch.mjs` counts the computer's pinch hitters.
+- Fingerprints and the simulation build moved, so daily games and old share links play differently.
+- **Not verified:** a real device, and whether 3 seconds is enough to reach the button.
+
 ## 0.25.0: bunts (Dec 29, 2026)
 - When you bat, **B** or BUNT holds the bat out. There is no timing: keep the gold ring on the ball. Press again (PULL BACK) to take the pitch, up to just before it arrives.
 - A bat under the ball pops it up, a poor aim goes foul, and a foul bunt with two strikes is strike three.

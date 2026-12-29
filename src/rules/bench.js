@@ -1,4 +1,5 @@
-// Substitutions (rules 5.10). Pure. These are checked and recorded here; the game cannot make them until the depth step.
+// Substitutions (rules 5.10). Pure. These are checked and recorded here. The game makes pinch hitters; pinch runners and
+// pitching changes are not playable yet.
 const isOut = (g, id) => g.removed.includes(id);
 
 /**

@@ -17,12 +17,14 @@ import { STEP, launch } from './physics.js';
 import { PITCH_TYPES, makePitch, isStrike, chooseAiPitch, errorRadius, scatter, zoneDistance } from './pitch.js';
 import { judgeSwing, judgeBunt, aiSwing, gauss, SWING_LAG, assistedAim } from './bat.js';
 import { buntChance } from './bunt.js';
+import { pinchChoice, pinchFrom } from './pinch.js';
 import { startPlay, stepPlay } from './play.js';
 import { parkById, BASE_DIST } from './field.js';
 import { stealFrom, runTime, throwTime, stealAt, stealChance, LEAD, pickoffChance, pickoffTry, PICK, HELD } from './steal.js';
-import { teamById, rosterOf, fieldersOf, DIFFICULTY, normalizeDifficulty } from './teams.js';
+import { teamById, rosterOf, benchOf, fieldersOf, DIFFICULTY, normalizeDifficulty } from './teams.js';
 import * as R from './rules/index.js';
 
+export const PINCH_WAIT = 3;    // seconds a late-inning batter waits before the computer's first pitch
 export const BUNT_LAST = 0.12;   // seconds before the ball arrives that the bat can still move
 export const METER_T = 1.05, METER_SWEET = 0.8, WINDUP = 0.85, RELEASE_AFTER_PRESS = 0.28;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -37,11 +39,14 @@ export class Match {
     this.teams = { away: teamById(this.opts.away || 'coyotes'), home: teamById(this.opts.home || 'gulls') };
     this.rosters = { away: rosterOf(this.teams.away), home: rosterOf(this.teams.home) };
     this.park = parkById(this.opts.park || this.teams.home.park);
+    // the nine and the bench as they stand in this game: a pinch hitter changes these, never the club's roster
+    this.lineups = { away: [...this.rosters.away.lineup], home: [...this.rosters.home.lineup] };
+    this.benches = { away: [...benchOf(this.teams.away)], home: [...benchOf(this.teams.home)] };
     this.players = {};
-    for (const s of R.SIDES) for (const p of [...this.rosters[s].lineup, this.rosters[s].pitcher]) this.players[p.id] = p;
+    for (const s of R.SIDES) for (const p of [...this.lineups[s], this.rosters[s].pitcher, ...this.benches[s]]) this.players[p.id] = p;
     this.g = R.newGame({ innings: this.opts.innings, profile: R.profileFor(this.teams.home.level) });
     this.t = 0; this.events = []; this.phase = 'ready'; this.timer = 0.9; this.pitch = null; this.play = null; this.swung = null; this.aiPlan = null;
-    this.banner = null; this.pitchCount = 0; this.stats = { pitches: { away: 0, home: 0 }, strikeouts: { away: 0, home: 0 }, walks: { away: 0, home: 0 }, steals: { away: 0, home: 0 }, caught: { away: 0, home: 0 }, pickedOff: { away: 0, home: 0 }, bunts: { away: 0, home: 0 }, sacrifices: { away: 0, home: 0 }, buntHits: { away: 0, home: 0 } };
+    this.banner = null; this.pitchCount = 0; this.stats = { pitches: { away: 0, home: 0 }, strikeouts: { away: 0, home: 0 }, walks: { away: 0, home: 0 }, steals: { away: 0, home: 0 }, caught: { away: 0, home: 0 }, pickedOff: { away: 0, home: 0 }, pinchHits: { away: 0, home: 0 }, bunts: { away: 0, home: 0 }, sacrifices: { away: 0, home: 0 }, buntHits: { away: 0, home: 0 } };
     this.stealOrder = false; this.running = null; this.throwDown = null; this.held = null; this.pick = null; this.bunting = false; this.bunted = null;
     this.sel = { type: 'FB', aim: [0, 0.8] };            // what a person has chosen to throw
     this.reticle = [0, 0.8];                              // where a person is aiming the bat
@@ -52,7 +57,10 @@ export class Match {
   // ------------------------------------------------------------------ who is who
   get batting() { return R.battingSide(this.g); }
   get fielding() { return R.fieldingSide(this.g); }
-  get batter() { return this.rosters[this.batting].lineup[R.batterIndex(this.g)]; }
+  get batter() { return this.lineups[this.batting][R.batterIndex(this.g)]; }
+  get bench() { return this.benches[this.batting]; }
+  /** Who is in the field for a side now. A pinch hitter takes over the position of the player they batted for. */
+  fieldersFor(side) { return fieldersOf(this.teams[side], this.lineups[side]); }
   get pitcher() { return this.rosters[this.fielding].pitcher; }
   get humanBats() { return this.opts.human === 'both' || this.opts.human === this.batting; }
   get humanPitches() { return this.opts.human === 'both' || this.opts.human === this.fielding; }
@@ -71,7 +79,38 @@ export class Match {
     this.swung = null; this.aiPlan = null; this.pitch = null;
     this.running = null; this.throwDown = null; this.pick = null; this.bunting = false; this.bunted = null; this.lastResult = null;
     this.phase = 'ready'; this.timer = this.humanPitches ? 0.2 : 0.9;
+    const off = (!this.humanBats || this.autoSteals) && pinchChoice(this.g, this.batter, this.bench);
+    if (off) this.sendUp(off);
+    // late on, the computer pitcher gives a person time to look down the bench
+    else if (!this.humanPitches && !this.autoSteals && this.canPinchHit()) this.timer = PINCH_WAIT;
     this.emit('batter', { batter: this.batter, side: this.batting });
+  }
+
+  // ------------------------------------------------------------------ the bench
+  /** May the person batting send someone up? Late in the game, before the batter's first pitch. */
+  canPinchHit() {
+    const g = this.g;
+    return this.humanBats && !g.over && this.phase === 'ready' && g.inning >= pinchFrom(g.innings) && !g.balls && !g.strikes && this.bench.length > 0;
+  }
+  /** A person picks a bench player by id. */
+  pinchHit(id) {
+    const player = this.bench.find((p) => p.id === id);
+    if (!player || !this.canPinchHit() || !this.sendUp(player)) return false;
+    if (!this.humanPitches) this.timer = 0.9;
+    this.emit('batter', { batter: this.batter, side: this.batting });
+    return true;
+  }
+  /** Puts a bench player in for the batter. The one taken out cannot come back. */
+  sendUp(player) {
+    const side = this.batting, i = R.batterIndex(this.g), out = this.lineups[side][i];
+    const o = this.rule({ type: 'pinchHit', side, inId: player.id, outId: out.id });
+    if (o && o.refused) return false;
+    this.lineups[side][i] = { ...player, pos: out.pos };
+    this.players[player.id] = this.lineups[side][i];
+    this.benches[side] = this.benches[side].filter((p) => p.id !== player.id);
+    this.stats.pinchHits[side]++;
+    this.emit('pinchHit', { side, batter: this.batter, out });
+    return true;
   }
 
   // ------------------------------------------------------------------ the runners
@@ -268,7 +307,7 @@ export class Match {
     const batter = this.batter;
     let dropped = false, safe = false;
     if (this.g.strikes === 2 && R.canRunOnDroppedThird(this.g)) {
-      const catcher = fieldersOf(this.teams[this.fielding]).C;
+      const catcher = this.fieldersFor(this.fielding).C;
       dropped = rand() < (y < 0.3 ? 0.35 : 0.012 + 0.05 * (1 - catcher.hands));
       safe = dropped && rand() < 0.2 + 0.4 * batter.speed;
     }
@@ -310,7 +349,7 @@ export class Match {
     // launch from where the ball is when the bat arrives
     const p = this.pitch.at(tc), from = [clamp(p[0], -0.7, 0.7), clamp(p[1], 0.25, 1.5), clamp(p[2], -1.1, -0.15)];
     const b = j.ball, ball = launch(b.ev, b.la, b.phi, b.backspin, from);
-    const fielders = fieldersOf(this.teams[this.fielding]);
+    const fielders = this.fieldersFor(this.fielding);
     // a runner who went on the pitch starts the play part of the way there
     const run = this.running, gone = (id) => (run && run.id === id ? stealAt(run) / BASE_DIST : 0);
     const runners = this.g.bases.map((id, i) => id && { id, base: i + 1, speed: (this.players[id] || { speed: 0.5 }).speed, lead: gone(id) || (bunt && b.la < 8 && i < 2 ? LEAD[i + 1] / BASE_DIST : 0) }).filter(Boolean);
@@ -367,7 +406,7 @@ export class Match {
 
   /** A pitch with a runner going: the catcher throws down, and the call waits for the tag. */
   throwToBase(held) {
-    const { from } = this.running, catcher = fieldersOf(this.teams[this.fielding]).C;
+    const { from } = this.running, catcher = this.fieldersFor(this.fielding).C;
     this.held = held; this.phase = 'steal';
     this.throwDown = { from, t: 0, dur: throwTime(from, catcher.arm ?? 0.5, this.lastLoc ? this.lastLoc[1] : 0.8) };
     this.emit('throwDown', { from });
@@ -418,7 +457,7 @@ export class Match {
     this.newBatter();
   }
   lastBatterBeforeHalf() {
-    const side = this.batting, lu = this.rosters[side].lineup;
+    const side = this.batting, lu = this.lineups[side];
     return lu[(this.g.order[side] + 8) % 9].id;
   }
 
