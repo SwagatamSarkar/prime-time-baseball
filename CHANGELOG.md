@@ -10,6 +10,8 @@
 - The depth of field at Crown Field is removed.
 - With a mouse, the hints and play-by-play are at the top of the screen, clear of the batter.
 - Low keeps its single-box crowd, plain stands and no shadows.
+- Cost: the camera sees more of the park, so while waiting for a pitch Low draws about 120 to 185 calls (before: 81 to 86), about the same as after a hit. High draws about 300 to 375 calls (before: 85 to 210) and 1.0 to 1.3 million triangles (before: 0.3 to 0.5 million).
+- Time to draw a pitching view on the Mac (1440x800 at Retina size, Bayfront by day): Low 3.5 to 2.9 ms, High 5.0 to 6.8 ms.
 - The simulation is unchanged.
 - **Not verified:** frame rate on a phone or a high-resolution computer screen, and how aiming and batting feel from the new camera.
 
