@@ -5,7 +5,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "dependencies": {
-    "@prime-time/engine": "github:SwagatamSarkar/prime-time-engine#v0.23.0",
+    "@prime-time/engine": "github:SwagatamSarkar/prime-time-engine#v0.24.0",
     "three": "^0.187.0"
   },
   "scripts": {

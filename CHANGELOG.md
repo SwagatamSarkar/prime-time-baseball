@@ -11,6 +11,10 @@
 - Not yet: pickoffs, a slide into the base, a pitchout.
 - **Not verified:** a real phone or laptop, how the runner and the throw look in motion, whether the button gives enough time, and a runner going on a ball put in play (no frame of it).
 
+## 0.22.1: engine v0.24.0 (Dec 29, 2026)
+- The engine pin moves from v0.23.0 to v0.24.0. That release adds cricket gear a game has to ask for, so nothing here looks or plays differently: fingerprints, balance, smoke and the phone layout are unchanged.
+- **Not verified:** a real device.
+
 ## 0.22.0: every player on the new body, and a Graphics setting (Dec 28, 2026)
 - Fielders and runners have the smooth body: they run, lead off, throw, dive, reach up for a fly and get down to a grounder. The old box figures are only behind `?rig=old`.
 - Graphics setting in the menu (Auto, Low, Standard, High). Auto is High on a computer (before this it was Standard) and Low on a phone. Low draws fielders and runners barest, Standard with a plain face, High in full with a sculpted face. Changing it reloads the page.

@@ -1,9 +1,9 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 29, 2026. 0.22.0 is on `main` and deployed; stolen bases (0.23.0) are in a pull request from branch `steals`. Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
+Last updated Dec 29, 2026, at 0.23.0 on `main` (stolen bases, engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Baseball roadmap.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-1. **The steals pull request.** It adds a camera move and catcher and runner motion, so it waits for the owner to see the frames.
+1. **Check the deploy of 0.23.0** and ask for the owner's play test: does the STEAL button give enough time, and do the runner and the catcher's throw look right in motion? The owner approved the frames and had PR 32 merged.
 2. **Menu ideas from cricket** (looked at Dec 29, waiting for the owner to pick): the Daily button names the day's matchup; a "your record" line; the two folded sections become small tiles. Series, tournament and nets are out of scope.
 3. **Rest of step 5:** pickoffs (and a slide into the base), bunts, pinch hitters, pitching changes. One change to the simulation per pull request, with before and after numbers.
 4. **Charlotte park** (step 7). Show frames.
@@ -11,6 +11,7 @@ Last updated Dec 29, 2026. 0.22.0 is on `main` and deployed; stolen bases (0.23.
 The owner asked for this order: figures, then step 5, then the park.
 
 **Owed by the owner:**
+- A play test of stolen bases (0.23.0).
 - A look at the 0.22.0 figures. Raise two points: in the after-hit view they are thinner than the old ones and a little harder to see (a larger scale is an easy change); and computers now start on High graphics.
 - Does batting feel fair now on Rookie and Pro (0.21.0), and is the computer batter still too weak or now too strong?
 - Phone frame rate with `?fps=1` on 0.22.0 (before: 30 fps, worst 34 ms, 181 draws).
@@ -19,7 +20,7 @@ The owner asked for this order: figures, then step 5, then the park.
 Camera after a hit better; upright batting distance better; PITCH after turning upright works (that fault is closed); batting with hints and ring still hard to connect (answered in 0.21.0); new menu and momentum row better (cricket ideas, above); pitching too easy on Rookie, computer batter hardly hits (answered in 0.21.0).
 
 ## Difficulty (0.21.0)
-`diff.reach` in `src/teams.js` widens a person's aim circle; `aiSkill` is the computer batter. Measure with `node tools/difficulty.mjs` (the table is in the CHANGELOG). Cost of it: computer-against-computer strikeouts are 9.5% (real baseball about 22%), runs 4.78 per team per 9. Revisit in step 5 if the owner finds contact too easy.
+`diff.reach` in `src/teams.js` widens a person's aim circle; `aiSkill` is the computer batter. Measure with `node tools/difficulty.mjs` (the table is in the CHANGELOG). Cost of it: computer-against-computer strikeouts are 9.5% (real baseball about 22%), runs 4.78 per team per 9 (4.55 and 9.54% with steals, 0.23.0). Revisit in step 5 if the owner finds contact too easy.
 
 ## Owner's 0.17.0 play test (answered)
 Pitching view good; upright batting a little far; camera after a hit hard to follow; PITCH dead after landscape to upright; catcher good; phone 30 fps, worst 34 ms, low, 181 draws; full inning done on phone and laptop (step 4's gate is met); batting hard, pitching easy.
@@ -31,6 +32,8 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - 0.21.0: easier to hit on Rookie and Pro, a better computer batter (PR 30).
 - 0.22.0: every player on the shared rig, a Graphics setting (PR 29). Step 6 is done but for the phone frame rate.
 - Old merged branches deleted, local and on GitHub.
+- 0.22.1: engine v0.24.0 (PR 33).
+- 0.23.0: stolen bases (PR 32). The order closes when the delivery begins.
 
 ## How the work is done
 - A feature branch and a pull request for each change. Never push to `main`. Merge when `gate` is green, except camera and figure changes: show frames first.
@@ -50,7 +53,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - Triple-A's extra-inning, three-batter and pickoff rules are unverified.
 
 ## Where things stand
-- Engine v0.23.0. CI: `.github/workflows/checks.yml`; `gate` takes about 4 minutes.
+- Engine v0.24.0. CI: `.github/workflows/checks.yml`; `gate` takes about 4 minutes.
 - Branch protection on `main` was not set on Dec 28: see "Repository settings" in `DEPLOY.md`.
 - Known faults are in `PROJECT_STATE.md`. `tools/mobile.known.json` is empty: keep it so.
 
