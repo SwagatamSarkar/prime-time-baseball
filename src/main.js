@@ -418,7 +418,8 @@ canvas.addEventListener('pointermove', (e) => {
 });
 for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, (e) => { if (drag && drag.id === e.pointerId) drag = null; });
 $('act').addEventListener('pointerdown', (e) => { e.preventDefault(); primary(); });
-function cycleCamera() { st.camera = st.camera === 'broadcast' ? 'gameplay' : 'broadcast'; cfg.camera = st.camera; saveCfg(); if (m) director.cut(preShot(m, st)); bc.caption(`Camera: ${st.camera === 'broadcast' ? 'broadcast (behind the plate)' : 'gameplay (close)'}`, 1500); }
+const CAMERAS = { broadcast: 'broadcast (behind the plate)', tv: 'TV (centre field)', gameplay: 'gameplay (close)' };
+function cycleCamera() { const list = Object.keys(CAMERAS); st.camera = list[(list.indexOf(st.camera) + 1) % list.length]; cfg.camera = st.camera; saveCfg(); if (m) director.cut(preShot(m, st)); bc.caption(`Camera: ${CAMERAS[st.camera]}`, 1500); }
 function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = mu ? 'Muted' : 'Sound'; }
 function togglePause() { if (state === 'menu' || state === 'over' || benchOpen()) return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; sound.hush(paused); }
 $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
@@ -584,7 +585,7 @@ function renderMenu() {
     opt('park', 'Ballpark', parks, cfg.park),
     opt('time', 'Time of day', [['auto', "Park's usual"], ...TIMES.map((t) => [t, TIME_LABEL[t]])], cfg.time), opt('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((w) => [w, WEATHER_LABEL[w]])], cfg.weather),
     opt('assist', 'Batting', [['full', 'Full aim (ring + timing)'], ['timing', 'Timing assist (easier)']], cfg.assist),
-    opt('camera', 'Camera', [['broadcast', 'Broadcast (behind the plate)'], ['gameplay', 'Gameplay (close)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
+    opt('camera', 'Camera', [['broadcast', 'Broadcast (behind the plate)'], ['tv', 'TV (centre field)'], ['gameplay', 'Gameplay (close)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
     opt('graphics', 'Graphics', [['auto', 'Auto (High on a computer, Low on a phone)'], ['low', 'Low'], ['standard', 'Standard'], ['high', 'High (most detail)']], cfg.graphics),
     opt('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
     opt('why', 'Explain calls', [['surprising', 'Surprising only'], ['all', 'All'], ['off', 'Off']], cfg.why),

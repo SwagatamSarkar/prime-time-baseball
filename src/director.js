@@ -24,6 +24,7 @@ const tall = (c) => !!c && c.aspect < 1;
 export function preShot(m, st) {
   const pitching = m.humanPitches && !m.humanBats, batting = m.humanBats && !m.humanPitches;
   if (st.camera === 'gameplay') return batting ? 'batter' : pitching ? 'pitcher' : 'home';
+  if (st.camera === 'tv') return pitching ? 'mound' : batting ? 'plate' : 'tv';
   return 'home';
 }
 
@@ -55,6 +56,11 @@ export const SHOTS = {
   // the broadcast camera, high behind the plate: the batter and catcher in front, the pitcher, and the park and its city beyond
   // (a wide screen keeps the same height of picture whatever its width; a tall one looks down more, to lift the plate above the buttons)
   home: (c) => ({ pos: [0, 6, 14], look: [0, tall(c) ? -7.8 : -2.6, -22], hfov: tall(c) ? 28 : clamp(2 * Math.atan(Math.tan(19 * Math.PI / 180) * (c.aspect || 16 / 9)) * 180 / Math.PI, 50, 76) }),
+  // the centre-field TV camera over the pitcher's shoulder (the 'tv' setting): watching, batting (wider) and pitching (raised,
+  // to show the mound, the batter and more ground; a tall screen already shows plenty up and down, so it widens less)
+  tv: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, 0.4], hfov: tall(c) ? 9 : 10.5 }),
+  plate: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, -2], hfov: tall(c) ? 11 : 15 }),
+  mound: (c) => ({ pos: [4, 14, -52], look: [0, 0, -6.5], hfov: tall(c) ? 17 : 28 }),
   // gameplay cameras (closer, easier to judge the ball)
   batter: () => ({ pos: [0.3, 2.35, 6.2], look: [0, 1.0, -9], hfov: 52 }),
   pitcher: () => ({ pos: [0.8, 3.1, MOUND_Z - 6.5], look: [0, 1.0, 0], hfov: 38 }),
