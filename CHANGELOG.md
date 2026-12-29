@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.24.0: pickoffs, and a slide into the base (Dec 29, 2026)
+- When you pitch with a runner on first or second, **T** or "Pick 1st / 2nd" throws over, up to twice a batter. A runner who was about to steal is about four times easier to catch, and each throw makes them break a little later.
+- The computer throws over too, more to a fast runner and seldom to second. A runner you have told to steal can be picked off.
+- The runner slides feet first on a steal and dives back head first on a throw over. The fielder stands just past the bag and puts the tag down.
+- A new close camera on the base: on a throw over, and on a steal once the catcher has let go.
+- The runner who can be sent now takes the lead the simulation already used (3.7 m off first, 6 m off second), so they no longer jump forward when they break.
+- Balance, computer on both sides, 1,500 games of 9 innings, 0.23.0 to 0.24.0: runs per team per 9 4.99 to 4.95, strikeouts 10.0% to 9.8%, walks 4.9% to 4.8%, home runs 3.9% to 3.9%. Steals per team per game 0.58 to 0.53, safe 76% to 72%, picked off 0.08 (300 games).
+- The 30-game baseline moved by more than that (home runs 3.26% to 4.25%): that is the sample, not the game.
+- Fingerprints and the simulation build moved, so daily games and old share links play differently.
+- **Not verified:** a real device, how the throw, dive and slide look in motion, and whether there is time to react to a throw over. Runners do not yet slide on batted balls.
+
 ## 0.23.0: stolen bases (Dec 29, 2026)
 - With a runner on and the next base open, press G or STEAL before the pitcher starts. The runner goes on the pitch, the catcher throws down, and the call waits for the tag. Second and third only; with two runners, the lead one who can go. No steal of home and no double steal.
 - The runner's speed, the time of the pitch to the plate, a pitch in the dirt and the catcher's arm decide it.

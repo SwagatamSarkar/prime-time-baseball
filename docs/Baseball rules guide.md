@@ -49,11 +49,13 @@ Checked against MLB's [2026 Official Baseball Rules](https://mktg.mlbstatic.com/
 |---|---|---|
 | Steal | A runner takes the next base while the pitch is thrown. | First to second. |
 | Caught stealing | The throw gets there first. | The catcher guns them down. |
+| Pickoff | A throw from the pitcher catches a runner off the base. A runner about to go is far easier to catch. | The pitcher throws to first. |
+
+The pitcher may throw over twice to a batter; a runner who moves up starts the count again. (MLB allows a third throw if it gets the out. The game never offers it.) Each throw over also makes the runner break a little later.
 
 ## Running without a hit (not playable yet)
 | Rule | Meaning | Example |
 |---|---|---|
-| Pickoff | A sudden throw catches a runner off base. | The pitcher throws to first. |
 | Wild pitch and passed ball | The pitch gets away, by the pitcher's or the catcher's fault, and runners move up. | A pitch in the dirt rolls to the backstop. |
 
 ## Substitutions (not playable yet)

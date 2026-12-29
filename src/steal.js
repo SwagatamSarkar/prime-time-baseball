@@ -1,4 +1,5 @@
-// Stealing a base: who can go, how long the runner and the catcher's throw take, and when the computer sends someone. Pure.
+// Stealing a base and throwing over: who can go, how long the runner and the catcher's throw take, when the computer sends someone
+// or throws over, and how likely a pickoff is. Pure.
 // Only the lead runner with an open base goes, to second or third. The rules of the result are in rules/advance.js.
 import { BASE_DIST, baseXZ } from './field.js';
 import { canSteal } from './rules/index.js';
@@ -28,4 +29,20 @@ export function stealChance(g, speed, lead) {
   if (!from || g.balls === 3 || Math.abs(lead) > 3) return 0;
   if (from === 1) return Math.max(0, speed - 0.5) * 1.05;
   return g.outs < 2 ? Math.max(0, speed - 0.62) * 0.4 : 0;
+}
+
+// ---- the pitcher's throw over, to the same runner who could steal
+/** Seconds into a pickoff: the ball leaves the hand, reaches the base, and the call is made. */
+export const PICK = { release: 0.35, arrive: 0.85, call: 1.2 };
+/** How much later a runner breaks for each throw over they have had to get back from. */
+export const HELD = 0.07;
+
+/** The chance a throw over gets the runner. One who was about to go (`leaning`) is far easier to catch. */
+export const pickoffChance = (speed, leaning) => (0.025 + 0.05 * Math.max(0, speed - 0.5)) * (leaning ? 4.5 : 1);
+
+/** The chance the computer throws over before this pitch: more with a fast runner, and seldom to second. */
+export function pickoffTry(g, speed) {
+  const from = stealFrom(g);
+  if (!from) return 0;
+  return (0.05 + 0.3 * Math.max(0, speed - 0.5)) * (from === 1 ? 1 : 0.3);
 }

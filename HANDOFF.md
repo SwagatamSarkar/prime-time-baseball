@@ -5,7 +5,7 @@ Last updated Dec 29, 2026, at 0.23.0 on `main` (stolen bases, engine v0.24.0). R
 ## Start here
 1. **Check the deploy of 0.23.0** and ask for the owner's play test: does the STEAL button give enough time, and do the runner and the catcher's throw look right in motion? The owner approved the frames and had PR 32 merged.
 2. **Menu ideas from cricket** (looked at Dec 29, waiting for the owner to pick): the Daily button names the day's matchup; a "your record" line; the two folded sections become small tiles. Series, tournament and nets are out of scope.
-3. **Rest of step 5:** pickoffs (and a slide into the base), bunts, pinch hitters, pitching changes. One change to the simulation per pull request, with before and after numbers.
+3. **Pickoffs (0.24.0)** are on branch `pickoffs`: with a close camera on the base (the owner asked for it on Dec 29). The owner to approve the frames before it is merged. Then **rest of step 5:** bunts, pinch hitters, pitching changes. One change to the simulation per pull request, with before and after numbers.
 4. **Charlotte park** (step 7). Show frames.
 
 The owner asked for this order: figures, then step 5, then the park.
@@ -44,7 +44,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - `src/rules/` is the only code that decides outs, runs, the count and substitutions. `apply(state, event)` returns the new state and a ruling with a rule id and a reason. `play.js` and `game.js` report what physically happened.
 - `src/suggest.js` suggests plays; `GAME_CAN` in it lists what the game can perform. Add to it in step 5.
 - `docs/Baseball rules guide.md` is the plain-English reference.
-- Steals are playable (`src/steal.js`, `node tools/steals.mjs`). Written and tested but not playable yet: pickoffs, wild pitches, passed balls, bunts, substitutions.
+- Steals and pickoffs are playable (`src/steal.js`, `node tools/steals.mjs`). Written and tested but not playable yet: wild pitches, passed balls, bunts, substitutions.
 
 ## Carried into later steps
 - Inside-the-park home runs turn up about once in 11 games and errors at roughly twice the real rate: running and fielding tuning (step 5).
@@ -63,6 +63,6 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - A new club goes at the end of `TEAMS`; the daily game draws from the first 14.
 - Browser checks on the owner's Mac: `PLAYWRIGHT=/Users/swagatamsarkar/Games/Repos/.tennis-tools/node_modules/playwright`. A killed run can leave a preview server on port 5199.
 - `test-output/frames/hit.cjs` and `sheet.cjs` capture a play frame by frame and lay the frames out in one picture (they contain this machine's paths; `test-output` is not in git). No PIL here.
-- A preview server from an earlier session may still hold port 5199 (`lsof -iTCP:5199`); while it does, `vite preview` refuses to start in this folder. Capture from a worktree copy, or ask the owner before stopping it.
+- A preview server from another session or game may hold port 5199 (`lsof -iTCP:5199`): the browser checks then test that page and fail. Run them with `PORT=5233` (any free port); ask the owner before stopping a server.
 - Never write `cat > file` without input in a command: it waits forever.
 - CI's Linux fonts are wider than a Mac's: a layout that passes here can fail there.

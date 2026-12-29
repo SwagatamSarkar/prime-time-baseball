@@ -325,6 +325,7 @@ export function driveFielder(f, m, { play, mode, dt, t, ball }) {
   f.root.position.y = 0;
   if (mode === 'dive') { dive(f, dt, ball); return; }
   f.root.rotation.x = 0;
+  if (mode === 'tag') { draw(f, 'tag', TAG, dt, { stand: true, rate: 20, lookAt: ball }); return; }
   const v = f.vs;
   if (mode === 'throw') { draw(f, 'throw', sample(THROW, clamp(f.throwT / 0.4, 0, 1)), dt, { rate: 24, lookAt: ball }); return; }
   if (play && f.glove) {
@@ -338,9 +339,26 @@ export function driveFielder(f, m, { play, mode, dt, t, ball }) {
   else draw(f, 'ready', pose_({ pitch: READY.pitch + Math.sin(t * 2 + f.rig.hips.id) * 0.02 }, READY), dt, { stand: true, lookAt: ball });
 }
 
-/** A runner: running, or off the base and watching the ball. */
-export function driveRunner(f, m, { dt, ball }) {
-  f.root.position.y = 0; f.root.rotation.x = 0;
+// Into a base. Feet first on a steal: the body lies back, one leg out and one tucked under. Head first back on a throw over.
+const SLIDE = pose_({ hipsY: 0.86, pitch: 0.34, yaw: 0.2, rx: -0.5, ry: 1.45, rz: -0.25, lx: 0.46, ly: 0.9, lz: -0.3, frx: -0.14, fry: 0.02, frz: 0.12, flx: 0.2, fly: 0.34, flz: -0.06, klx: 0.9, kly: 0.1, klz: 0.6 });
+const HEADFIRST = pose_({ hipsY: 0.87, pitch: 0.04, rx: -0.2, ry: 1.98, rz: 0.2, lx: 0.2, ly: 2.04, lz: 0.2, frx: -0.18, frz: -0.08, flx: 0.18 });
+const TAG = pose_({ hipsY: 0.55, pitch: 0.8, lx: 0.1, ly: 0.28, lz: 0.62, rx: -0.3, ry: 0.7, rz: 0.25, frx: -0.34, flx: 0.34 });
+/** How far the body is tipped over at the end of each, and how high its feet end up. */
+const LAID = { slide: { tip: -1.32, lift: 0.2 }, diveback: { tip: 1.4, lift: 0.24 } };
+
+function intoBase(f, mode, p, dt, ball) {
+  const to = mode === 'slide' ? SLIDE : HEADFIRST, k = smooth(p * 1.6), { tip, lift } = LAID[mode];
+  f.root.rotation.x = 0;
+  draw(f, mode, to, dt, { rate: 18, lookAt: mode === 'slide' ? ball : null });
+  f.root.rotation.x = tip * k; f.root.position.y = lift * k; apply(f, to, 0);   // the limbs are solved in the world: pose again once down
+}
+
+/** A runner: running, sliding or diving into a base (`p` 0 to 1), or off the base and watching the ball. */
+export function driveRunner(f, m, { mode, p = 0, dt, ball }) {
+  f.root.rotation.order = 'YXZ';   // tip about the runner's own side-to-side axis, whichever way they face
+  f.root.position.y = 0;
+  if (mode === 'slide' || mode === 'diveback') { intoBase(f, mode, p, dt, ball); return; }
+  f.root.rotation.x = 0;
   if (f.vs > 0.9) draw(f, 'run', running(f, f.vs), dt, { stand: true, lookAt: ball });
   else draw(f, 'lead', LEAD, dt, { stand: true, lookAt: ball });
 }

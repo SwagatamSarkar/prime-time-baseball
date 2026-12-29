@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 const ctx2d = new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) };
 const THREE = await import('three');
-const { Director, SHOTS, vfovFor, chooseShot, preShot, CONTACT_HOLD } = await import('../src/director.js');
-const { PARKS } = await import('../src/field.js');
+const { Director, SHOTS, vfovFor, chooseShot, preShot, CONTACT_HOLD, THROW_SEEN } = await import('../src/director.js');
+const { PARKS, BASES } = await import('../src/field.js');
 
 const fake = (x = 10, y = 5, z = -40) => ({ ball: { x, y, z }, park: PARKS[0], stage: { batter: { x: -0.8, mirrored: false } } });
 
@@ -89,5 +89,19 @@ test('where the ball will come down is in the picture from the start of a fly', 
     const d = new Director(), cam = new THREE.PerspectiveCamera();
     d.cut('track'); d.update(1 / 60, { ...fake(0, 2, -2), land: { x, z }, aspect }); d.apply(cam, aspect); cam.updateMatrixWorld(true);
     for (const p of [[x, 0, z], [0, 0, 0], [0, 0, -38.8]]) { const v = new THREE.Vector3(...p).project(cam); assert.ok(Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.97, `aspect ${aspect}, landing ${x},${z}: ${p} at ${v.x.toFixed(2)},${v.y.toFixed(2)}`); }
+  }
+});
+
+test('a throw over and a steal go close on the base, with the bag and a diving runner in the picture', () => {
+  const st = { camera: 'broadcast' }, d = new Director();
+  chooseShot(d, { phase: 'pickoff', pick: { from: 1 } }, st); assert.equal(d.name, 'bag'); assert.equal(d.opts.base, 1);
+  chooseShot(d, { phase: 'steal', throwDown: { t: 0, from: 2 } }, st); assert.equal(d.name, 'track', 'the catcher is seen letting go');
+  chooseShot(d, { phase: 'steal', throwDown: { t: THROW_SEEN, from: 2 } }, st); assert.equal(d.name, 'bag'); assert.equal(d.opts.base, 3);
+  for (const aspect of [1.78, 2.16, 0.46]) for (const base of [1, 2, 3]) for (const back of [false, true]) {
+    if (back && base === 3) continue;   // nobody is thrown over to at third
+    const cam = new THREE.PerspectiveCamera(), [x, z] = BASES[base], [px, pz] = BASES[back ? (base + 1) % 4 : base - 1];
+    d.cut('bag', { base, back }); d.update(1 / 60, { ...fake(), aspect }); d.apply(cam, aspect); cam.updateMatrixWorld(true);
+    const l = Math.hypot(px - x, pz - z), from = back ? (base === 2 ? 6 : 3.7) : 2.6, out = [x + (px - x) / l * from, z + (pz - z) / l * from];   // where a dive or a slide starts
+    for (const [a, b] of [[x, z], out]) { const v = new THREE.Vector3(a, 0.4, b).project(cam); assert.ok(Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.8, `base ${base} at ${aspect}: ${v.x.toFixed(2)},${v.y.toFixed(2)}`); }
   }
 });
