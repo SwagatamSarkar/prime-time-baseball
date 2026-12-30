@@ -3,6 +3,11 @@
 Last updated Dec 30, 2026, at 0.38.0 (engine v0.24.0). All the planned work before the freeze is merged: parks, sound, left-handed pitchers, the replay freeze, inside-the-park home runs and errors, far players, the faint landmarks, and then Sim inning (0.37.0). Read this, then `CLAUDE.md` and the top of `CHANGELOG.md`.
 
 ## Start here
+**Order for the next session** (items 0a and 0b are small; asked on Dec 30):
+- **0a. README:** remove the "Thirty parks, thirty views" screenshot section; the other screenshots are enough. Check whether `tools/make_art.cjs`, `ASSET_MANIFEST.md` or other docs still list the removed pictures.
+- **0b. Game logo:** redo it over the best venue backdrop (show the owner a few candidates and let them pick; see the README banner, the link preview and the icons in `tools/make_art.cjs`, and the splash screen in `index.html`).
+
+Then:
 0. **A more TV-like between-innings break,** which the owner asked for on Dec 30, its own PR, frames first. Today it is one card (`halfScene` in `src/main.js`, about 3.4 s: heading, score, line score, spray chart) over the `orbit` shot. Ideas, not yet agreed: a wipe in and out, a team-coloured score strip with R/H/E, what the half brought, the three batters due up with their numbers, the pitcher's line, and a second camera shot (crowd, or the pitcher warming up). Keep it skippable, shorter with cuts set to short, absent with cuts off, and readable on an upright phone and a phone on its side. Sim inning ends by playing this scene.
 1. **Small known faults,** which the owner asked to have fixed in a fresh context, one PR each, frames first for camera and figure changes:
    - The catcher can hide a low pitch as it arrives (the zone and ring are drawn over them).
