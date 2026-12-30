@@ -271,7 +271,7 @@ function onEvent(e) {
     case 'runnerGoes': bc.caption('The runner goes!', 1600); break;
     case 'throwDown': sound.whoosh(); break;
     case 'pickoffThrow': sound.whoosh(); $('lower').classList.remove('show'); bc.caption(`Throw to ${e.from === 1 ? 'first' : 'second'}...`, 1100); break;
-    case 'pickoffSafe': sound.glove(0.9); bc.caption('Back in time.', 1200); buildPicker(); break;
+    case 'pickoffSafe': sound.glove(0.9); sound.call('safe'); bc.caption('Back in time.', 1200); buildPicker(); break;
     case 'release': {
       if (solo()) $('lower').classList.remove('show');
       nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags |= 1; recEnd = -1;
@@ -279,7 +279,7 @@ function onEvent(e) {
       bc.pitchInfo(e.mph, pitchName(e.ptype)); sound.whoosh(); break;
     }
     case 'swing': sound.whoosh(); if (e.human) note_ = swingFeedback(m.swung, m.batter.hand, { aimed: m.opts.assist !== 'timing' }); break;
-    case 'take': bc.addDot(e.x, e.y, e.strike); sound.pop(); sound.call(e.strike); break;
+    case 'take': bc.addDot(e.x, e.y, e.strike); sound.pop(); sound.call(e.strike ? 'strike' : 'ball'); break;
     case 'whiff': { const l = m.lastLoc || [0, 0.8]; bc.addDot(l[0], l[1], isStrike(l[0], l[1])); sound.pop(0.8); mood.hit(m.fielding === 'home' ? 'goodA' : 'goodB'); break; }
     case 'tip': sound.crack(0.15); break;
     case 'square': if (e.on) bc.caption(say('bunt'), 1100); sound.ui(); break;
@@ -303,7 +303,7 @@ function onEvent(e) {
     case 'play:receive': sound.glove(0.9); break;
     case 'play:wall': sound.thump(0.9); sound.ooh(0.7); break;
     case 'play:landed': sound.thump(0.5); break;
-    case 'play:out': sound.glove(1); sound.call(true); break;
+    case 'play:out': sound.glove(1); sound.call('out'); break;
     case 'play:homer': homerScene(); break;
     case 'play:infieldfly': bc.banner('Infield fly: batter out', '', 1800); break;
     case 'play:groundrule': bc.banner('Ground-rule double', '', 1800); break;
@@ -346,6 +346,8 @@ function onResult(e) {
   const small = k === 'strike' || k === 'ball' || k === 'foul';
   const swing = momentum.update(m.g, e.pa);
   refreshBug();
+  if (k === 'foul') sound.call('foul');
+  if (k === 'stolenBase') sound.call('safe'); else if (k === 'caughtStealing' || k === 'pickoff') sound.call('out');
   if (small) { bc.caption(`${say(k === 'strike' && m.swung ? 'whiff' : k)}  ${R.countText(m.g)}`, 1800); return; }
   const hitKinds = ['single', 'double', 'triple', 'homer'], goodBat = hitKinds.includes(k) || k === 'walk' || k === 'ibb' || k === 'droppedThird' || k === 'hbp' || k === 'error' || k === 'stolenBase';
   const label = e.text.startsWith('Strikeout') ? 'STRIKEOUT' : e.text;
@@ -354,7 +356,9 @@ function onResult(e) {
   const team = m.teams[swing >= 0 ? 'home' : 'away'];
   bc.caption(Math.abs(swing) >= 0.15 && !m.g.over ? `Big swing to ${team.nick}: now ${Math.round((swing >= 0 ? momentum.wp : 1 - momentum.wp) * 100)}% to win` : say(k === 'foulout' ? 'foulout' : k), 2600);
   if (goodBat) goodFor(bat, hitKinds.includes(k) && k !== 'single'); else goodFor(fld, k === 'dp');
-  if (k === 'strikeout') { sound.call(true); sound.clap(6, 0.8); }
+  if (k === 'strikeout') { sound.call(e.text === 'Strikeout looking' ? 'strikethree' : 'out'); sound.organTune('strikeout'); sound.clap(6, 0.8); }
+  else if (k === 'dp') sound.organTune('double');
+  else if (k === 'double' || k === 'triple') sound.organTune('hit');
   sound[goodBat ? 'cheer' : 'clap'](...(goodBat ? [cheerLevel(k)] : [4, 0.7]));
   if (k === 'homer' && cfg.cuts !== 'off') autoReplayAt = 1.3;
   recEnd = simT + 1.4;

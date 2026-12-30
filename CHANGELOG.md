@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.35.0: sound and calls (Dec 30, 2026)
+- **Umpire:** synthesised shouts for strike, ball, out, safe, foul and a called strike three, in place of the buzz. They are shaped like the words but are not real speech.
+- **Bat and glove:** a new crack with a wooden ring, and a leather snap for the mitt and gloves, each varying slightly.
+- **Crowd:** a murmur of voices under the bed, and voices in the cheer, ooh, gasp and groan.
+- **Organ:** a fuller organ tone, with new short tunes for a strikeout, a double play and extra bases.
+- The Announcer voice setting is unchanged. All sound is still drawn in code, with no files.
+- Play is unchanged.
+- Not verified: by ear on any device, the mix during a game, and speed on an older phone.
+
 ## 0.34.0: every park gets its own view (Dec 30, 2026)
 - The other 27 parks are built from short recipes in `src/parks/recipes.js`: an open centre field, one landmark beyond it, their own wall face, their scoreboard moved to left field, and a town, water, trees, palms or cactus round the sides.
 - Landmarks are shared shapes (bridges, arch, domes, mountains, towers, mills and so on), so some parks look alike. Bayfront, Northside and Crown Field are unchanged.

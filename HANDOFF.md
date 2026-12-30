@@ -6,7 +6,7 @@ Last updated Dec 30, 2026, at 0.33.0 (engine v0.24.0). Two patches were merged t
 1. **Check that the 0.33.0 deploy succeeded and the live site has it.**
 2. **Ask for the owner's play test of 0.32.0 and 0.33.0 on a real phone and laptop.** Nobody has seen these in motion: the menu and map, the TV graphics, the fly-over, the lesson and practice. The TV camera was merged without the owner looking at frames of it, so ask about it (can they judge height and timing?). Also: frame rate with `?fps=1`, how many taps to the first pitch, and does a saved competition resume after closing the tab?
 3. **Parks (0.34.0):** all 27 other parks now have a recipe in `src/parks/recipes.js`; fix only the ones that look wrong on a phone. To give one a full plan of its own, follow this: A park of its own is one file in `src/parks/`, a line in `SIGNATURE` in `src/view.js`, camera settings there (`skyY`, `cheer`, `fromField`) and `boards` to override the ad boards. Keep centre field low: the play camera sees about 5 degrees above level on a wide screen and 7 upright. A backdrop's hero object needs its own mesh if the city haze washes it out (the bridge).
-4. **Sound and calls** (roadmap step 8), then the freeze.
+4. **Sound and calls** (roadmap step 8): built in 0.35.0, waiting for approval by ear. Then the freeze.
 5. **Loose ends:** the 15 new parks use plain backdrops; the map outlines of the United States and Canada are rough and live in `src/menuinfo.js`, not in the engine; the welcome card also shows to players from earlier versions until they answer it or finish a game.
 
 **Owed by the owner:**
