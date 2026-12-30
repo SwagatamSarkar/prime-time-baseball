@@ -42,6 +42,15 @@ test('pitching, batting and watching share the broadcast camera behind the plate
   assert.ok(s.pos[2] > 10 && s.look[2] < 0, 'behind the plate, looking out to the field');
 });
 
+test('the TV setting waits for the pitch from centre field', () => {
+  const st = { camera: 'tv' };
+  assert.equal(preShot({ humanPitches: true, humanBats: false }, st), 'mound');
+  assert.equal(preShot({ humanPitches: false, humanBats: true }, st), 'plate');
+  assert.equal(preShot({ humanPitches: false, humanBats: false }, st), 'tv');
+  assert.equal(preShot({ humanPitches: true, humanBats: true }, st), 'tv');
+  for (const n of ['tv', 'plate', 'mound']) for (const aspect of [0.46, 1.78]) assert.ok(SHOTS[n]({ aspect }).pos[2] < -40, n);
+});
+
 test('the camera stays on the plate through contact, then follows the ball', () => {
   const d = new Director(), st = { camera: 'broadcast' };
   chooseShot(d, { phase: 'play', play: { t: CONTACT_HOLD / 2 } }, st); assert.equal(d.name, 'home');

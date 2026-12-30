@@ -1,6 +1,8 @@
-// Fifteen fictional clubs with generated rosters. The same team id always gives the same roster, and nothing here touches the
+// Thirty fictional clubs with generated rosters. The same team id always gives the same roster, and nothing here touches the
 // match's random stream (rosters come from `forkRng`), so a replay or a shared seed never depends on how a roster was built.
 import { forkRng } from '@prime-time/engine/core/rng.js';
+import { NATIONS } from './nations.js';
+export { NATIONS };
 
 export const TEAMS = [
   { id: 'gulls', level: 'major',     city: 'San Francisco', nick: 'Gulls', abbr: 'SFO', park: 'bayfront', strength: 0.02,  colors: { primary: 0x14305a, secondary: 0xf2c230, trim: 0xffffff } },
@@ -18,18 +20,35 @@ export const TEAMS = [
   { id: 'firs',      level: 'a', city: 'Eugene', nick: 'Firs', abbr: 'EUG', park: 'pinegrove', strength: -0.1, colors: { primary: 0x1c3a2a, secondary: 0xe0c060, trim: 0xffffff } },
   { id: 'gems',      level: 'a', city: 'Dayton', nick: 'Gems', abbr: 'DAY', park: 'gemcity', strength: -0.1, colors: { primary: 0x3a2a60, secondary: 0xf0e0a0, trim: 0xffffff } },
   { id: 'lynxes',    level: 'aaa', city: 'Charlotte', nick: 'Lynxes', abbr: 'CLT', park: 'crownfield', strength: -0.04, colors: { primary: 0x7a1f5c, secondary: 0xd9dde3, trim: 0x1a1a1a } },
+  { id: 'beacons', level: 'major', city: 'Boston', nick: 'Beacons', abbr: 'BOS', park: 'harborwall', strength: 0.01, colors: { primary: 0x1b2f5c, secondary: 0xd8434e, trim: 0xffffff } },
+  { id: 'evergreens', level: 'major', city: 'Seattle', nick: 'Evergreens', abbr: 'SEA', park: 'soundside', strength: 0.00, colors: { primary: 0x0f4a44, secondary: 0x9fd3c7, trim: 0xffffff } },
+  { id: 'comets', level: 'major', city: 'Los Angeles', nick: 'Comets', abbr: 'LAX', park: 'arroyo', strength: 0.03, colors: { primary: 0x1f4fb5, secondary: 0xf4f6fa, trim: 0xff9a2e } },
+  { id: 'breakers', level: 'major', city: 'Miami', nick: 'Breakers', abbr: 'MIA', park: 'palmshore', strength: -0.02, colors: { primary: 0x00798c, secondary: 0xff7a59, trim: 0xffffff } },
+  { id: 'foundry', level: 'major', city: 'Detroit', nick: 'Foundry', abbr: 'DET', park: 'forgeyard', strength: -0.01, colors: { primary: 0x22303f, secondary: 0xe2761b, trim: 0xffffff } },
+  { id: 'northwinds', level: 'major', city: 'Toronto', nick: 'Northwinds', abbr: 'TOR', park: 'lakeshore', strength: 0.00, colors: { primary: 0x1d3d8f, secondary: 0xbfe1ff, trim: 0xffffff } },
+  { id: 'lumberjacks', level: 'major', city: 'Minneapolis', nick: 'Lumberjacks', abbr: 'MIN', park: 'millrace', strength: -0.01, colors: { primary: 0x7a1420, secondary: 0xe8d8b0, trim: 0x14301e } },
+  { id: 'surf', level: 'major', city: 'San Diego', nick: 'Surf', abbr: 'SDG', park: 'embarcadero', strength: 0.01, colors: { primary: 0x12365a, secondary: 0x39c0c8, trim: 0xf6d9a0 } },
+  { id: 'fiddlers', level: 'aaa', city: 'Nashville', nick: 'Fiddlers', abbr: 'NSH', park: 'songbird', strength: -0.04, colors: { primary: 0x3b1f5e, secondary: 0xf2b632, trim: 0xffffff } },
+  { id: 'armadillos', level: 'aaa', city: 'Austin', nick: 'Armadillos', abbr: 'AUS', park: 'limestone', strength: -0.05, colors: { primary: 0xb5541c, secondary: 0xf7ead0, trim: 0x23343f } },
+  { id: 'prospectors', level: 'aaa', city: 'Sacramento', nick: 'Prospectors', abbr: 'SAC', park: 'goldbank', strength: -0.04, colors: { primary: 0x23452f, secondary: 0xd9a520, trim: 0xf4efdc } },
+  { id: 'paddlers', level: 'aaa', city: 'Louisville', nick: 'Paddlers', abbr: 'LOU', park: 'wharfside', strength: -0.05, colors: { primary: 0x0e5f76, secondary: 0xf4f4f4, trim: 0xc8102e } },
+  { id: 'snowplows', level: 'aa', city: 'Buffalo', nick: 'Snowplows', abbr: 'BUF', park: 'grainside', strength: -0.07, colors: { primary: 0x1c3c78, secondary: 0xf28c28, trim: 0xe8eef4 } },
+  { id: 'cedars', level: 'aa', city: 'Portland', nick: 'Cedars', abbr: 'POR', park: 'rosewood', strength: -0.07, colors: { primary: 0x5c2038, secondary: 0x9ec48a, trim: 0xffffff } },
+  { id: 'ridgebacks', level: 'a', city: 'Boise', nick: 'Ridgebacks', abbr: 'BOI', park: 'foothill', strength: -0.1, colors: { primary: 0x3d3a36, secondary: 0x7fb4e0, trim: 0xe0c060 } },
 ];
-export const teamById = (id) => TEAMS.find((t) => t.id === id) || TEAMS[0];
-export const teamName = (t) => `${t.city} ${t.nick}`;
+export const teamById = (id) => TEAMS.find((t) => t.id === id) || NATIONS.find((t) => t.id === id) || TEAMS[0];
+export const teamName = (t) => (t.city ? `${t.city} ${t.nick}` : t.nick);
 
 const FIRST = ['Alex', 'Marcus', 'Diego', 'Tyrell', 'Kenji', 'Owen', 'Luis', 'Jamal', 'Ryan', 'Mateo', 'Hiro', 'Colt', 'Devon', 'Nico', 'Eli', 'Bram', 'Santi', 'Jonah', 'Rafe', 'Theo', 'Cade', 'Ivan', 'Moses', 'Pablo', 'Quinn', 'Reggie', 'Silas', 'Tomas', 'Wes', 'Zane'];
 const LAST = ['Alvarado', 'Brennan', 'Castellano', 'Dunmore', 'Easton', 'Ferreira', 'Gallagher', 'Hartwell', 'Ibarra', 'Jennings', 'Kowalski', 'Lindqvist', 'Marlowe', 'Nakamura', 'Okafor', 'Prescott', 'Quintero', 'Rourke', 'Sandoval', 'Tanaka', 'Underhill', 'Vasquez', 'Whitlock', 'Yamada', 'Zielinski', 'Abernathy', 'Bellamy', 'Cordero', 'Delgado', 'Fitzgerald', 'Okonkwo', 'Salazar', 'Thornton', 'Valdez', 'Weston'];
+// a national team brings its own names
+const firstOf = (t) => t.names?.first ?? FIRST, lastOf = (t) => t.names?.last ?? LAST;
 const FIELD_POS = ['C', '1B', '2B', 'SS', '3B', 'LF', 'CF', 'RF'];
 const clamp = (v, a = 0.25, b = 0.97) => Math.max(a, Math.min(b, v));
 
 function makeTeamPlayers(team) {
   const rnd = forkRng(team.id, 'roster'), pick = (a) => a[Math.floor(rnd() * a.length)], used = new Set(), nums = new Set();
-  const name = () => { let n; do { n = `${pick(FIRST)} ${pick(LAST)}`; } while (used.has(n)); used.add(n); return n; };
+  const name = () => { let n; do { n = `${pick(firstOf(team))} ${pick(lastOf(team))}`; } while (used.has(n)); used.add(n); return n; };
   const num = () => { let n; do { n = 1 + Math.floor(rnd() * 98); } while (nums.has(n)); nums.add(n); return n; };
   const s = team.strength, hitters = [];
   [...FIELD_POS, 'DH'].forEach((pos, i) => {
@@ -68,7 +87,7 @@ function makeBench(team) {
   const s = team.strength;
   return BENCH.map(([kind, power, contact], i) => {
     let name, num;
-    do { name = `${pick(FIRST)} ${pick(LAST)}`; } while (names.has(name)); names.add(name);
+    do { name = `${pick(firstOf(team))} ${pick(lastOf(team))}`; } while (names.has(name)); names.add(name);
     do { num = 1 + Math.floor(rnd() * 98); } while (nums.has(num)); nums.add(num);
     // good at the plate in one way, weaker than a regular in the field
     return {
@@ -101,7 +120,7 @@ function makeBullpen(team) {
   const starter = { ...r.pitcher, role: 'starter', stamina: Math.round(76 + rnd() * 18) };
   const relievers = BULLPEN.map((b, i) => {
     let name, num;
-    do { name = `${pick(FIRST)} ${pick(LAST)}`; } while (names.has(name)); names.add(name);
+    do { name = `${pick(firstOf(team))} ${pick(lastOf(team))}`; } while (names.has(name)); names.add(name);
     do { num = 1 + Math.floor(rnd() * 98); } while (nums.has(num)); nums.add(num);
     return {
       id: `${team.id}-R${i}`, name, num, pos: 'P', role: b.role, stamina: b.stamina, hand: rnd() < 0.3 ? 'L' : 'R',

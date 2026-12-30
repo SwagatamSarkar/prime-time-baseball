@@ -1,25 +1,23 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 29, 2026, at 0.31.0 (Bayfront and Northside as parks of their own, PR 44, merged with the owner's go-ahead; engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Venue graphics plan.md` and the top of `CHANGELOG.md`.
+Last updated Dec 30, 2026, at 0.33.0 (engine v0.24.0). Two patches were merged together with the owner's go-ahead: 0.32.0 (TV camera setting, TV graphics, 30 clubs and parks, national teams and three competitions, new menu) and 0.33.0 (guided first at-bat, batting practice, charts, challenges, record and badges, new fly-over). Read this, then `CLAUDE.md`, `docs/Venue graphics plan.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-1. **Check that the 0.31.0 deploy succeeded and the live site has it.** Ask the owner for any notes on the two new parks.
-2. **Then the opening cutscene and splash screen** (the owner asked for both). The fly-over starts 230 m out looking back at the plate, so it shows seats and not the city: look at the landmark first, then come down into the play camera (cricket's `src/camera/flyover.js`), with the park's name on the grass and a splash screen over a slow view of a park. A park's backdrop is hidden when the camera faces the plate from far out (`step` in `src/view.js`).
-3. **Then the README pictures and docs** (`tools/make_art.cjs`; mix venues, include Bayfront and Northside).
-4. **Then the parks in the order in the plan:** Gateway and Midtown first. A park of its own is one file in `src/parks/`, a line in `SIGNATURE` in `src/view.js`, camera settings there (`skyY`, `cheer`, `fromField`) and `boards` to override the ad boards. Keep centre field low: the play camera sees about 5 degrees above level on a wide screen and 7 upright. A backdrop's hero object needs its own mesh if the city haze washes it out (the bridge).
-5. **Ask for the owner's play test of 0.30.0:** can they aim and bat from behind the plate, on a computer and an upright phone, and what is the frame rate with `?fps=1`?
-6. **Ask for the owner's play test** of stolen bases and pickoffs: does the STEAL button give enough time, and do the runner and the catcher's throw look right in motion? The owner approved the frames and had PR 32 merged.
-7. **Menu ideas from cricket** (looked at Dec 29, waiting for the owner to pick): the Daily button names the day's matchup; a "your record" line; the two folded sections become small tiles. Series, tournament and nets are out of scope.
-8. **Step 5 is built** (steals, bunts, pinch hitters, and pitching changes in 0.28.0). Its gate still needs the owner to play 9 innings. `node tools/bunts.mjs`, `pinch.mjs` and `bullpen.mjs` measure what the computer does. Pinch runners are not planned. Stamina and tiredness are in `src/bullpen.js`.
+1. **Check that the 0.33.0 deploy succeeded and the live site has it.**
+2. **Ask for the owner's play test of 0.32.0 and 0.33.0 on a real phone and laptop.** Nobody has seen these in motion: the menu and map, the TV graphics, the fly-over, the lesson and practice. The TV camera was merged without the owner looking at frames of it, so ask about it (can they judge height and timing?). Also: frame rate with `?fps=1`, how many taps to the first pitch, and does a saved competition resume after closing the tab?
+3. **Then the parks in the order in the plan:** Gateway and Midtown first. A park of its own is one file in `src/parks/`, a line in `SIGNATURE` in `src/view.js`, camera settings there (`skyY`, `cheer`, `fromField`) and `boards` to override the ad boards. Keep centre field low: the play camera sees about 5 degrees above level on a wide screen and 7 upright. A backdrop's hero object needs its own mesh if the city haze washes it out (the bridge).
+4. **Sound and calls** (roadmap step 8), then the freeze.
+5. **Loose ends:** the 15 new parks use plain backdrops; the map outlines of the United States and Canada are rough and live in `src/menuinfo.js`, not in the engine; the welcome card also shows to players from earlier versions until they answer it or finish a game.
 
 **Owed by the owner:**
+- A play test of 0.30.0 to 0.31.0: aiming and batting from behind the plate, and the two new parks.
 - Say whether the Uptown towers are in the right places (they were placed from memory of the street grid).
 - Does pitching feel too hard now (0.27.0: the computer scores more against you)?
 - A play test of pitching changes (0.28.0: does a tired pitcher feel it, and is the button easy to find?).
-- A play test of stolen bases (0.23.0), bunts (0.25.0) and pinch hitters (0.26.0: is 3 seconds enough to reach PINCH HIT?).
-- A look at the 0.22.0 figures. Raise two points: in the after-hit view they are thinner than the old ones and a little harder to see (a larger scale is an easy change); and computers now start on High graphics.
+- A play test of stolen bases (0.23.0: does STEAL give enough time, and does the catcher's throw look right?), bunts (0.25.0) and pinch hitters (0.26.0: is 3 seconds enough to reach PINCH HIT?).
+- A full 9 innings (step 5's gate).
+- A look at the 0.22.0 figures: in the after-hit view they are thinner than the old ones and a little harder to see (a larger scale is an easy change); and computers now start on High graphics.
 - Does batting feel fair now on Rookie and Pro (0.21.0), and is the computer batter still too weak or now too strong?
-- Phone frame rate with `?fps=1` on 0.22.0 (before: 30 fps, worst 34 ms, 181 draws).
 
 ## Owner's 0.20.0 play test (Dec 28)
 Camera after a hit better; upright batting distance better; PITCH after turning upright works (that fault is closed); batting with hints and ring still hard to connect (answered in 0.21.0); new menu and momentum row better (cricket ideas, above); pitching too easy on Rookie, computer batter hardly hits (answered in 0.21.0).
@@ -58,20 +56,20 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - Triple-A's extra-inning, three-batter and pickoff rules are unverified.
 
 ## Where things stand
-- Engine v0.24.0. CI: `.github/workflows/checks.yml`; `gate` takes about 4 minutes.
+- Engine v0.24.0. Simulation build `0.32.0` (0.33.0 did not change play). CI: `.github/workflows/checks.yml`; `gate` takes about 4 minutes.
 - Branch protection on `main` was not set on Dec 28: see "Repository settings" in `DEPLOY.md`.
 - Known faults are in `PROJECT_STATE.md`. `tools/mobile.known.json` is empty: keep it so.
 
 ## Working notes
 - `tools/make_art.cjs` remakes the banner, screenshots and link preview; run it after a visible change. New public files need a row in `ASSET_MANIFEST.md`.
-- Vite allows one preview server per project: with one running on 5233, the browser checks' own server fails to start and they use that one (it serves the current `dist/`). Run them with `PORT=5233`.
+- Vite allows one preview server per project: with one already running (`lsof -iTCP -sTCP:LISTEN`), the browser checks' own server fails to start and they use that one. Run them with its port, e.g. `PORT=5233`.
 - `test-output/frames/park.cjs` (every camera, with draw calls), `homer.cjs` (a real home run), `city.sh` (the city at three hours), `time.cjs` (milliseconds a frame) and `grid.cjs` (one picture from many).
 - Upgrading the engine needs `npm install --allow-git=all github:SwagatamSarkar/prime-time-engine#vX.Y.Z`, then `npm ci` to confirm.
 - `BUILD` in `src/main.js` is the simulation build (it seeds the daily game and marks share links), not the package version. Change it only when the simulation changes.
-- A new club goes at the end of `TEAMS`; the daily game draws from the first 14.
+- A new club goes at the end of `TEAMS`; the daily game draws from the first 14. National teams are in `NATIONS` (`src/nations.js`), apart from the clubs.
+- Competition logic is pure, in `src/modes/`; its screens are in `src/menu.js`.
 - Browser checks on the owner's Mac: `PLAYWRIGHT=/Users/swagatamsarkar/Games/Repos/.tennis-tools/node_modules/playwright`. A killed run can leave a preview server on port 5199.
 - `test-output/frames/hit.cjs` and `sheet.cjs` capture a play frame by frame and lay the frames out in one picture (they contain this machine's paths; `test-output` is not in git). No PIL here.
-- Vite allows one preview server per project: if one from an earlier session is running, use its port (`lsof -iTCP -sTCP:LISTEN`).
 - A preview server from another session or game may hold port 5199 (`lsof -iTCP:5199`): the browser checks then test that page and fail. Run them with `PORT=5233` (any free port); ask the owner before stopping a server.
 - Never write `cat > file` without input in a command: it waits forever.
 - CI's Linux fonts are wider than a Mac's: a layout that passes here can fail there.

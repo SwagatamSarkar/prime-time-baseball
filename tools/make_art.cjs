@@ -26,7 +26,7 @@ const banner = (frame) => `<!doctype html><meta charset="utf-8"><style>
   async function game({ time = 'dusk', human = 'home', camera = 'broadcast', home = 'lynxes' } = {}) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
     const page = await ctx.newPage(); page.setDefaultTimeout(90000); page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(`${base}?quality=high&time=${time}&weather=clear&cuts=off&seed=7`); await page.locator('#play').waitFor({ state: 'visible' });
+    await page.goto(`${base}?quality=high&time=${time}&weather=clear&cuts=off&seed=7`); await page.locator('#enter').waitFor({ state: 'visible' });
     await page.evaluate(({ human, camera, home }) => { const b = window.__baseball; b.cfg.camera = camera; b.start({ away: 'coyotes', home, innings: 9, seed: 7, human }); }, { human, camera, home });
     await page.waitForTimeout(600); await page.evaluate(() => window.__baseball.skip()); await page.waitForTimeout(6000);
     return page;
@@ -53,7 +53,9 @@ const banner = (frame) => `<!doctype html><meta charset="utf-8"><style>
   // the menu, with Charlotte at home
   const m = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
   m.on('pageerror', (e) => errors.push(e.message));
-  await m.goto(`${base}?quality=high&time=dusk&weather=clear&home=lynxes`); await m.locator('#play').waitFor({ state: 'visible' }); await m.waitForTimeout(5000); await save(m, 'menu'); await m.close();
+  await m.goto(`${base}?quality=high&time=dusk&weather=clear&home=lynxes`); await m.locator('#enter').click(); await m.locator('#play').waitFor({ state: 'visible' });
+  if (await m.locator('#learnNo').isVisible()) await m.locator('#learnNo').click();   // the picture is of the home screen a returning player sees
+  await m.waitForTimeout(5000); await save(m, 'menu'); await m.close();
 
   // the README banner at 2x, so a Retina screen does not stretch it; the link preview at 1280x640, under 300 KB
   for (const [out, scale] of [['docs/banner.jpg', 2], ['public/og.jpg', 1]]) {

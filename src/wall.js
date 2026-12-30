@@ -6,7 +6,7 @@ export function wallR(park, phi) {
   const a = Math.abs(phi);
   if (a <= 45) return fenceAt(park, phi).d;
   const edge = fenceAt(park, Math.sign(phi) * 45).d, t = (a - 45) / 135;
-  return 26 + (edge - 26) * Math.pow(1 - t, 2.2);
+  return 26 + (edge - 26) * Math.pow(Math.max(0, 1 - t), 2.2);   // a seat arc can end a hair past 180
 }
 export function wallH(park, phi) {
   const a = Math.abs(phi);

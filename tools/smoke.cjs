@@ -24,6 +24,7 @@ const OUT = outDir('smoke'), problems = [];
 
   await step('menu', async () => {
     await page.goto(base + '?quality=low&time=day&weather=clear&cuts=off');
+    await page.click('#enter');
     await page.locator('#play').waitFor({ state: 'visible' });
   });
   await step('start a game', async () => {
@@ -68,7 +69,7 @@ const OUT = outDir('smoke'), problems = [];
     const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
     const phone = await context.newPage(); phone.setDefaultTimeout(SLOW);
     phone.on('pageerror', (e) => bad('page error: ' + e.message));
-    await phone.goto(base + '?quality=low&time=day&weather=clear&cuts=off'); await phone.locator('#play').waitFor({ state: 'visible' });
+    await phone.goto(base + '?quality=low&time=day&weather=clear&cuts=off'); await phone.click('#enter'); await phone.locator('#play').waitFor({ state: 'visible' });
     await phone.evaluate(() => window.__baseball.start({ away: 'coyotes', home: 'gulls', innings: 3, seed: 7, human: 'home' }));
     await phone.locator('#act').waitFor({ state: 'visible', timeout: SLOW });
     const cdp = await context.newCDPSession(phone), touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y, id]) => ({ x, y, id })) });
@@ -82,6 +83,49 @@ const OUT = outDir('smoke'), problems = [];
     await touch('touchStart', [[340, 170, 1], second]); await touch('touchEnd', [[340, 170, 1]]);
     await phone.waitForFunction(() => window.__baseball.m.phase !== 'ready', null, { timeout: SLOW, polling: 100 });
     await context.close();
+  });
+
+  await step('menu screens', async () => {
+    await page.goto(base + '?quality=low&time=day&weather=clear&cuts=off'); await page.click('#enter');
+    await page.click('#setupBtn'); await page.click('#venue'); await page.fill('#parkSearch', 'boston');
+    await page.click('[data-park="harborwall"]');
+    await page.keyboard.press('x');   // skips the map, if it is still flying
+    await page.locator('#venue').waitFor({ state: 'visible' });
+    if (!(await page.textContent('#venue')).includes('Harbor Wall Park')) throw new Error('the picked park is not shown');
+    await page.click('[data-screen="setup"] .back'); await page.click('#worldcupBtn'); await page.click('[data-cup="start"]');
+    await page.locator('[data-cup="play"]').waitFor({ state: 'visible' });
+  });
+  await step('cup game', async () => {
+    await page.click('[data-cup="play"]');
+    await until(() => window.__baseball.state === 'game' && window.__baseball.m);
+    // play the game out for the person: every pitch is thrown and taken by the sim
+    await page.evaluate(() => { const a = window.__baseball, m = a.m; m.opts.human = 'none'; for (let i = 0; i < 400000 && !m.done; i++) a.step(1); });
+    await page.locator('#cupNext').waitFor({ state: 'visible' });
+    await page.click('#cupNext');
+    const played = await page.evaluate(() => JSON.parse(localStorage.getItem('baseball-cup-worldcup')).fixtures.filter((f) => f.result).length);
+    if (played < 8) throw new Error('the pool round was not recorded: ' + played);
+    await page.evaluate(() => localStorage.clear());
+  });
+
+  await step('batting practice', async () => {
+    await page.goto(base + '?quality=low&time=day&weather=clear&cuts=off'); await page.click('#enter'); await page.click('#netsBtn');
+    await until(() => window.__baseball.state === 'game' && document.body.classList.contains('drill'));
+    await page.selectOption('#d_type', 'mix');
+    await page.evaluate(() => { const a = window.__baseball; for (let i = 0; i < 6000; i++) a.step(1); });
+    await page.click('#bPause'); await page.click('#pauseCharts'); await page.locator('#charts svg.pmap').waitFor({ state: 'visible' });
+    await page.click('#chartsBack'); await page.click('#quit');
+  });
+  await step('lesson and challenge', async () => {
+    await page.click('#lessonBtn');
+    await page.locator('#lesson').waitFor({ state: 'visible' });
+    await page.click('#lessonSkip');
+    await page.click('#challengesBtn'); await page.click('[data-challenge="walkoff"]');
+    await until(() => window.__baseball.state === 'game' && window.__baseball.m.g.outs === 1);
+    await page.evaluate(() => { const a = window.__baseball, m = a.m; m.opts.human = 'none'; for (let i = 0; i < 400000 && !m.done; i++) a.step(1); });
+    await page.locator('#retry').waitFor({ state: 'visible' });
+    await page.click('#chal'); await page.click('[data-screen="challenges"] .back'); await page.click('#recordBtn');
+    await page.locator('#recordBody .stats').waitFor({ state: 'visible' });
+    await page.evaluate(() => localStorage.clear());
   });
 
   await step('frame rate readout', async () => {

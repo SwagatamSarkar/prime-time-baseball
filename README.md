@@ -1,10 +1,10 @@
-# Prime Time Baseball v0.31.0
+# Prime Time Baseball v0.33.0
 
 ![Prime Time Baseball: baseball in your browser, presented like a TV broadcast](docs/banner.jpg)
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-baseball/ (keyboard and mouse, or touch on a phone held either way)
 
-**Baseball in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): you pitch and bat, fielding and running are automatic. Fifteen clubs, fifteen parks in real American cities, and modern MLB rules (simplified). Nothing to install, no account, nothing sent anywhere. All clubs, parks and players are fictional.
+**Baseball in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): you pitch and bat, fielding and running are automatic. Thirty clubs and thirty parks in real North American cities, sixteen national teams with a World Cup of their own, and modern MLB rules (simplified). Nothing to install, no account, nothing sent anywhere. All clubs, parks and players are fictional.
 
 ![Crown Field, Charlotte, by day, with Uptown beyond the outfield](docs/screenshots/crown-day.jpg)
 
@@ -15,7 +15,7 @@
 
 ![Gateway Field, St. Louis, at night](docs/screenshots/gateway-night.jpg)
 
-![The home screen: the matchup, length, difficulty and side](docs/screenshots/menu.jpg)
+![The home screen: the matchup above the game modes](docs/screenshots/menu.jpg)
 
 ## Highlights
 
@@ -27,15 +27,19 @@
 - **A computer opponent** that picks pitches, swings, changes pitchers and sends up pinch hitters.
 
 ### Modes
-- Games of **3 or 9 innings** on four difficulties: Rookie, Pro, All-Star and Legend.
 - **Play ball** against the computer as home or away, **two players** on one device, or **watch a game**.
+- Games of **1, 3 or 9 innings** on four difficulties: Rookie, Pro, All-Star and Legend.
 - **Daily game** (the same for everyone on a given day), **Surprise me**, and **share links** that open the same game.
+- **International:** tour series (best of 3 or 5), 8-nation knockout and 16-nation World Cup, saved on your device.
+- **New players:** a guided first at-bat, batting practice, plain-words help and a 1-inning quick game.
+- **Challenges, record and badges,** with spray charts and pitch maps.
 
 ### Atmosphere
-- **TV presentation:** opening fly-over, player cards, score bug with momentum and pressure, pitch tracker, field radar, a broadcast camera behind the plate that follows the ball, and replays.
+- **TV presentation:** opening fly-over over the city, a score bar with momentum and pressure, player cards, exit speed, launch angle and distance, pitch tracker, field radar and replays.
+- **Three cameras:** behind the plate (the usual one), the centre-field TV view, or a close gameplay view.
 - **Day, dusk and night**, with clear, overcast, rain or fog.
 - **A full ballpark:** sun shadows, stepped stands, a crowd that stands and waves, and outfield boards for sponsors that do not exist.
-- **Three parks built to their own plans:** Crown Field in Charlotte (Uptown beyond an open outfield), Bayfront Park in San Francisco (a brick arcade and the bridge across the bay) and Northside Grounds in Chicago (a leafy wall, the tall scoreboard and the rooftops). The other twelve parks have their own walls, colours and city backdrops.
+- **Three parks built to their own plans:** Crown Field in Charlotte (Uptown beyond an open outfield), Bayfront Park in San Francisco (a brick arcade and the bridge across the bay) and Northside Grounds in Chicago (a leafy wall, the tall scoreboard and the rooftops). The other twenty-seven parks have their own walls, colours and city backdrops.
 
 ### Made from code
 - Players, parks, crowd, skylines and sound are drawn or synthesised in code. No third-party model, picture or recording ships ([asset manifest](ASSET_MANIFEST.md)).
@@ -55,8 +59,8 @@ Put the gold ring on the ball and press **just before** it arrives: the bat take
 | H | pinch hitter: late in the game, before the batter's first pitch (when you bat) |
 | T | throw over to the runner (when you pitch; twice a batter) |
 | N | bullpen: change pitcher (when you pitch; after three batters) |
-| Mouse, arrows or drag | aim |
-| C | change camera |
+| Mouse, WASD, arrows or drag | aim |
+| C | change camera (behind the plate, centre field, close) |
 | R | replay the last ball in play |
 | M | sound on or off |
 | Esc or P | pause |
@@ -66,15 +70,18 @@ On a phone, drag anywhere to aim and press the big button with the other thumb. 
 ## Parks
 | Level | Parks |
 | --- | --- |
-| Major League | Bayfront Park (San Francisco), Northside Grounds (Chicago), Gateway Field (St. Louis), Midtown Yard (New York), Peachtree Park (Atlanta), Summit Field (Denver), Sonoran Park (Phoenix), Bayou Park (Houston) |
-| Triple-A | Capitol Mill Field (Raleigh), Prairie Yard (Omaha), Wasatch Park (Salt Lake City), Crown Field (Charlotte) |
-| Double-A | Riverbend Field (Chattanooga) |
-| Single-A | Pine Grove Park (Eugene), Gem City Field (Dayton) |
+| Major League | Bayfront Park (San Francisco), Northside Grounds (Chicago), Gateway Field (St. Louis), Midtown Yard (New York), Peachtree Park (Atlanta), Summit Field (Denver), Sonoran Park (Phoenix), Bayou Park (Houston), Harbor Wall Park (Boston), Soundside Park (Seattle), Arroyo Stadium (Los Angeles), Palm Shore Park (Miami), Forge Yard (Detroit), Lakeshore Dome Yard (Toronto), Millrace Field (Minneapolis), Embarcadero Park (San Diego) |
+| Triple-A | Capitol Mill Field (Raleigh), Prairie Yard (Omaha), Wasatch Park (Salt Lake City), Crown Field (Charlotte), Songbird Park (Nashville), Limestone Field (Austin), Goldbank Field (Sacramento), Wharfside Park (Louisville) |
+| Double-A | Riverbend Field (Chattanooga), Grainside Park (Buffalo), Rosewood Grounds (Portland) |
+| Single-A | Pine Grove Park (Eugene), Gem City Field (Dayton), Foothill Field (Boise) |
+
+## National teams
+United States, Japan, Dominican Republic, Venezuela, Cuba, Mexico, Puerto Rico, South Korea, Chinese Taipei, Canada, Netherlands, Italy, Australia, Panama, Colombia and Great Britain. The players are invented.
 
 ## Where it stands
-Being upgraded one step at a time ([roadmap](docs/Baseball%20roadmap.md)). Done: the rules engine, new figures for every player, cameras and phone controls, depth (steals, bunts, pinch hitters, pitching changes), the first signature park and a brighter look for all fifteen. Next: more parks of their own, an opening that shows them, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+Being upgraded one step at a time ([roadmap](docs/Baseball%20roadmap.md)). Done: the rules engine, new figures for every player, cameras and phone controls, depth (steals, bunts, pinch hitters, pitching changes), three parks of their own, 30 clubs, the international competitions, TV graphics, the new menu, and help for new players. Next: more parks of their own and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
 
-Not yet verified on real devices: frame rate on a phone since the new figures and park, and sound by ear.
+Not yet verified on real devices: frame rate on a phone since the new figures and parks, touch feel, how the menu, fly-over and lesson look in motion, and sound by ear.
 
 ## Playtesting with friends
 Give them [docs/PLAYTEST.md](docs/PLAYTEST.md): how to play, what to try and how to send feedback.

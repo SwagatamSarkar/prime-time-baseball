@@ -4,6 +4,8 @@ The order of the flagship upgrade. Scope and reasons are in `Prime Time Baseball
 
 Scope: figures, cameras, phone controls, depth (pitching changes, steals, bunts, pinch hitters), stadiums and backdrops, and sound, then freeze. No season mode, new modes or cutscenes.
 
+**Changed in 0.32.0:** the owner asked for international play (series, knockout, World Cup), 30 clubs and parks, a new menu, TV graphics and a centre-field camera option. Those are built, and 0.33.0 added help for new players, batting practice, charts, challenges, a record and a new fly-over. A season mode is still not planned.
+
 | Step | Work | Gate | Status |
 |---|---|---|---|
 | 1 | Foundations and CI: engine v0.22.0, test tools, one required check, frame-rate readout | CI green; phone frame rate reported | Done, Dec 28: 30 fps on the phone (worst 34 ms) |
@@ -11,8 +13,8 @@ Scope: figures, cameras, phone controls, depth (pitching changes, steals, bunts,
 | 3 | One pitcher and batter figure sample behind `?rig=new` | Approved on a phone | Approved, Dec 28, smooth body |
 | 4 | Cameras and phone controls | A full inning pitched and batted on phone and laptop | Built, Dec 28; the inning on phone and laptop owed |
 | 5 | Depth | Balance targets met; 9 innings played | Built, Dec 29 (0.28.0), balance met; the 9 innings owed |
-| 6 | All figures | Frame rate held | |
-| 7 | Stadiums and backdrops, Charlotte first | First park approved | Charlotte approved (0.29.0); Bayfront and Northside done (0.31.0); 12 parks to go |
+| 6 | All figures | Frame rate held | Built, Dec 29 (0.22.0); phone frame rate owed |
+| 7 | Stadiums and backdrops, Charlotte first | First park approved | Charlotte approved (0.29.0); Bayfront and Northside done (0.31.0); 27 parks to go (15 of them added in 0.32.0) |
 | 8 | Sound and calls | Approved by ear | |
 | 9 | Freeze | Play test by the owner and a friend | |
 

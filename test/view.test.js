@@ -74,3 +74,11 @@ test('Bayfront and Northside: seats behind the wall, and the centre of the view 
     const v = V.buildPark(park, { tier: 'low', home: TEAMS[0], away: TEAMS[1] }); v.board.draw({ home: 1, away: 0 }); v.dispose();
   }
 });
+
+test('no park has a vertex that is not a number (seat arcs that end just past 180 degrees)', () => {
+  for (const park of PARKS) {
+    const v = V.buildPark(park, { tier: 'standard', home: TEAMS[0], away: TEAMS[1] });
+    v.group.traverse((o) => { const a = o.geometry?.attributes?.position?.array; if (a) assert.ok(!a.some(Number.isNaN), park.id); });
+    v.dispose();
+  }
+});

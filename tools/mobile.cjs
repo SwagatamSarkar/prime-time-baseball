@@ -11,11 +11,11 @@ const SIZES = [[390, 844], [375, 667], [360, 740], [844, 390], [667, 375], [740,
 // Runs in the page: the faults of what is on screen now.
 function measure() {
   const visible = (el) => { for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0) return false; } const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const panel = ['menu', 'pause', 'over'].map((id) => document.getElementById(id)).find(visible);
+  const panel = ['charts', 'menu', 'pause', 'over'].map((id) => document.getElementById(id)).find(visible);
   // Buttons that sit in one row are named as a group: a wider font (CI is Linux) moves which of them touches what.
   const name = (el) => (el.closest('#tools') ? 'tools' : el.dataset.i !== undefined ? 'pitch' : el.id ? '#' + el.id : el.textContent.trim().slice(0, 20));
   const controls = [...(panel || document).querySelectorAll('button, select')].filter(visible).map((el) => ({ n: name(el), r: el.getBoundingClientRect() }));
-  const covers = panel ? [] : ['bug', 'wp', 'tracker', 'pinfo', 'radar', 'rtag', 'coach', 'why', 'lower', 'cap', 'meter'].map((id) => document.getElementById(id)).filter(visible).map((el) => ({ n: '#' + el.id, r: el.getBoundingClientRect() }));
+  const covers = panel ? [] : ['bug', 'tracker', 'pinfo', 'radar', 'rtag', 'coach', 'why', 'lower', 'cap', 'meter'].map((id) => document.getElementById(id)).filter(visible).map((el) => ({ n: '#' + el.id, r: el.getBoundingClientRect() }));
   const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
   const faults = [];
   for (const c of controls) {
@@ -51,12 +51,24 @@ function measure() {
     const cards = () => page.evaluate(() => {
       const cap = document.getElementById('cap'), lower = document.getElementById('lower');
       cap.textContent = 'Right down the middle.  1-2'; cap.classList.add('show');
-      lower.innerHTML = '<div class="chip">PHX</div><div><b>#2 Tomas Bellamy</b><span>RF · bats R · AVG .271 · HR 30 · SB 17</span></div>'; lower.classList.add('show');
+      lower.innerHTML = '<div class="pc-team"><small>PHX</small><b>2</b></div><div class="pc-name"><b>Tomas Bellamy</b><span>RF · bats right · 3rd in the order</span></div><div class="pc-stats"><div><b>.271</b><span>AVG</span></div><div><b>30</b><span>HR</span></div></div>'; lower.classList.add('show');
     });
     await page.goto(base + '?quality=low&time=day&weather=clear&cuts=off');
     await page.addStyleTag({ content: '*{transition:none!important;animation:none!important}' });
+    await page.click('#enter');
     await page.locator('#play').waitFor({ state: 'visible' });
     await check('menu');
+    await page.click('#setupBtn'); await check('setup');
+    await page.click('#venue'); await check('picker');
+    await page.click('[data-screen="picker"] .back'); await page.click('[data-screen="setup"] .back');
+    await page.click('#challengesBtn'); await check('challenges'); await page.click('[data-screen="challenges"] .back');
+    await page.click('#recordBtn'); await check('record'); await page.click('[data-screen="record"] .back');
+    await page.click('#netsBtn'); await page.waitForTimeout(600); await check('practice');
+    await page.click('#bPause'); await page.click('#quit');
+    await page.click('#lessonBtn'); await page.waitForTimeout(600); await check('lesson'); await page.click('#lessonSkip');
+    await page.click('#worldcupBtn'); await check('cupnew');
+    await page.click('[data-cup="start"]'); await check('cup');
+    await page.evaluate(() => localStorage.clear());
     for (const [screen, human] of [['pitching', 'home'], ['batting', 'away']]) {
       await start(human);
       await until(() => window.__baseball.state === 'game' && getComputedStyle(document.getElementById('act')).display !== 'none');

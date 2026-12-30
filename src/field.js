@@ -47,7 +47,7 @@ export function fenceAt(park, phi) {
   return { d: spline(park.fence.d, t), h: spline(park.fence.h, t) };
 }
 
-// Fifteen ballparks in real American cities, eight "major" and seven "minor" (Triple-A down to Single-A). The names are generic on purpose
+// Thirty ballparks in real American and Canadian cities, sixteen "major" and fourteen "minor" (Triple-A down to Single-A). The names are generic on purpose
 // (no real stadium brands). `fence.d` / `fence.h` are the distance and wall height at the left line, left-centre, centre, right-centre and
 // right line. `skyline` picks the city backdrop drawn in view.js; `cap` (0..1) is how full and how big the stands are; `time` is the usual
 // hour and `climate` weights the weather a random or daily game draws. A park built to its own plan (src/parks/) draws its own
@@ -85,6 +85,36 @@ export const PARKS = [
     fence: { d: [92, 102, 113, 103, 92], h: [2.4, 2.4, 2.4, 2.4, 2.4] }, look: C(0x3f8a3a, 0xb08052, 0x3a2a60, 0xf0e0a0, 0x908a84) },
   { id: 'crownfield', name: 'Crown Field', city: 'Charlotte', st: 'NC', level: 'aaa', skyline: 'sunbelt', time: 'dusk', cap: 0.55, climate: { clear: 5, overcast: 2, rain: 2, fog: 1 },
     fence: { d: [100, 113, 121, 106, 96], h: [3.0, 3.0, 2.6, 4.2, 4.2] }, look: C(0x3f8c3c, 0xaf7a50, 0x3c1436, 0xd9dde3, 0x87808c) },
+  { id: 'harborwall', name: 'Harbor Wall Park', city: 'Boston', st: 'MA', level: 'major', skyline: 'steeple', time: 'night', cap: 1, climate: { clear: 4, overcast: 3, rain: 2, fog: 1 },
+    fence: { d: [95, 108, 119, 112, 96], h: [9.0, 6.0, 3.0, 1.8, 1.8] }, look: C(0x3a873a, 0xab7c52, 0x1f4a36, 0xf4f0e0, 0x6d7a70) },
+  { id: 'soundside', name: 'Soundside Park', city: 'Seattle', st: 'WA', level: 'major', skyline: 'peaks', time: 'dusk', cap: 1, climate: { overcast: 4, rain: 3, clear: 3, fog: 1 },
+    fence: { d: [101, 115, 123, 116, 99], h: [2.4, 2.4, 2.4, 2.4, 2.4] }, look: C(0x33803a, 0xa0764c, 0x123a36, 0x9fd3c7, 0x5f7078) },
+  { id: 'arroyo', name: 'Arroyo Stadium', city: 'Los Angeles', st: 'CA', level: 'major', skyline: 'mesa', time: 'dusk', cap: 1, climate: { clear: 8, overcast: 1, fog: 1 },
+    fence: { d: [101, 113, 121, 113, 101], h: [1.8, 2.4, 2.4, 2.4, 1.8] }, look: C(0x438f3c, 0xc08455, 0x1f4fb5, 0xffd04a, 0x8a93a6) },
+  { id: 'palmshore', name: 'Palm Shore Park', city: 'Miami', st: 'FL', level: 'major', skyline: 'sunbelt', time: 'night', cap: 1, climate: { clear: 4, overcast: 2, rain: 4 },
+    fence: { d: [105, 117, 124, 115, 103], h: [3.0, 3.0, 3.0, 3.0, 3.0] }, look: C(0x3f9040, 0xb4875a, 0x0a5a68, 0xff7a59, 0x708a90) },
+  { id: 'forgeyard', name: 'Forge Yard', city: 'Detroit', st: 'MI', level: 'major', skyline: 'riverbridge', time: 'day', cap: 1, climate: { clear: 4, overcast: 3, rain: 2 },
+    fence: { d: [104, 113, 128, 111, 100], h: [2.2, 2.6, 2.6, 2.6, 2.2] }, look: C(0x3b863a, 0xaa7a50, 0x22303f, 0xe2761b, 0x767a82) },
+  { id: 'lakeshore', name: 'Lakeshore Dome Yard', city: 'Toronto', st: 'ON', level: 'major', skyline: 'lakefront', time: 'night', cap: 1, climate: { clear: 4, overcast: 4, rain: 2 },
+    fence: { d: [100, 114, 122, 114, 100], h: [3.0, 3.0, 3.0, 3.0, 3.0] }, look: C(0x3a8c44, 0xae7e54, 0x1d3d8f, 0xbfe1ff, 0x747e92) },
+  { id: 'millrace', name: 'Millrace Field', city: 'Minneapolis', st: 'MN', level: 'major', skyline: 'lakefront', time: 'day', cap: 1, climate: { clear: 5, overcast: 3, rain: 2 },
+    fence: { d: [103, 115, 123, 112, 100], h: [2.4, 2.4, 2.4, 7.0, 7.0] }, look: C(0x3d8b3c, 0xb08052, 0x2b3f2c, 0xe8d8b0, 0x8a6f60) },
+  { id: 'embarcadero', name: 'Embarcadero Park', city: 'San Diego', st: 'CA', level: 'major', skyline: 'bay', time: 'dusk', cap: 1, climate: { clear: 7, overcast: 2, fog: 1 },
+    fence: { d: [102, 111, 121, 119, 98], h: [2.4, 2.4, 2.4, 3.4, 3.0] }, look: C(0x428c3e, 0xbd8c5c, 0x12365a, 0x39c0c8, 0x8d8578) },
+  { id: 'songbird', name: 'Songbird Park', city: 'Nashville', st: 'TN', level: 'aaa', skyline: 'riverbridge', time: 'night', cap: 0.55, climate: { clear: 4, overcast: 2, rain: 2 },
+    fence: { d: [100, 112, 122, 110, 99], h: [2.4, 2.4, 2.4, 2.4, 2.4] }, look: C(0x3f8a3a, 0xb08052, 0x3b1f5e, 0xf2b632, 0x827a8c) },
+  { id: 'limestone', name: 'Limestone Field', city: 'Austin', st: 'TX', level: 'aaa', skyline: 'sunbelt', time: 'dusk', cap: 0.55, climate: { clear: 6, overcast: 2, rain: 1 },
+    fence: { d: [101, 113, 124, 113, 101], h: [3.0, 2.4, 2.4, 2.4, 3.0] }, look: C(0x4a8c3a, 0xc07a48, 0x5a3418, 0xf7ead0, 0x9a8a74) },
+  { id: 'goldbank', name: 'Goldbank Field', city: 'Sacramento', st: 'CA', level: 'aaa', skyline: 'smalltown', time: 'dusk', cap: 0.5, climate: { clear: 7, overcast: 2, fog: 1 },
+    fence: { d: [100, 110, 123, 110, 100], h: [2.6, 2.6, 2.6, 2.6, 2.6] }, look: C(0x44903c, 0xb98a5c, 0x23452f, 0xd9a520, 0x8a8270) },
+  { id: 'wharfside', name: 'Wharfside Park', city: 'Louisville', st: 'KY', level: 'aaa', skyline: 'riverbridge', time: 'night', cap: 0.5, climate: { clear: 4, overcast: 3, rain: 2, fog: 1 },
+    fence: { d: [99, 111, 121, 112, 98], h: [2.4, 2.4, 2.4, 2.4, 2.4] }, look: C(0x3f8a3a, 0xaa7c50, 0x0e5f76, 0xf4f4f4, 0x848a90) },
+  { id: 'grainside', name: 'Grainside Park', city: 'Buffalo', st: 'NY', level: 'aa', skyline: 'grain', time: 'day', cap: 0.35, climate: { overcast: 4, clear: 3, rain: 2, fog: 1 },
+    fence: { d: [99, 111, 123, 110, 98], h: [2.4, 2.4, 2.4, 2.4, 2.4] }, look: C(0x3a863c, 0xa87a50, 0x1c3c78, 0xf28c28, 0x7c8088) },
+  { id: 'rosewood', name: 'Rosewood Grounds', city: 'Portland', st: 'OR', level: 'aa', skyline: 'pines', time: 'day', cap: 0.35, climate: { overcast: 4, rain: 4, clear: 3, fog: 2 },
+    fence: { d: [97, 108, 119, 108, 97], h: [2.4, 2.4, 2.4, 2.4, 2.4] }, look: C(0x32803a, 0xa0764c, 0x5c2038, 0x9ec48a, 0x7a6a68) },
+  { id: 'foothill', name: 'Foothill Field', city: 'Boise', st: 'ID', level: 'a', skyline: 'peaks', time: 'dusk', cap: 0.25, climate: { clear: 6, overcast: 2, rain: 1 },
+    fence: { d: [96, 107, 117, 107, 96], h: [2.4, 2.4, 2.4, 2.4, 2.4] }, look: C(0x3f853a, 0xb08052, 0x3d3a36, 0x7fb4e0, 0x8a847c) },
 ];
 export const TIMES = ['day', 'dusk', 'night'];
 export const WEATHERS = ['clear', 'overcast', 'rain', 'fog'];

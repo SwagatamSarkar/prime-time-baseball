@@ -24,6 +24,7 @@ const tall = (c) => !!c && c.aspect < 1;
 export function preShot(m, st) {
   const pitching = m.humanPitches && !m.humanBats, batting = m.humanBats && !m.humanPitches;
   if (st.camera === 'gameplay') return batting ? 'batter' : pitching ? 'pitcher' : 'home';
+  if (st.camera === 'tv') return pitching ? 'mound' : batting ? 'plate' : 'tv';
   return 'home';
 }
 
@@ -55,6 +56,11 @@ export const SHOTS = {
   // the broadcast camera, high behind the plate: the batter and catcher in front, the pitcher, and the park and its city beyond
   // (a wide screen keeps the same height of picture whatever its width; a tall one looks down more, to lift the plate above the buttons)
   home: (c) => ({ pos: [0, 6, 14], look: [0, tall(c) ? -7.8 : -2.6, -22], hfov: tall(c) ? 28 : clamp(2 * Math.atan(Math.tan(19 * Math.PI / 180) * (c.aspect || 16 / 9)) * 180 / Math.PI, 50, 76) }),
+  // the centre-field TV camera over the pitcher's shoulder (the 'tv' setting): watching, batting (wider) and pitching (raised,
+  // to show the mound, the batter and more ground; a tall screen already shows plenty up and down, so it widens less)
+  tv: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, 0.4], hfov: tall(c) ? 9 : 10.5 }),
+  plate: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, -2], hfov: tall(c) ? 11 : 15 }),
+  mound: (c) => ({ pos: [4, 14, -52], look: [0, 0, -6.5], hfov: tall(c) ? 17 : 28 }),
   // gameplay cameras (closer, easier to judge the ball)
   batter: () => ({ pos: [0.3, 2.35, 6.2], look: [0, 1.0, -9], hfov: 52 }),
   pitcher: () => ({ pos: [0.8, 3.1, MOUND_Z - 6.5], look: [0, 1.0, 0], hfov: 38 }),
@@ -100,10 +106,13 @@ export const SHOTS = {
   midBatter: (c) => ({ pos: [frontSide(c) * 10, 2.6, 2.8], look: [0, 1.6, 0.4], hfov: tall(c) ? 36 : 40 }),
   // an establishing sweep from behind the plate, out over centre field to the city beyond the stands
   orbit: (c, t) => { const a = -0.9 + t * 0.14; return { pos: [Math.sin(a) * 22, 30 + 4 * Math.cos(a), 12], look: [-Math.sin(a) * 40, c.aspect > 1 ? cameraFor(c.park).skyY ?? 22 : 22, -150], hfov: 62 }; },
-  // the opening fly-over: from outside the park, down over the stands to the plate
-  flyover: (c, t) => {
-    const u = ease(t / 7), x = 110 * (1 - u), y = 78 - 54 * u, z = -230 + 262 * u;
-    return { pos: [x, y, z], look: [0, 6 * (1 - u) + 2, -20 + 18 * u], hfov: 70 - 20 * u };
+  // the opening fly-over: look out at the city first, sweep over the field toward it, then drop back into the play camera.
+  // It never looks back at the plate from far out, so the park's skyline is in the picture all the way.
+  flyover: (c, t, o) => {
+    const u = clamp(t / (o.dur || 7), 0, 1), end = SHOTS.home(c), sky = cameraFor(c.park).skyY ?? 22;
+    const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), a = ease(u / 0.45), b = ease((u - 0.45) / 0.5);
+    const pos = mix(mix([-46, 26, -34], [30, 40, -6], a), end.pos, b), look = mix(mix([-60, sky, -190], [30, 10, -130], a), end.look, b);
+    return { pos, look, hfov: (66 - 6 * a) * (1 - b) + end.hfov * b };
   },
   // replay angles
   // inside the dugouts' inner ends (they start 14 m out), on the side the batter faces

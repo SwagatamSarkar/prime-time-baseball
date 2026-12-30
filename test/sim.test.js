@@ -51,7 +51,8 @@ test('win probability is a probability and leans to the leader; leverage is non-
 });
 
 test('teams: fifteen teams (eight major, seven minor) in cities that have a park, nine hitters and a pitcher each, stable across calls', () => {
-  assert.equal(TEAMS.length, 15); assert.equal(TEAMS.filter((t) => t.level === 'major').length, 8);
+  assert.equal(TEAMS.length, 30); assert.equal(TEAMS.filter((t) => t.level === 'major').length, 16);
+  for (const key of ['id', 'abbr', 'park']) assert.equal(new Set(TEAMS.map((t) => t[key])).size, 30, key);
   for (const t of TEAMS) { assert.ok(PARKS.some((p) => p.id === t.park), t.id); const r = rosterOf(t); assert.equal(r.lineup.length, 9); assert.ok(r.pitcher.types.length >= 3); assert.equal(rosterOf(t), r); assert.ok(fieldersOf(t).SS); }
 });
 

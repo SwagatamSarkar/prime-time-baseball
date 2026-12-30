@@ -2,12 +2,12 @@
 // seed come from the engine; this file only decides what a baseball link carries (the seed, the build, the teams, the length).
 import { randomSeed } from '@prime-time/engine/core/rng.js';
 import { dateKey, dailySeed, makeShareHash, readShareParams, shareNote } from '@prime-time/engine/modes/share.js';
-import { TEAMS } from './teams.js';
+import { TEAMS, NATIONS } from './teams.js';
 
 export const SHARE_KEY = 'baseball';
-const ids = TEAMS.map((t) => t.id);
+const ids = [...TEAMS, ...NATIONS].map((t) => t.id);
 // the daily game keeps drawing from the first fourteen clubs, so adding a club does not change which game a day gets
-const daily = ids.slice(0, 14);
+const daily = TEAMS.slice(0, 14).map((t) => t.id);
 const pick = (seed, salt) => daily[(seed >>> (salt * 3)) % daily.length];
 
 /** Today's game: the same two teams, park and length for everyone on the same date and build. */
@@ -24,6 +24,6 @@ export function gameFromLink(text) {
   if (!r) return null;
   const get = (k) => (r.params && typeof r.params.get === 'function' ? r.params.get(k) : null);
   const a = get('a'), h = get('h'), i = Number(get('i'));
-  return { kind: 'shared', seed: r.seed, build: r.build, away: ids.includes(a) ? a : null, home: ids.includes(h) ? h : null, innings: i === 9 ? 9 : 3, park: get('p') || null, time: get('t') || null, weather: get('w') || null };
+  return { kind: 'shared', seed: r.seed, build: r.build, away: ids.includes(a) ? a : null, home: ids.includes(h) ? h : null, innings: i === 9 || i === 1 ? i : 3, park: get('p') || null, time: get('t') || null, weather: get('w') || null };
 }
 export { dateKey, shareNote };

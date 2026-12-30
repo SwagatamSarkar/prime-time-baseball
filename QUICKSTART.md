@@ -11,7 +11,7 @@ npm run check     # everything CI runs
 The browser checks need Playwright: set `PLAYWRIGHT` to its folder, or see `tools/lib/browser.cjs`.
 
 ## URL options
-`?quality=low|standard|high` (also the Graphics setting: a computer starts on High, a phone on Low), `?park=<id>&time=day|dusk|night&weather=clear|overcast|rain|fog`, `?home=<club>&away=<club>`, `?autostart=play|watch`, `?cuts=off`, `?fps=1` (frame-rate readout), `?rig=old|parts` (earlier figures, for comparison).
+`?quality=low|standard|high` (also the Graphics setting: a computer starts on High, a phone on Low), `?park=<id>&time=day|dusk|night&weather=clear|overcast|rain|fog`, `?home=<club>&away=<club>`, `?innings=1|3|9`, `?camera=broadcast|tv|gameplay`, `?autostart=play|watch`, `?cuts=off`, `?fps=1` (frame-rate readout), `?rig=old|parts` (earlier figures, for comparison).
 
 ## Tools
 - `node tools/determinism.mjs`, `tools/fingerprints.mjs`, `tools/balance.mjs --check`: the sim's guards
@@ -21,11 +21,13 @@ The browser checks need Playwright: set `PLAYWRIGHT` to its folder, or see `tool
 - `node tools/make_art.cjs`: the banner, screenshots, link preview and touch icon (build first)
 
 ## Layout
-- `src/field.js` geometry and the 15 parks; `teams.js` 15 clubs, their benches and bullpens; `look.js` light and weather
+- `src/field.js` geometry and the 30 parks; `teams.js` 30 clubs, their benches and bullpens; `nations.js` the 16 national teams; `look.js` light and weather
 - `src/physics.js pitch.js bat.js play.js game.js` the pure, seeded, fixed-step sim; `src/rules/` the rules engine, the only code that decides outs, runs and the count
 - `src/view.js players.js stage.js` ballpark, figures and per-frame staging; `src/parks/` parks built to their own plan; `src/wall.js` the wall line; `src/rigfigures.js` every player on the shared rig; `src/radar.js` the field radar
 - `src/coach.js` control hints, swing cue and feedback; `src/pressure.js` pressure and momentum (both screen only)
-- `src/broadcast.js director.js main.js index.html` TV graphics, cameras, orchestrator, menu
+- `src/broadcast.js boxscore.js director.js main.js index.html` TV graphics, box score, cameras, orchestrator, page
+- `src/menu.js menuinfo.js` the screens of the menu, and their words and pictures (pure)
+- `src/modes/` competitions, batting practice, the guided at-bat, challenges; `src/charts.js plain.js progress.js` spray chart and pitch map, plain-words help, record and badges
 - `src/audio.js shareplay.js states.js` sound, daily game and links, screens
 - `test/figuresize.test.js` prints how tall a player appears (px at 1080p, 16:9 and portrait) for each camera shot against cricket's Broadcast figure (110 to 130 px). Report only until the cap is set; needs engine 0.9.0.
 
