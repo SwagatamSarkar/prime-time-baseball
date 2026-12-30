@@ -14,6 +14,9 @@ const SLIDE_FROM = 2.6;  // metres short of the base where a runner goes down
 const REACH = 1.6;       // how far ahead of their feet a runner diving back reaches
 const PAST = 0.7;        // how far past the bag the covering fielder stands
 
+// how far players grow with distance (metres from the camera, and the share added)
+const FAR_FROM = 22, FAR_TO = 70, FAR_TALL = 0.55, FAR_THICK = 0.55;
+
 export class Stage {
   /** `rig` is null (the old figures), or 'smooth' or 'classic': everyone on the engine's rig. `detail` is the graphics level. */
   constructor(scene, { rig = null, detail = 'standard' } = {}) {
@@ -63,6 +66,20 @@ export class Stage {
     const b = this.batter, left = m.batter.hand === 'L';
     this._show(b, true); b.mirrored = left; if (b.isRig) { b.rig.setMirror(left); b.b = 0; b.swingT = null; b.mode = ''; b.carry.reset(); } else b.root.scale.x = left ? -1.02 : 1.02; b.x = left ? 0.82 : -0.82; b.z = 0.05; b.root.rotation.y = left ? -Math.PI / 2 : Math.PI / 2;
     b.root.position.set(b.x, 0, b.z);
+  }
+  /**
+   * Far players are drawn taller and thicker, so a play can be followed on a small screen: nothing changes within FAR_FROM of the
+   * camera, and the full size is reached FAR_TO from it. Waiting for a pitch, the pitcher, batter and catcher keep their true size,
+   * so the release point and the zone stay right.
+   */
+  fit(eye) {
+    const P = this.fielders.P, C = this.fielders.C;
+    for (const f of [...Object.values(this.fielders), this.batter, ...this.runnerPool]) {
+      if (!f.isRig) continue;
+      const held = !this.activePlay && (f === P || f === C || f === this.batter);
+      const k = held ? 0 : Math.round(Math.max(0, Math.min(1, (f.root.position.distanceTo(eye) - FAR_FROM) / (FAR_TO - FAR_FROM))) * 50) / 50;
+      if (k !== (f.far || 0)) { f.far = k; f.rig.setKit({ height: f.baseScale * (1 + FAR_TALL * k), girth: 1 + FAR_THICK * k }); }
+    }
   }
   _hand(f, left) { if (f.mirrored === left) return; f.mirrored = left; if (f.isRig) f.rig.setMirror(left); else f.root.scale.x = Math.abs(f.root.scale.x) * (left ? -1 : 1); }
   _show(f, on) { if (f.isRig) f.show(on); else f.root.visible = on; }
