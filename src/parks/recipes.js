@@ -8,6 +8,7 @@ import { seating, seatIn, roof, markers, lights, scoreboard, cityKit, ground, tr
 
 // ------------------------------------------------------------ the recipes
 // hero: the landmark. tint: its colour. wall: the wall's face. town: [towers, lowest, highest] on the two sides.
+// lit: a landmark that was hard to make out is drawn clear of the city's haze, and floodlit after dark.
 // land: the ground. water: a river, lake or sea across the middle. trees: how many. hills: colour of the far ridge. palms: along the back.
 const r = (hero, tint, wall, town, more = {}) => ({ hero, tint, wall, town, land: 0x55684a, trees: 60, ...more });
 export const RECIPES = {
@@ -17,27 +18,27 @@ export const RECIPES = {
   summit: r('range', 0x596480, 'pads', [16, 22, 72], { snow: true, trees: 70 }),
   sonoran: r('mesa', 0x8a3e28, 'stone', [10, 28, 70], { land: 0xc29a6a, trees: 0, cactus: 70, hills: 0x9a6a58 }),
   bayou: r('bigdome', 0xe6e8ea, 'pads', [24, 34, 116], { water: 0x4a6258, trees: 80 }),
-  'capitol-mill': r('mill', 0xa0503c, 'brick', [10, 18, 44], { trees: 120 }),
+  'capitol-mill': r('mill', 0xc8583a, 'brick', [10, 18, 44], { trees: 120, lit: true }),
   prairie: r('elevators', 0xd8d4c8, 'planks', [5, 16, 34], { land: 0x9aa25a, trees: 20 }),
   wasatch: r('range', 0x6a6478, 'pads', [12, 18, 48], { snow: true, land: 0x6a7a50, trees: 70, spires: true }),
-  riverbend: r('truss', 0x3a6a92, 'planks', [8, 18, 40], { water: 0x3a6078, hills: 0x3c5a38, trees: 100 }),
+  riverbend: r('truss', 0xc8482c, 'planks', [8, 18, 40], { water: 0x3a6078, hills: 0x3c5a38, trees: 100, lit: true }),
   pinegrove: r('firs', 0x2c4a32, 'planks', [0, 0, 0], { land: 0x2f4a2e, hills: 0x34544a, trees: 190 }),
   gemcity: r('clocktower', 0x9a5240, 'brick', [10, 16, 42], { trees: 80 }),
   harborwall: r('lighthouse', 0xf2f0ea, 'panels', [20, 30, 100], { water: 0x24506e, ships: true, trees: 20 }),
   soundside: r('needle', 0xe4e8ec, 'pads', [22, 30, 90], { water: 0x2a5268, range: 0x5a6a82, snow: true, trees: 40 }),
-  arroyo: r('observatory', 0xf0ead8, 'pads', [12, 26, 76], { land: 0x8a8458, trees: 30, palms: 40, hills: 0x7a7048 }),
+  arroyo: r('observatory', 0xfff6e0, 'pads', [12, 26, 76], { land: 0x8a8458, trees: 30, palms: 40, hills: 0x7a7048, lit: true }),
   palmshore: r('deco', 0xf6d8c8, 'pads', [18, 30, 96], { water: 0x1f8a9a, land: 0xd8c496, trees: 0, palms: 70 }),
   forgeyard: r('mill', 0x8a4434, 'brick', [20, 30, 96], { water: 0x34505e, trees: 30 }),
   lakeshore: r('needle', 0xc8ccd4, 'panels', [30, 40, 118], { water: 0x2f648e, trees: 20 }),
   millrace: r('archbridge', 0xc8b498, 'stone', [20, 30, 90], { water: 0x3c5c70, trees: 60 }),
   embarcadero: r('tallship', 0xfffdf4, 'pads', [20, 28, 88], { water: 0x2a6a90, trees: 0, palms: 50 }),
-  songbird: r('truss', 0x6a3a88, 'brick', [20, 26, 92], { water: 0x3a5468, trees: 40 }),
-  limestone: r('dome', 0xd8a088, 'stone', [16, 24, 84], { land: 0x6a7448, hills: 0x6a6a48, trees: 90 }),
+  songbird: r('truss', 0xa048d0, 'brick', [20, 26, 92], { water: 0x3a5468, trees: 40, lit: true }),
+  limestone: r('dome', 0xe0704c, 'stone', [16, 24, 84], { land: 0x6a7448, hills: 0x6a6a48, trees: 90, lit: true }),
   goldbank: r('truss', 0xe0a820, 'planks', [14, 22, 58], { water: 0x4a6a6a, trees: 130 }),
   wharfside: r('steamboat', 0xf4f2ee, 'brick', [16, 22, 64], { water: 0x46625e, hills: 0x4a6444, trees: 50 }),
   grainside: r('elevators', 0xbcb6a8, 'brick', [10, 18, 52], { water: 0x2f5a7a, trees: 30 }),
-  rosewood: r('peak', 0x3c4a6c, 'ivy', [8, 18, 46], { snow: true, hills: 0x2f4c38, land: 0x3c5a38, trees: 160 }),
-  foothill: r('dome', 0x4a7a70, 'planks', [8, 16, 40], { land: 0x7a7a4a, range: 0x54482f, trees: 60 }),
+  rosewood: r('peak', 0x34487c, 'ivy', [8, 18, 46], { snow: true, hills: 0x2f4c38, land: 0x3c5a38, trees: 160, lit: true }),
+  foothill: r('dome', 0x24a890, 'planks', [8, 16, 40], { land: 0x7a7a4a, range: 0x54482f, trees: 60, lit: true }),
 };
 
 // ------------------------------------------------------------ the stands: seats round the sides, an open middle
@@ -287,6 +288,16 @@ function cactus(batch, x, z, h) {
   for (const [s, y] of [[-1, 0.45], [1, 0.6]]) { put(batch, 1.6, 0.8, 0.8, x + s * 1.2, h * y, z, 0x4a7a44); put(batch, 0.8, h * 0.32, 0.8, x + s * 1.9, h * (y + 0.14), z, 0x4a7a44); }
 }
 
+/** A landmark with no haze on it. After dark it is floodlit: its own colours, shaded by which way each face looks. */
+function clear(batch, night) {
+  const mesh = batch.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }));
+  if (!night) return mesh;
+  const g = mesh.geometry, n = g.attributes.normal, col = g.attributes.color;
+  for (let i = 0; i < col.count; i++) { const k = 0.5 + 0.25 * Math.max(0, n.getZ(i)) + 0.1 * Math.max(0, n.getY(i)); col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k); }
+  mesh.material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false });
+  return mesh;
+}
+
 function backdrop(park, rc, look, tier) {
   const rnd = forkRng(53, 'recipe' + park.id), grp = new THREE.Group(), kit = cityKit(look), { night, solid, glow } = kit, low = tier === 'low';
   if (rc.water !== undefined) {
@@ -298,7 +309,11 @@ function backdrop(park, rc, look, tier) {
       (night ? glow : solid).quad([x - w, 0.14, z], [x + w, 0.14, z], [x + w, 0.14, z + 0.8], [x - w, 0.14, z + 0.8], night ? (rnd() < 0.5 ? 0x5a6a8a : 0x8a6a40) : 0xc0dce8);
     }
   }
-  landmark(kit, rc.hero, rc.tint, rnd, rc);
+  if (rc.lit) {
+    const own = { ...kit, solid: new Batch() };
+    landmark(own, rc.hero, rc.tint, rnd, rc);
+    grp.add(clear(own.solid, night));
+  } else landmark(kit, rc.hero, rc.tint, rnd, rc);
   town(kit, rc, rnd);
   if (rc.hills !== undefined) ridge(solid, 660, -100, 100, (p) => 30 + 10 * Math.sin(p * 0.05 + park.id.length) + 6 * Math.sin(p * 0.13), rc.hills);
   if (rc.range !== undefined) landmark(kit, 'range', rc.range, rnd, rc);
