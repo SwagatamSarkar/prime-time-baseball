@@ -45,7 +45,7 @@ import { loadCup, saveCup, nextFixture, record } from './modes/cup.js';
 import { simFixture } from './modes/cupsim.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
-const BUILD = '0.32.0';
+const BUILD = '0.36.0';
 const $ = (id) => document.getElementById(id);
 const canvas = $('c'), ov = $('ov'), octx = ov.getContext('2d');
 let renderer;
@@ -790,6 +790,7 @@ function frame(now) {
     } else if (state === 'replay' && rplay) { stepReplay(raw); if (rplay) { stage.update(m, null, 0); apply(nodes, rplay.tmp); } }   // a replay that has just finished is gone
     else if (state === 'over') { runScenes(raw); stage.update(m, lastSnap, raw); director.name !== 'final' && director.cut('final'); }
     director.update(raw, { ball: stage.ballShown || true ? { x: stage.ballPos.x, y: stage.ballPos.y, z: stage.ballPos.z } : stage.ballPos, park, stage, aspect: innerWidth / innerHeight, land: landing() });
+    stage.fit(director.pos);
     if (mood) { const wv = mood.step(raw, { pressure: R.leverage(m.g), allowWave: m.phase === 'ready' }); if (wv) { waveT = 0; waveDur = wv; } }
     if (waveT >= 0) { waveT += raw; if (waveT > waveDur) waveT = -1; }
     parkView.step(now, mood.v, waveT >= 0 ? -3.14 + (waveT / waveDur) * 6.28 : -9, camera);
