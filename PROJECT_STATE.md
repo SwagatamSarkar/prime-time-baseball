@@ -6,7 +6,7 @@ Dec 30, 2026, version 0.38.0, engine v0.24.0. Live: https://swagatamsarkar.githu
 The layout is in `QUICKSTART.md`. The sim is pure and seeded; `src/rules/` alone decides outs, runs and the count; a park built to its own plan is in `src/parks/`.
 
 ## Built
-Pitching changes (three relievers a club, pitchers who tire, a computer manager). Pinch hitters (three bench bats a club). Bunts (a sacrifice or for a hit). Stolen bases and pickoffs, with a slide or a dive into the base on those plays (not yet on batted balls). Modern MLB rules (simplified) in `src/rules/`, a "why" line for surprising calls, suggested plays and a rules guide. Full 3 or 9 inning games (you pitch and bat; fielding and running are automatic), 30 parks, each with its own view (Charlotte's, San Francisco's and Chicago's built to their own plans, the other 27 from recipes), 30 clubs, day, dusk and night, four kinds of weather, TV presentation, replays, daily game and share links.
+Pitching changes (three relievers a club, pitchers who tire, a computer manager). Pinch hitters (three bench bats a club). Bunts (a sacrifice or for a hit). Stolen bases and pickoffs, with a slide or a dive into the base on those plays (not yet on batted balls). Modern MLB rules (simplified) in `src/rules/`, a "why" line for surprising calls, suggested plays and a rules guide. Full 3 or 9 inning games (you pitch and bat; fielding and running are automatic), 30 parks, each with its own view (Charlotte's, San Francisco's and Chicago's built to their own plans, the other 27 from recipes), 30 clubs, day, dusk and night (changeable during a game), four kinds of weather, TV presentation, replays, daily game and share links.
 
 Every player is on the shared rig with the smooth body, with a Graphics setting for how finely. A broadcast camera behind the plate, tone mapping, sun shadows, ad boards and stepped stands, a field radar, drag-to-aim touch controls and a phone layout with no listed faults. Batting help (control hints, a swing timing ring, swing feedback), momentum and pressure on the score bug, and a menu with a matchup card.
 
@@ -28,8 +28,6 @@ Pinch runners, full plans of their own for the 27 recipe parks, recorded sound.
 - R does nothing until a ball has been put in play.
 - In portrait the strike zone is small while pitching: aim by the ring and the pitch tracker.
 - The computer against itself meets the flagship targets (0.36.0: 4.33 runs per team per 9 innings, strikeouts 21.8%, walks 9.0%, home runs 2.8%). A person's results depend on the difficulty (`node tools/difficulty.mjs`).
-
-
 - Against the computer itself, triples are about twice the real rate and doubles a little high.
 
 ## Never verified

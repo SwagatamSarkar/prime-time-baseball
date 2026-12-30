@@ -82,7 +82,7 @@ On a phone, drag anywhere to aim and press the big button with the other thumb. 
 United States, Japan, Dominican Republic, Venezuela, Cuba, Mexico, Puerto Rico, South Korea, Chinese Taipei, Canada, Netherlands, Italy, Australia, Panama, Colombia and Great Britain. The players are invented.
 
 ## Where it stands
-Being upgraded one step at a time ([roadmap](docs/Baseball%20roadmap.md)). Done: the rules engine, new figures for every player, cameras and phone controls, depth (steals, bunts, pinch hitters, pitching changes), 30 clubs, a view of its own for every park, the international competitions, TV graphics, the new menu, help for new players, and sound and calls. Next: a play test, a round of small fixes, then a freeze.
+Being upgraded one step at a time ([roadmap](docs/Baseball%20roadmap.md)). Done: the rules engine, new figures for every player, cameras and phone controls, depth (steals, bunts, pinch hitters, pitching changes), 30 clubs, a view of its own for every park, the international competitions, TV graphics, the new menu, help for new players, and sound and calls. Next: a new logo, a more TV-like between-innings break, a round of small fixes, a play test, then a freeze.
 
 The sound was approved by ear. Not yet verified on real devices: frame rate on a phone since the new figures and parks, touch feel, and how the menu, fly-over and lesson look in motion.
 

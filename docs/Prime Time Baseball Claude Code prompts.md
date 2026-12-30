@@ -1,5 +1,7 @@
 # Prime Time Baseball: Claude Code prompts
 
+**Kept for the record:** the session prompts as first written. The current state is in [HANDOFF.md](../HANDOFF.md) and the order of work in [the roadmap](Baseball%20roadmap.md).
+
 Run them in order, one fresh Claude Code session each, inside the `prime-time-baseball` repo.
 Run prompt 2 only after prompt 1 is merged, and prompt 3 after prompt 2.
 Run prompt 4 after the cameras and phone controls step (not yet written as a prompt).

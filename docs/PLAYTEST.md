@@ -10,7 +10,7 @@ On a laptop, aim with the mouse and press Space. On a phone, drag to aim and tap
 1. New to baseball? Say yes to **Learn to play**. Otherwise open **Match setup**, pick two teams, **3 innings** and **Rookie**, then **Play ball**.
 2. **Pitching:** choose a pitch, aim, press once to start and again to release.
 3. **Batting:** put the gold ring on the ball and press just before it arrives. The white ring turns green at the right moment.
-4. **C** changes the camera (on a phone, the Camera button), **R** replays the last ball in play, **Esc** pauses.
+4. **C** changes the camera (on a phone, the Camera button), **R** replays the last ball in play, **L** changes day, twilight and night (on a phone, the button under Menu), **Esc** pauses. **Sim inning** (or **O**), tapped twice, lets the computer finish the half-inning.
 
 ## What to try (about 20 minutes)
 Skip any that bore you, and tell me which.
