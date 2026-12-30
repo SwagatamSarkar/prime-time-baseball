@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.36.1: far players are easier to see (Dec 30, 2026)
+- A player more than 22 m from the camera is drawn taller and thicker, up to about half as much again at 70 m. After a hit the fielders and runners can be followed more easily. Waiting for a pitch, the pitcher, batter and catcher keep their true size.
+- Play is unchanged: fingerprints match.
+- Not verified: a real phone, and how the size change looks as the camera eases.
+
 ## 0.36.0: the ball comes back in (Dec 30, 2026)
 - **Inside-the-park home runs** were one in every 3 computer games; now about one in 250. An outfielder with nobody to get out held the ball while the runners circled: they now throw it to second. The batter is also held at third unless they would clearly beat the throw.
 - **Errors:** 0.61 to 0.54 per team per game.
