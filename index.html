@@ -115,6 +115,10 @@
     #why.show{opacity:1}
         #tools{left:14px;top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;pointer-events:auto;opacity:.9}
     #tools button{padding:6px 10px;font-size:12px}
+    #tools button:disabled{opacity:.4;cursor:default}#tools button.arm{background:var(--red)}body.nosim #bSim{display:none}
+    #simcard{display:none;position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);width:min(360px,86vw);box-sizing:border-box;flex-direction:column;align-items:center;gap:8px;padding:18px;border-radius:14px;background:#05080df0;border-left:5px solid var(--gold);text-align:center;font-family:var(--tv);z-index:5}
+    #simcard small{letter-spacing:.3em;font-weight:800;color:var(--gold)}#simcard b{font-size:30px}#simcard span{color:var(--dim)}#simcard button{min-height:44px;min-width:120px}
+    body.simming #simcard{display:flex}
     /* ---- menu */
     .panel{position:fixed;inset:0;display:none;align-items:safe center;justify-content:center;overflow:auto;padding:18px;box-sizing:border-box;background:linear-gradient(100deg,#05080dee 0,#05080dcc 45%,#05080d55 100%)}
     .card{width:min(760px,100%);display:flex;flex-direction:column;gap:12px}
@@ -208,6 +212,8 @@
       #lower{bottom:142px}
       #why{left:134px;top:calc(max(8px,env(safe-area-inset-top)) + 76px);max-width:220px}
     }
+    /* a small phone on its side: five buttons must fit beside the score */
+    @media (max-width:720px) and (orientation:landscape){#tools{right:110px;gap:2px}#tools button{width:44px;min-width:44px;padding:6px 0;font-size:10px}#bSim .long{display:none}}
     /* a phone on its side: Play comes first, and the cards are shorter */
     @media (max-height:500px){
       #menu h1{font-size:28px}#menu h1 small{margin-bottom:2px}
@@ -269,12 +275,13 @@
   <div class="hud" id="flash"></div>
   <div class="hud" id="bumper"></div>
   <div class="hud" id="skip">Space to skip</div>
+  <div id="simcard" role="status"><small>SIMULATING</small><b id="simScore"></b><span id="simWhere"></span><button type="button" id="simStop">Stop</button></div>
   <button id="act" type="button">SWING</button>
   <button id="steal" type="button">STEAL 2ND</button>
   <button id="bunt" type="button">BUNT</button>
   <button id="pinch" type="button" title="Pinch hitter (H)">PINCH HIT</button>
   <button id="pen" type="button" title="Bullpen (N)">BULLPEN<small></small></button>
-  <div class="hud" id="tools"><button id="bCam" type="button">Camera</button><button id="bRep" type="button">Replay</button><button id="bMute" type="button">Sound</button><button id="bPause" type="button">Menu</button></div>
+  <div class="hud" id="tools"><button id="bCam" type="button">Camera</button><button id="bRep" type="button">Replay</button><button id="bMute" type="button">Sound</button><button id="bSim" type="button" title="Sim to the end of the half-inning (O)">Sim<span class="long"> inning</span></button><button id="bPause" type="button">Menu</button></div>
   <div class="panel" id="menu"><div class="card">
     <section data-screen="splash" class="splash">
       <h1><small>Broadcast edition</small>Prime Time Baseball</h1>
@@ -340,7 +347,7 @@
       <div class="howto">
       <div><h3>Batting</h3><p>Put the gold ring on the ball. Press <b>just before</b> it arrives: the white ring closes and turns green at the moment. Aim a little under the ball to lift it.</p><p class="keys">Mouse or WASD: aim · Space or click: swing<br>Phone: drag anywhere to aim · SWING<br><b>B</b> or BUNT: hold the bat out, no timing needed; again to pull back<br><b>H</b> or PINCH HIT: late on, send a bench bat up before the first pitch<br>Runner on: <b>G</b> or STEAL sends them on the next pitch</p></div>
       <div><h3>Pitching</h3><p>Pick a pitch, aim, then start the meter and stop it on the white mark. A better release goes closer to your aim.</p><p class="keys">1–4: pitch · I: intentional walk · Space, Space<br>Runner on: <b>T</b> or Pick throws over (twice a batter)<br><b>N</b> or BULLPEN: change pitcher when yours tires (after three batters)<br>Phone: tap a pitch · drag · PITCH, RELEASE</p></div>
-      <div><h3>The rest</h3><p>Fielding and running are automatic.</p><p class="keys">C: camera · R: replay · M: sound · Esc: pause</p></div>
+      <div><h3>The rest</h3><p>Fielding and running are automatic.</p><p>SIM INNING plays the rest of the half-inning for both sides.</p><p class="keys">C: camera · R: replay · M: sound · O: sim inning · Esc: pause</p></div>
     </div>
     </section>
   </div></div>

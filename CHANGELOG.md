@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.37.0: sim inning (Dec 30, 2026)
+- **Sim inning** (button by Camera and Menu, or O): the computer plays the rest of the half-inning for both sides, on the same simulation as a watched game, with a score card and nothing else drawn or heard. It takes a second or two, then the between-innings break plays. Space, Esc or Stop ends it after the pitch in progress. The button needs a second tap.
+- Both sides are played at the chosen difficulty's computer level, and the computer may pinch hit or change pitchers for your side. A simmed game counts in your record and in a series or cup.
+- Not offered in the lesson, batting practice or challenges.
+- A watched or played game is unchanged: fingerprints match.
+- Not verified: a real phone.
+
 ## 0.36.2: seven landmarks brought out (Dec 30, 2026)
 - At Arroyo, Limestone, Foothill, Riverbend, Songbird, Capitol Mill and Rosewood the landmark was hard to make out. Each is now drawn clear of the city's haze, in stronger colours, and floodlit at night.
 - README pictures remade.
