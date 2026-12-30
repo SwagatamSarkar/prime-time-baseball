@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.35.1: left-handers throw left-handed (Dec 30, 2026)
+- A left-handed pitcher is now the same figure mirrored: throwing arm, glove, stance and stride. Before, the ball left from the left side while the figure threw right-handed.
+- Play is unchanged: fingerprints match.
+- Not verified: in motion on a real device.
+
 ## 0.35.0: sound and calls (Dec 30, 2026)
 - **Umpire:** synthesised shouts for strike, ball, out, safe, foul and a called strike three, in place of the buzz. They are shaped like the words but are not real speech.
 - **Bat and glove:** a new crack with a wooden ring, and a leather snap for the mitt and gloves, each varying slightly.

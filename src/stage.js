@@ -64,6 +64,7 @@ export class Stage {
     this._show(b, true); b.mirrored = left; if (b.isRig) { b.rig.setMirror(left); b.b = 0; b.swingT = null; b.mode = ''; b.carry.reset(); } else b.root.scale.x = left ? -1.02 : 1.02; b.x = left ? 0.82 : -0.82; b.z = 0.05; b.root.rotation.y = left ? -Math.PI / 2 : Math.PI / 2;
     b.root.position.set(b.x, 0, b.z);
   }
+  _hand(f, left) { if (f.mirrored === left) return; f.mirrored = left; if (f.isRig) f.rig.setMirror(left); else f.root.scale.x = Math.abs(f.root.scale.x) * (left ? -1 : 1); }
   _show(f, on) { if (f.isRig) f.show(on); else f.root.visible = on; }
   runnerFor(id) { let f = this.runnerOf.get(id); if (!f) { f = this.runnerPool.find((r) => !r.used) || this.runnerPool[0]; f.used = true; f.id = id; this.runnerOf.set(id, f); f.phase = 0; f.px = null; if (f.isRig) reuseRig(f); } this._show(f, true); return f; }
   onEvent(e, m) {
@@ -101,6 +102,8 @@ export class Stage {
     // fielders
     for (const pos of POSITIONS) {
       const f = this.fielders[pos], h = FIELD_POS[pos];
+      // a left-handed pitcher is the same figure mirrored: throwing arm, glove and stride (the ball already leaves from that side)
+      if (pos === 'P') this._hand(f, m.pitcher.hand === 'L');
       if (live) {
         const s = snap.F.find((q) => q.pos === pos);
         if (s) {

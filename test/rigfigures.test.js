@@ -72,3 +72,18 @@ test('the whole field is on the rig and stays finite through computer play; dive
   }
   for (const want of ['fielder:run', 'fielder:ready', 'fielder:throw', 'fielder:catch', 'fielder:field', 'runner:run', 'runner:lead']) assert.ok(seen.has(want), `never saw ${want}: ${[...seen]}`);
 });
+
+for (const hand of ['R', 'L']) {
+  test(`the pitcher throws with the ${hand === 'L' ? 'left' : 'right'} hand, from the side the pitch starts on`, async () => {
+    const { drivePitcher } = await import('../src/rigfigures.js');
+    const { MOUND_Z } = await import('../src/field.js');
+    const scene = new THREE.Scene(), f = buildRigFigure(scene, { role: 'pitcher' }), left = hand === 'L';
+    f.mirrored = left; f.rig.setMirror(left); f.root.position.set(0, 0, MOUND_Z);
+    const release = makePitch({ type: 'FB', aim: [0, 0.8], pitcher: { velocity: 0.6, movement: 0.6, hand } }).release;
+    const wu = { t: 0, dur: 1 }, m = { phase: 'windup', humanPitches: false };
+    for (; wu.t <= wu.dur; wu.t += 1 / 120) { drivePitcher(f, m, { wu, mode: 'windup', dt: 1 / 120, t: wu.t, ball: new THREE.Vector3(0, 1, 0) }); scene.updateMatrixWorld(true); }
+    const at = f.ball.getWorldPosition(new THREE.Vector3());
+    assert.equal(Math.sign(at.x), Math.sign(release[0]), `ball at x ${at.x.toFixed(2)}, pitch starts at ${release[0].toFixed(2)}`);
+    assert.ok(Math.abs(at.x - release[0]) < 0.35, `${Math.abs(at.x - release[0]).toFixed(2)} m from the pitch's start`);
+  });
+}
