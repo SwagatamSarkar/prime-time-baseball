@@ -4,7 +4,6 @@ Last updated Dec 30, 2026, at 0.38.0 (engine v0.24.0). All the planned work befo
 
 ## Start here
 **Order for the next session** (items 0a and 0b are small; asked on Dec 30):
-- **0a. README:** remove the "Thirty parks, thirty views" screenshot section; the other screenshots are enough. Check whether `tools/make_art.cjs`, `ASSET_MANIFEST.md` or other docs still list the removed pictures.
 - **0b. Game logo:** redo it over the best venue backdrop (show the owner a few candidates and let them pick; see the README banner, the link preview and the icons in `tools/make_art.cjs`, and the splash screen in `index.html`).
 
 Then:

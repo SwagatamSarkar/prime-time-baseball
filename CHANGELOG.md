@@ -3,6 +3,7 @@
 ## 0.38.0: change the time of day (Dec 30, 2026)
 - **L**, or **Time** in the pause menu, changes between day, twilight and night during a game. Only the picture changes; a copied game link keeps the hour you are on.
 - Play is unchanged: fingerprints match.
+- README: the park screenshots are removed (afterwards, no version change).
 - Not verified: a real phone or GPU (the park is rebuilt on each change, which may pause a slow phone briefly).
 
 ## 0.37.0: sim inning (Dec 30, 2026)
