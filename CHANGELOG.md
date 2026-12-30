@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.36.2: seven landmarks brought out (Dec 30, 2026)
+- At Arroyo, Limestone, Foothill, Riverbend, Songbird, Capitol Mill and Rosewood the landmark was hard to make out. Each is now drawn clear of the city's haze, in stronger colours, and floodlit at night.
+- README pictures remade.
+- Play is unchanged.
+- Not verified: a real phone or GPU, and these parks in rain or fog.
+
 ## 0.36.1: far players are easier to see (Dec 30, 2026)
 - A player more than 22 m from the camera is drawn taller and thicker, up to about half as much again at 70 m. After a hit the fielders and runners can be followed more easily. Waiting for a pitch, the pitcher, batter and catcher keep their true size.
 - Play is unchanged: fingerprints match.

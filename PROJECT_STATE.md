@@ -1,6 +1,6 @@
 # Project state: Prime Time Baseball
 
-Dec 30, 2026, version 0.36.1, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
+Dec 30, 2026, version 0.36.2, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
 
 ## Code
 The layout is in `QUICKSTART.md`. The sim is pure and seeded; `src/rules/` alone decides outs, runs and the count; a park built to its own plan is in `src/parks/`.
@@ -24,13 +24,13 @@ Pinch runners, full plans of their own for the 27 recipe parks, recorded sound.
 - Phone frame rate at 0.17.0: 30 fps, worst 34 ms, low quality, 181 draws.
 - The catcher can hide a low pitch as it arrives; the zone and ring are drawn over them.
 - In the broadcast view a scoreboard can be partly behind the score bug (Crown Field, Bayfront) or above the top of the picture (the bigger parks drawn from their numbers).
-- The recipe parks share landmark shapes, so some look alike; the landmarks at Arroyo, Limestone, Foothill, Riverbend, Songbird, Capitol Mill and Rosewood are faint. On an upright phone the score bar covers the tops of landmarks.
+- The recipe parks share landmark shapes, so some look alike. On an upright phone the score bar covers the tops of landmarks.
 - R does nothing until a ball has been put in play.
 - In portrait the strike zone is small while pitching: aim by the ring and the pitch tracker.
 - The computer against itself meets the flagship targets (0.36.0: 4.33 runs per team per 9 innings, strikeouts 21.8%, walks 9.0%, home runs 2.8%). A person's results depend on the difficulty (`node tools/difficulty.mjs`).
 
 
-- At the other two- and three-deck parks the home run camera may sit under a stand, as it did at Charlotte.
+- Against the computer itself, triples are about twice the real rate and doubles a little high.
 
 ## Never verified
 A real phone or laptop GPU, touch controls with real thumbs. (Sound was approved by ear on Dec 30.)
