@@ -1,5 +1,7 @@
 # Venue graphics plan (Dec 29, 2026)
 
+**Since this was written:** 0.32.0 added 15 parks drawn from their numbers (30 in all, 27 without a plan of their own), the TV camera in centre field came back as a setting, and 0.33.0 rebuilt the fly-over and added a splash screen. The counts and camera notes below are as they were then.
+
 From the owner's notes on 0.29.2: add a splash screen; the opening cutscene is foggy and hardly shows the venue; backdrops are hardly seen in play; High looks plain; take ideas from cricket, golf and tennis; plan how to do venue graphics cheaply first.
 
 ## What is wrong, from frames of 0.29.2

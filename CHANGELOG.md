@@ -6,6 +6,7 @@
 - **Charts:** spray chart and pitch map on the final card, in the pause menu and in practice; a spray chart at each half-inning break.
 - **Reasons to return:** five challenges, a win-loss record, a daily-game streak and nine badges, saved on the device.
 - **Fly-over:** it looks out at the city, sweeps the field and settles into the play camera.
+- README, quick start, playtest guide, roadmap, handoff and the README pictures brought up to date; `tools/make_art.cjs` gets past the splash screen.
 - Play in a normal game is unchanged: fingerprints and the daily game are the same as 0.32.0 (the build constant stays 0.32.0).
 - Not verified: a real phone or laptop, frame rate, sound, touch feel, and how the fly-over, lesson pacing and practice feel in motion. The welcome card also shows to players from earlier versions until they answer it or finish a game.
 
