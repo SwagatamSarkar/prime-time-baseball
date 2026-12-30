@@ -49,7 +49,11 @@ const banner = (frame) => `<!doctype html><meta charset="utf-8"><style>
 
   p = await game({ time: 'day' }); await sweep(p, 5.6); await save(p, 'crown-day'); await p.context().close();
   p = await game({ time: 'day' }); await save(p, 'pitching'); await p.context().close();
-  p = await game({ time: 'night', home: 'foxes' }); await sweep(p, 5.6); await save(p, 'gateway-night'); await p.context().close();
+  // a few of the other parks, each at an hour that suits its landmark
+  for (const [name, home, time] of [['bayfront', 'gulls', 'dusk'], ['northside', 'lynx', 'day'], ['midtown', 'sentinels', 'night'],
+    ['gateway', 'foxes', 'night'], ['soundside', 'evergreens', 'dusk'], ['sonoran', 'coyotes', 'day']]) {
+    p = await game({ time, home }); await sweep(p, 5.6); await save(p, `park-${name}`); await p.context().close();
+  }
   // the menu, with Charlotte at home
   const m = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
   m.on('pageerror', (e) => errors.push(e.message));

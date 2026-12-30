@@ -14,8 +14,8 @@ Scope: figures, cameras, phone controls, depth (pitching changes, steals, bunts,
 | 4 | Cameras and phone controls | A full inning pitched and batted on phone and laptop | Built, Dec 28; the inning on phone and laptop owed |
 | 5 | Depth | Balance targets met; 9 innings played | Built, Dec 29 (0.28.0), balance met; the 9 innings owed |
 | 6 | All figures | Frame rate held | Built, Dec 29 (0.22.0); phone frame rate owed |
-| 7 | Stadiums and backdrops, Charlotte first | First park approved | Charlotte approved (0.29.0); Bayfront and Northside done (0.31.0); 27 parks to go (15 of them added in 0.32.0) |
-| 8 | Sound and calls | Approved by ear | |
+| 7 | Stadiums and backdrops, Charlotte first | First park approved | Done, Dec 30: Charlotte (0.29.0), Bayfront and Northside (0.31.0), the other 27 from recipes (0.34.0) |
+| 8 | Sound and calls | Approved by ear | Done, Dec 30 (0.35.0) |
 | 9 | Freeze | Play test by the owner and a friend | |
 
 If the step 3 sample fails, stop and choose between more engine rig work and tennis-level figures.

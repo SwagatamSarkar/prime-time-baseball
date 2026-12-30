@@ -21,8 +21,9 @@ Skip any that bore you, and tell me which.
 5. The **daily game** and a **share link**: does a friend get the same game?
 6. On a phone, try it **upright** and **sideways**.
 7. **Batting practice** and one **challenge**.
-8. A **tour series** or **knockout**: close the tab half way through, come back, and see that it carries on.
-9. The **TV (centre field)** camera: can you judge the height and timing of a pitch?
+8. A game with the **sound on**: are the umpire's calls, the bat and the crowd right?
+9. A **tour series** or **knockout**: close the tab half way through, come back, and see that it carries on.
+10. The **TV (centre field)** camera: can you judge the height and timing of a pitch?
 
 ## Questions I would like answered
 - Is batting too hard, too easy or fine? Pitching?

@@ -7,7 +7,8 @@
 - **Organ:** a fuller organ tone, with new short tunes for a strikeout, a double play and extra bases.
 - The Announcer voice setting is unchanged. All sound is still drawn in code, with no files.
 - Play is unchanged.
-- Not verified: by ear on any device, the mix during a game, and speed on an older phone.
+- Approved by ear by the owner on Dec 30. Not verified: speed on an older phone.
+- Docs: README pictures now show six parks beside Crown Field; README and state docs brought up to date.
 
 ## 0.34.0: every park gets its own view (Dec 30, 2026)
 - The other 27 parks are built from short recipes in `src/parks/recipes.js`: an open centre field, one landmark beyond it, their own wall face, their scoreboard moved to left field, and a town, water, trees, palms or cactus round the sides.
