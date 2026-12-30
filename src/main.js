@@ -787,7 +787,7 @@ function frame(now) {
       if (!st.cutscene) chooseShot(director, m, st);
       if (rec.recording && simAdvanced > 0) { const slot = rec.frame(simAdvanced, flags); if (slot) capture(nodes, slot); flags = 0; simAdvanced = 0; } else { simAdvanced = 0; flags = 0; }
       if (autoReplayAt > 0 && m.phase === 'result') { autoReplayAt -= raw; if (autoReplayAt <= 0) { autoReplayAt = -1; if (!st.homer) startReplay(); } }
-    } else if (state === 'replay' && rplay) { stepReplay(raw); stage.update(m, null, 0); apply(nodes, rplay.tmp); }
+    } else if (state === 'replay' && rplay) { stepReplay(raw); if (rplay) { stage.update(m, null, 0); apply(nodes, rplay.tmp); } }   // a replay that has just finished is gone
     else if (state === 'over') { runScenes(raw); stage.update(m, lastSnap, raw); director.name !== 'final' && director.cut('final'); }
     director.update(raw, { ball: stage.ballShown || true ? { x: stage.ballPos.x, y: stage.ballPos.y, z: stage.ballPos.z } : stage.ballPos, park, stage, aspect: innerWidth / innerHeight, land: landing() });
     if (mood) { const wv = mood.step(raw, { pressure: R.leverage(m.g), allowWave: m.phase === 'ready' }); if (wv) { waveT = 0; waveDur = wv; } }

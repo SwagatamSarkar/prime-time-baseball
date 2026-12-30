@@ -56,6 +56,11 @@ const OUT = outDir('smoke'), problems = [];
     await until(() => window.__baseball.state === 'replay' || (window.__baseball.replay(), false));
     await page.keyboard.press('r');
     await until(() => window.__baseball.state === 'game');
+    // and one left to finish on its own, after which the game must still be drawing
+    await page.keyboard.press('r');
+    await until(() => window.__baseball.state === 'game');
+    const before = await page.evaluate(() => window.__baseball.m.pitchCount);
+    await until((n) => window.__baseball.m.pitchCount > n, before);
   });
   await step('pause', async () => {
     await page.keyboard.press('p');
