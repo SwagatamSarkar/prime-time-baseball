@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.36.0: the ball comes back in (Dec 30, 2026)
+- **Inside-the-park home runs** were one in every 3 computer games; now about one in 250. An outfielder with nobody to get out held the ball while the runners circled: they now throw it to second. The batter is also held at third unless they would clearly beat the throw.
+- **Errors:** 0.61 to 0.54 per team per game.
+- **Fixed:** after a loose throw, a fielder who had touched the ball earlier could take it again from across the park.
+- This changes play: new fingerprint and balance baselines, and build 0.36.0 (today's daily game differs, and older links say they were made by another version).
+- Computer against computer over 1,500 games: 4.33 runs per team (was 4.55), home runs 2.8% (was 3.2%, which counted the inside-the-park ones).
+- Not verified: how the throws back look in play.
+
 ## 0.35.2: a replay no longer freezes the game (Dec 30, 2026)
 - **Fixed:** a replay left to finish on its own stopped the screen updating. Ending it early with R or the button was not affected. The fault dates from the first version.
 - The browser check now lets one replay play out, and has 20 minutes on CI instead of 12.
