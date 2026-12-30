@@ -1,11 +1,18 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 30, 2026, at 0.35.0 (engine v0.24.0). Parks (0.34.0, PR 46) and sound (0.35.0, PR 47, approved by ear) are merged. Read this, then `CLAUDE.md`, `docs/Venue graphics plan.md` and the top of `CHANGELOG.md`.
+Last updated Dec 30, 2026, at 0.36.2 (engine v0.24.0). All the planned work before the freeze is merged: parks, sound, left-handed pitchers, the replay freeze, inside-the-park home runs and errors, far players, and the faint landmarks. Read this, then `CLAUDE.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-1. **Four fixes, one PR each:** left-handed pitchers throw right-handed; players look small and thin after a hit; inside-the-park home runs (about once in 11 games) and errors (about twice the real rate) are far too frequent, which changes play, so new fingerprint and balance baselines with the reason in the commit; the home run camera may sit under a stand at deeper parks. Show the owner frames before merging camera or figure changes.
-2. **Ask the owner** whether to brighten the faint landmarks at Arroyo, Limestone, Foothill, Riverbend, Songbird, Capitol Mill and Rosewood.
-3. **Then the freeze** (roadmap step 9): a play test by the owner and a friend.
+1. **Small known faults,** which the owner asked to have fixed in a fresh context, one PR each, frames first for camera and figure changes:
+   - The catcher can hide a low pitch as it arrives (the zone and ring are drawn over them).
+   - In the behind-the-plate view a scoreboard can be partly behind the score bar, or above the top of the picture.
+   - On an upright phone the strike zone is small while pitching.
+   - Against the computer itself, triples are about twice the real rate and doubles a little high (changes play: new baselines).
+   - Possibly: R does nothing until a ball has been in play; a deep fly can leave the top of the picture; on an upright phone players are still small after a hit.
+2. **The owner's play test,** then fix what it finds.
+3. **Freeze** (roadmap step 9).
+
+The home run camera fault in older notes was already fixed in 0.34.0 (checked with frames on Dec 30).
 
 **Parks:** to give a recipe park a full plan of its own: one file in `src/parks/`, a line in `SIGNATURE` in `src/view.js`, camera settings there (`skyY`, `cheer`, `fromField`) and `boards` to override the ad boards. Keep centre field low: the play camera sees about 5 degrees above level on a wide screen and 7 upright. A backdrop's hero object needs its own mesh if the city haze washes it out (the bridge). International teams keep using the club parks.
 
@@ -54,12 +61,11 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - Pinch hitters are playable (`src/pinch.js`, `Match.lineups` and `benches`; rosters are never changed). Steals and pickoffs are playable (`src/steal.js`, `node tools/steals.mjs`). Bunts are playable (`src/bunt.js`, `judgeBunt` in `src/bat.js`). Pitching changes are playable (`src/bullpen.js`, `Match.mound`). Written and tested but not playable yet: wild pitches, passed balls, pinch runners.
 
 ## Carried into later steps
-- Inside-the-park home runs turn up about once in 11 games and errors at roughly twice the real rate: running and fielding tuning (step 5).
 - Computer runners rarely leave early or tag up on a foul fly. A dropped third strike has no animation.
 - Triple-A's extra-inning, three-batter and pickoff rules are unverified.
 
 ## Where things stand
-- Engine v0.24.0. Simulation build `0.32.0` (0.33.0 to 0.35.0 did not change play). CI: `.github/workflows/checks.yml`; `gate` takes about 4 minutes.
+- Engine v0.24.0. Simulation build `0.36.0` (0.36.0 was the last change to play). CI: `.github/workflows/checks.yml`; `gate` takes about 4 minutes.
 - Branch protection on `main` was not set on Dec 28: see "Repository settings" in `DEPLOY.md`.
 - Known faults are in `PROJECT_STATE.md`. `tools/mobile.known.json` is empty: keep it so.
 
