@@ -8,16 +8,6 @@
 
 ![Crown Field, Charlotte, by day, with Uptown beyond the outfield](docs/screenshots/crown-day.jpg)
 
-### Thirty parks, thirty views
-| | |
-| --- | --- |
-| ![Bayfront Park at twilight: the bridge across the bay](docs/screenshots/park-bayfront.jpg) | ![Northside Grounds by day: the scoreboard and the rooftops](docs/screenshots/park-northside.jpg) |
-| Bayfront Park, San Francisco | Northside Grounds, Chicago |
-| ![Midtown Yard at night: the suspension bridge](docs/screenshots/park-midtown.jpg) | ![Gateway Field at night: the arch across the river](docs/screenshots/park-gateway.jpg) |
-| Midtown Yard, New York | Gateway Field, St. Louis |
-| ![Soundside Park at twilight: the tower and the snowy range](docs/screenshots/park-soundside.jpg) | ![Sonoran Park by day: mesas and cactus](docs/screenshots/park-sonoran.jpg) |
-| Soundside Park, Seattle | Sonoran Park, Phoenix |
-
 ### At the plate and on the mound
 
 | | |
