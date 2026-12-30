@@ -6,7 +6,7 @@ Scope: figures, cameras, phone controls, depth (pitching changes, steals, bunts,
 
 **Changed in 0.32.0:** the owner asked for international play (series, knockout, World Cup), 30 clubs and parks, a new menu, TV graphics and a centre-field camera option. Those are built, and 0.33.0 added help for new players, batting practice, charts, challenges, a record and a new fly-over. A season mode is still not planned.
 
-**Changed in 0.37.0 and 0.38.0:** the owner asked for Sim inning and for changing the time of day during a game. Before step 9 come a new logo, a more TV-like between-innings break and the small known faults (`HANDOFF.md`).
+**Changed in 0.37.0 and 0.38.0:** the owner asked for Sim inning and for changing the time of day during a game. Before step 9 come a new logo (done, 0.38.1), a more TV-like between-innings break and the small known faults (`HANDOFF.md`).
 
 | Step | Work | Gate | Status |
 |---|---|---|---|

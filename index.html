@@ -128,6 +128,7 @@
     #menu header{display:flex;align-items:center;gap:12px}#menu header h2{margin:0;font-size:28px;text-transform:uppercase;letter-spacing:.05em}
     .back{min-height:44px;min-width:72px}
     .splash{min-height:calc(100vh - 60px);min-height:calc(100dvh - 60px);justify-content:flex-end;align-items:center;text-align:center;padding-bottom:6vh;box-sizing:border-box}
+    .splash .logo{margin:0 0 14px;line-height:0}.splash .logo img{width:auto;height:auto;max-width:min(92vw,560px);max-height:48vh;max-height:48dvh;filter:drop-shadow(0 8px 20px rgba(0,0,0,.45))}
     .load{width:min(320px,70vw);height:5px;border-radius:3px;background:#fff2;overflow:hidden}.load i{display:block;height:100%;background:var(--gold);animation:load 1.2s ease-out forwards}@keyframes load{from{width:0}to{width:100%}}
     .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
     button.tile{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:3px;text-align:left;min-height:84px;padding:12px;background:linear-gradient(160deg,#1f2c46e6,#0b111ce6);border-left:4px solid #ffffff55;transition:transform .15s,border-color .15s}
@@ -284,7 +285,7 @@
   <div class="hud" id="tools"><button id="bCam" type="button">Camera</button><button id="bRep" type="button">Replay</button><button id="bMute" type="button">Sound</button><button id="bSim" type="button" title="Sim to the end of the half-inning (O)">Sim<span class="long"> inning</span></button><button id="bPause" type="button">Menu</button></div>
   <div class="panel" id="menu"><div class="card">
     <section data-screen="splash" class="splash">
-      <h1><small>Broadcast edition</small>Prime Time Baseball</h1>
+      <h1 class="logo"><img src="./logo.svg" width="940" height="446" alt="Prime Time Baseball" /></h1>
       <div class="load"><i></i></div>
       <button type="button" class="big" id="enter">Tap or press a key</button>
     </section>

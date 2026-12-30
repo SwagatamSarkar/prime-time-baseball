@@ -5,18 +5,16 @@
 const fs = require('fs'), path = require('path');
 const { open } = require('./lib/browser.cjs');
 const ROOT = path.resolve(__dirname, '..'), SHOTS = path.join(ROOT, 'docs', 'screenshots');
-const icon = () => 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(ROOT, 'public/icon.svg')).toString('base64');
+const svg = (name) => 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(ROOT, 'public', name)).toString('base64');
 
 const banner = (frame) => `<!doctype html><meta charset="utf-8"><style>
   html,body{margin:0;width:1280px;height:640px;overflow:hidden;background:#000;font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#fff}
   .bg{position:absolute;inset:0;background:url(${frame}) center top/cover}
-  .scrim{position:absolute;inset:0;background:linear-gradient(0deg,rgba(4,8,20,.95) 0,rgba(4,8,20,.8) 22%,rgba(4,8,20,0) 40%)}
-  .box{position:absolute;left:52px;right:52px;bottom:40px;display:flex;align-items:center;gap:30px;text-shadow:0 4px 20px rgba(0,0,0,.7)}
-  img{width:148px;height:148px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))}
-  .t{font-size:82px;line-height:.98;font-weight:900;font-style:italic;letter-spacing:-2px}.t span{color:#ffd04a}
-  .tag{font-size:28px;font-weight:600;margin-top:10px;color:#e8eef8}
+  .scrim{position:absolute;inset:0;background:linear-gradient(0deg,rgba(4,8,20,.85) 0,rgba(4,8,20,0) 22%)}
+  img{position:absolute;left:310px;top:8px;width:660px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.4))}
+  .tag{position:absolute;left:0;right:0;bottom:26px;text-align:center;font-size:30px;font-weight:700;text-shadow:0 3px 14px rgba(0,0,0,.8)}
 </style><div class="bg"></div><div class="scrim"></div>
-<div class="box"><img src="${icon()}"><div><div class="t">Prime Time <span>Baseball</span></div><div class="tag">Baseball in your browser, presented like a TV broadcast.</div></div></div>`;
+<img src="${svg('logo.svg')}"><div class="tag">Baseball in your browser, presented like a TV broadcast.</div>`;
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -39,10 +37,8 @@ const banner = (frame) => `<!doctype html><meta charset="utf-8"><style>
     await page.waitForTimeout(400);
   }
 
-  let p = await game({ time: 'night' }); await sweep(p, 7.4);
-  // behind the banner: the city from over the field, without the scoreboard, which the title would half cover
-  await p.evaluate(() => window.__baseball.scene.traverse((o) => { if (o.geometry?.parameters?.width === 32 && o.geometry.parameters.height === 15) o.parent.visible = false; }));
-  await p.waitForTimeout(400);
+  // behind the logo: Northside Grounds in Chicago by day
+  let p = await game({ time: 'day', home: 'lynx' }); await sweep(p, 5.6);
   const frame = 'data:image/png;base64,' + (await p.screenshot()).toString('base64');
   await p.context().close();
   p = await game({ human: 'away', time: 'dusk', home: 'gulls' }); await save(p, 'batting'); await p.context().close();
@@ -67,7 +63,7 @@ const banner = (frame) => `<!doctype html><meta charset="utf-8"><style>
   }
   const b = await browser.newPage();
   await b.setViewportSize({ width: 180, height: 180 });
-  await b.setContent(`<body style="margin:0;background:#0a1020"><img width="180" height="180" src="${icon()}">`); await b.waitForTimeout(200);
+  await b.setContent(`<body style="margin:0;background:#0a1020"><img width="180" height="180" src="${svg('icon.svg')}">`); await b.waitForTimeout(200);
   await b.screenshot({ path: path.join(ROOT, 'public/apple-touch-icon.png') });
   console.log(`errors: ${errors.join('; ') || 'none'}`);
   await close();
