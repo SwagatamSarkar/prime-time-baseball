@@ -1,4 +1,4 @@
-# Prime Time Baseball v0.35.2
+# Prime Time Baseball v0.36.0
 
 ![Prime Time Baseball: baseball in your browser, presented like a TV broadcast](docs/banner.jpg)
 
@@ -90,7 +90,7 @@ On a phone, drag anywhere to aim and press the big button with the other thumb. 
 United States, Japan, Dominican Republic, Venezuela, Cuba, Mexico, Puerto Rico, South Korea, Chinese Taipei, Canada, Netherlands, Italy, Australia, Panama, Colombia and Great Britain. The players are invented.
 
 ## Where it stands
-Being upgraded one step at a time ([roadmap](docs/Baseball%20roadmap.md)). Done: the rules engine, new figures for every player, cameras and phone controls, depth (steals, bunts, pinch hitters, pitching changes), 30 clubs, a view of its own for every park, the international competitions, TV graphics, the new menu, help for new players, and sound and calls. Next: fixes (small players after a hit, too many inside-the-park home runs and errors, the home run camera at deeper parks), then a freeze. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+Being upgraded one step at a time ([roadmap](docs/Baseball%20roadmap.md)). Done: the rules engine, new figures for every player, cameras and phone controls, depth (steals, bunts, pinch hitters, pitching changes), 30 clubs, a view of its own for every park, the international competitions, TV graphics, the new menu, help for new players, and sound and calls. Next: fixes (small players after a hit, the home run camera at deeper parks), then a freeze. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
 
 The sound was approved by ear. Not yet verified on real devices: frame rate on a phone since the new figures and parks, touch feel, and how the menu, fly-over and lesson look in motion.
 

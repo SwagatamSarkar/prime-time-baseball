@@ -45,7 +45,7 @@ import { loadCup, saveCup, nextFixture, record } from './modes/cup.js';
 import { simFixture } from './modes/cupsim.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
-const BUILD = '0.32.0';
+const BUILD = '0.36.0';
 const $ = (id) => document.getElementById(id);
 const canvas = $('c'), ov = $('ov'), octx = ov.getContext('2d');
 let renderer;

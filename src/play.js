@@ -15,6 +15,8 @@ const FOUL_BOUNDS = { zMax: 14, zMin: -118, xMax: 52 };
 const BUNT_DELAY = 0.45;                      // the bunter gets out of the box a little later than a hitter
 const BUNT_PICKUP = [0.35, 0.75];              // a slow ball has to be gathered and the feet set: at least this, plus up to this
 const BUNT_SURE = 0.35;
+const BATTER_HOME = 0.8;                        // the batter is held at third unless he would beat the throw home by this much more
+const OUTFIELD_DEPTH = 20;                      // metres from the nearest base beyond which the ball is still to be got in
 const PLAY_CAP = 40;                           // seconds; a play that has not finished by then is closed out (it should never happen)
 
 export const inFoulBounds = (x, z) => z <= FOUL_BOUNDS.zMax && z >= FOUL_BOUNDS.zMin && Math.abs(x) <= FOUL_BOUNDS.xMax + Math.max(0, -z) * 0.6;
@@ -169,8 +171,8 @@ function tryField(play) {
   const f = near, air = ball.state === 'air' && ball.y > 0.25 && ball.bounces === 0, dh = nd, e = play.diff.error || 1;
   const sp = ballSpeed(ball);
   let p;
-  if (air) p = 0.995 - (1 - f.hands) * 0.12 * e - Math.max(0, dh - 0.5) * 0.55 * e - (ball.y > 2.5 ? 0.06 : 0) - clamp((sp - 38) / 120, 0, 0.06) * e;
-  else p = 1 - (1 - f.hands) * 0.22 * e - clamp((sp - 26) / 120, 0, 0.05) * e - Math.max(0, dh - 0.6) * 0.15 * e;
+  if (air) p = 0.995 - (1 - f.hands) * 0.10 * e - Math.max(0, dh - 0.5) * 0.55 * e - (ball.y > 2.5 ? 0.06 : 0) - clamp((sp - 38) / 120, 0, 0.06) * e;
+  else p = 1 - (1 - f.hands) * 0.19 * e - clamp((sp - 26) / 120, 0, 0.05) * e - Math.max(0, dh - 0.6) * 0.15 * e;
   if (play.firstTouchT === null) { play.firstTouchT = play.t; play.firstFielder = f.pos; }
   if (play.rnd() < clamp(p, 0.3, 0.995)) {
     f.dive = dh > 0.8 && !(play.bunt && !air) ? 0.7 : 0; ball.state = 'held';   // a bunt is picked up, not dived on ball.vx = ball.vy = ball.vz = 0;
@@ -252,7 +254,7 @@ function decideRunners(play) {
     else if (fly) go = false;
     else if (forced) go = !blocked;
     else if (play.bunt && !play.caught && !r.isBatter && r.base === r.start && r.start < 3) go = !blocked;   // the runners go up one on a bunt
-    else go = !blocked && tRun + (play.caught ? 0.15 : 0.25) < threat;
+    else go = !blocked && tRun + (play.caught ? 0.15 : 0.25) + (r.isBatter && X === 4 ? BATTER_HOME : 0) < threat;
     if (atBase) { r.state = go ? 'run' : 'hold'; }
     else if (r.state === 'run' || r.state === 'back') {
       if (go || r.s - r.base > 0.5 || retreatTaken(play.R, r)) r.state = 'run';
@@ -314,6 +316,15 @@ function chooseThrow(play, f) {
   return best;
 }
 
+/**
+ * With nobody to get out, a fielder far from the infield still gets the ball in, to second base. Holding it would let the
+ * runners circle the bases. 0 when nobody is running or the ball is already in.
+ */
+function returnThrow(play, f) {
+  if ([1, 2, 3, 4].some((X) => dist(f.x, f.z, ...baseXZ(X)) < OUTFIELD_DEPTH)) return 0;
+  return play.R.some((r) => r.state === 'run') ? 2 : 0;
+}
+
 function receiverFor(play, X, thrower) {
   const bp = baseXZ(X);
   let best = null, bd = Infinity;
@@ -338,6 +349,7 @@ function throwBall(play, f, X) {
   const beats = !!target && d / f.arm < target.delay + (X - target.s) / target.speed;
   play.thrown = { beats, t0: play.t, dur, from: [f.x, 1.7, f.z], to: [bp[0] + off[0], bp[1] + off[1]], base: X, rcv: play.F.indexOf(rcv), wild, arc: clamp(d * 0.05, 0.1, 5) };
   ball.state = 'thrown'; f.has = false; f.throwing = 0.35; play.holder = -1;
+  for (const x of play.F) x.prevD = 99;          // how near anyone was to the ball before it was thrown says nothing about it now
   play.events.push({ t: play.t, type: 'throw', from: f.pos, base: X, wild });
   rcv.cover = X;
   play.lastThrowT = play.t;
@@ -383,8 +395,8 @@ function stepHolder(play) {
     if (r.state !== 'out' && !onBase && dist(f.x, f.z, rx, rz) < 1.1) recordOut(play, r, 'tag', false, f);
   }
   if (play.t >= (f.release || 0) && f.throwing <= 0 && !play.over) {
-    const c = chooseThrow(play, f);
-    if (c) throwBall(play, f, c.X);
+    const c = chooseThrow(play, f), X = c ? c.X : returnThrow(play, f);
+    if (X) throwBall(play, f, X);
   }
 }
 

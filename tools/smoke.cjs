@@ -51,7 +51,7 @@ const OUT = outDir('smoke'), problems = [];
     if (!swung) throw new Error('Space did not swing');
   });
   await step('replay', async () => {
-    await start({ human: 'none' });
+    await start({ human: 'none', seed: 10 });   // a short first play: without a GPU a long one takes minutes to watch twice
     // R does nothing until a ball has been put in play and that recording has ended
     await until(() => window.__baseball.state === 'replay' || (window.__baseball.replay(), false));
     await page.keyboard.press('r');
