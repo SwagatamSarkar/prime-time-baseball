@@ -46,7 +46,7 @@ function measure() {
       for (const f of await page.evaluate(measure)) found.add(`${size} ${screen}: ${f}`);
       console.log('•', size, screen);
     };
-    const start = (human) => page.evaluate((o) => window.__baseball.start(o), { away: 'coyotes', home: 'gulls', innings: 3, seed: 7, human });
+    const start = (human, seed = 7) => page.evaluate((o) => window.__baseball.start(o), { away: 'coyotes', home: 'gulls', innings: 3, seed, human });
     // the caption and the player card come and go; show both, so they are judged every time
     const cards = () => page.evaluate(() => {
       const cap = document.getElementById('cap'), lower = document.getElementById('lower');
@@ -76,7 +76,7 @@ function measure() {
       await check(screen);
     }
     // a replay: the REPLAY tag must not sit on a button
-    await start('none');
+    await start('none', 10);   // a short first play
     await page.waitForFunction(() => window.__baseball.state === 'replay' || (window.__baseball.replay(), false), null, { timeout: SLOW, polling: 100 });
     await cards();
     await check('replay');
