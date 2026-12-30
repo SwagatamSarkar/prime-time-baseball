@@ -1,4 +1,4 @@
-# Prime Time Baseball v0.37.0
+# Prime Time Baseball v0.38.0
 
 ![Prime Time Baseball: baseball in your browser, presented like a TV broadcast](docs/banner.jpg)
 
@@ -72,6 +72,7 @@ Put the gold ring on the ball and press **just before** it arrives: the bat take
 | N | bullpen: change pitcher (when you pitch; after three batters) |
 | Mouse, WASD, arrows or drag | aim |
 | O | sim inning: the computer plays the rest of the half-inning for both sides (also the Sim inning button, tapped twice); Space, Esc or Stop ends it after the pitch in progress |
+| L | time of day: day, twilight, night (on a phone, the button under Menu) |
 | C | change camera (behind the plate, centre field, close) |
 | R | replay the last ball in play |
 | M | sound on or off |

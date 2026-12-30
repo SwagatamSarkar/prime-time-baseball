@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.38.0: change the time of day (Dec 30, 2026)
+- **L**, or **Time** in the pause menu, changes between day, twilight and night during a game. Only the picture changes; a copied game link keeps the hour you are on.
+- Play is unchanged: fingerprints match.
+- Not verified: a real phone or GPU (the park is rebuilt on each change, which may pause a slow phone briefly).
+
 ## 0.37.0: sim inning (Dec 30, 2026)
 - **Sim inning** (button by Camera and Menu, or O): the computer plays the rest of the half-inning for both sides, on the same simulation as a watched game, with a score card and nothing else drawn or heard. It takes a second or two, then the between-innings break plays. Space, Esc or Stop ends it after the pitch in progress. The button needs a second tap.
 - Both sides are played at the chosen difficulty's computer level, and the computer may pinch hit or change pitchers for your side. A simmed game counts in your record and in a series or cup.
