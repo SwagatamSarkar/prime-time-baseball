@@ -71,7 +71,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 
 ## Where things stand
 - Engine v0.24.0. Simulation build `0.36.0` (0.36.0 was the last change to play). CI: `.github/workflows/checks.yml`; `gate` takes about 4 minutes.
-- Branch protection on `main` was not set on Dec 28: see "Repository settings" in `DEPLOY.md`.
+- Branch protection on `main` is still not set (checked Dec 30): see "Repository settings" in `DEPLOY.md`.
 - Known faults are in `PROJECT_STATE.md`. `tools/mobile.known.json` is empty: keep it so.
 
 ## Working notes

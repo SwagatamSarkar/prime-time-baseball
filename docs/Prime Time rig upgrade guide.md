@@ -1,5 +1,7 @@
 # Upgrading the shared figure rig: detail and animation
 
+**Kept for the record:** advice written on Dec 28, before the figures were built. The current state is in [HANDOFF.md](../HANDOFF.md) and the order of work in [the roadmap](Baseball%20roadmap.md).
+
 Based on reading the engine's `figure/rig.js` and `figure/body.js`, cricket's `src/players/`, and
 tennis's notes. Updated Dec 28, 2026 for engine v0.22.0. Code and docs only; nothing was judged on screen.
 

@@ -1,5 +1,7 @@
 # Prime Time Baseball: flagship plan v2
 
+**Kept for the record:** the plan as written on Dec 27 and 28. The current state is in [HANDOFF.md](../HANDOFF.md) and the order of work in [the roadmap](Baseball%20roadmap.md).
+
 Dec 27, 2026 · @Swagatam Sarkar
 
 Baseball gets play, depth, figures and sound, then freezes. Full figure work starts only after you approve a sample in the match view. This replaces the Dec 25 plan.
