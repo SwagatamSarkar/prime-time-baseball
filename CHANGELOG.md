@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.35.2: a replay no longer freezes the game (Dec 30, 2026)
+- **Fixed:** a replay left to finish on its own stopped the screen updating. Ending it early with R or the button was not affected. The fault dates from the first version.
+- The browser check now lets one replay play out, and has 20 minutes on CI instead of 12.
+- Play is unchanged.
+- Not verified: on a real device.
+
 ## 0.35.1: left-handers throw left-handed (Dec 30, 2026)
 - A left-handed pitcher is now the same figure mirrored: throwing arm, glove, stance and stride. Before, the ball left from the left side while the figure threw right-handed.
 - Play is unchanged: fingerprints match.
