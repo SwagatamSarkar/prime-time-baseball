@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.32.0: a league, a world, and a new menu (Dec 29, 2026)
+- **Menu:** a splash screen, home tiles, a match setup screen with club cards, a ballpark picker with painted cards, search and filters, a fly-down map to the picked city, and separate Settings and How to play screens.
+- **International:** 16 national teams with their own names and kits, a tour series (best of 3 or 5), an 8-nation knockout and a 16-nation World Cup. A competition is saved on the device; a game left half way records nothing.
+- **League:** 30 fictional clubs and 30 parks. The daily game still draws from the first 14 clubs.
+- **TV graphics:** a bottom score bar, player cards, exit speed, launch angle and distance, the matchup and a final card with the top bat and arm.
+- **Camera:** the centre-field TV view is back as a third setting. Behind the plate stays the default.
+- **Fixed:** the final card was timed to appear about 53 minutes after the game ended. Small parks could build seats with no position.
+- Game links and the daily game now carry build 0.32.0, so today's daily game differs from the one in 0.31.0 and an older link says it was made by another version.
+- Fingerprints: new entries for the new clubs only.
+- Not verified: frame rate on a real phone or laptop GPU, sound, the feel of touch, and how the menu, map and graphics look in motion. The 15 new parks use plain backdrops. The map outlines of the United States and Canada are rough.
+
 ## 0.31.0: Bayfront and Northside, parks of their own (Dec 29, 2026)
 - **Bayfront Park:** a brick arcade with seats on top in right, low seats in centre, and across the water the grey suspension bridge with the East Bay hills, port cranes, boats and palms.
 - **Northside Grounds:** a leaf-covered wall with no ads on it, open bleachers, the tall green scoreboard with its clock and flags, brick flats with seats on their roofs, a church tower, the lake and the downtown towers far off.

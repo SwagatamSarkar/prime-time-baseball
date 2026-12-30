@@ -34,9 +34,12 @@ import { pressureOf, Momentum } from './pressure.js';
 import { controlsHint, swingCue, swingFeedback } from './coach.js';
 import { stealFrom } from './steal.js';
 import { staminaFor, tiredness, tiredWord } from './bullpen.js';
+import { createMenu } from './menu.js';
+import { loadCup, saveCup, nextFixture, record } from './modes/cup.js';
+import { simFixture } from './modes/cupsim.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
-const BUILD = '0.28.0';
+const BUILD = '0.32.0';
 const $ = (id) => document.getElementById(id);
 const canvas = $('c'), ov = $('ov'), octx = ov.getContext('2d');
 let renderer;
@@ -80,7 +83,7 @@ let cfg = { ...DEFAULTS };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('baseball-cfg') || '{}')); } catch { /* storage may be off */ }
 const saveCfg = () => { try { localStorage.setItem('baseball-cfg', JSON.stringify(cfg)); } catch { /* storage may be off */ } };
 for (const k of Object.keys(DEFAULTS)) { const v = params.get(k); if (v !== null) cfg[k] = k === 'innings' || k === 'volume' ? Number(v) : v; }
-if (!teamById(cfg.away) || cfg.away === cfg.home) cfg.away = DEFAULTS.away;
+if (cfg.away === cfg.home || !!teamById(cfg.away).nation !== !!teamById(cfg.home).nation) { cfg.away = DEFAULTS.away; cfg.home = DEFAULTS.home; }
 
 // ------------------------------------------------------------ state
 let state = 'menu', m = null, game = null, parkView = null, park = null, look = null, weather = 'clear', time = 'day';
@@ -336,19 +339,22 @@ function onOver(e) {
   const wt = m.teams[w];
   bc.banner(`${wt.nick} win!`, 'big', 3000); sound.sting('close'); sound.cheer(1); sound.organ();
   director.cut('final'); mood.hit(w === 'home' ? 'bigA' : 'bigB');
+  // a cup game is written down now, so leaving early cannot lose it
+  const tag = game.cup, cup = tag ? recordCup(tag, { home: m.g.score.home, away: m.g.score.away }) : null;
   const link = location.origin + location.pathname + linkFor({ seed: game.seed, build: BUILD, away: m.opts.away, home: m.opts.home, innings: m.opts.innings, park: park.id, time, weather });
   setTimeout(() => {
     if (state !== 'over') return;
-    $('over').style.display = 'flex'; overShown = true;
+    $('over').style.display = 'flex'; overShown = true; HUD.forEach((id) => { $(id).style.visibility = 'hidden'; }); bc.hidePitchInfo();
     $('overCard').innerHTML = `<span class="live" style="background:#b0182e;padding:2px 12px;border-radius:4px;font-weight:900;letter-spacing:.2em;font-size:14px">FINAL</span><div class="final-row">${[away, home].map((t, i) => `<div style="background:${hex(t.colors.primary)};color:${inkOn(t.colors.primary)};border-color:${hex(t.colors.secondary)}"><span>${esc(t.abbr)}</span><span>${m.g.score[i ? 'home' : 'away']}</span></div>`).join('')}</div><h2 style="margin:0;color:var(--dim);font-weight:500">${esc(teamName(wt))} win at ${esc(park.name)}, ${esc(park.city)}</h2>${bc.linescore(m)}
       <div class="leaders">${box.leaders().map((l) => `<div><small>${esc(l.title)}</small><b>${esc(l.name)}</b> ${esc(l.line)}</div>`).join('')}</div>
       <div class="note">Strikeouts ${m.stats.strikeouts.away + m.stats.strikeouts.home} · Walks ${m.stats.walks.away + m.stats.walks.home} · Home runs ${m.g.hrs.away + m.g.hrs.home} · ${esc(TIME_LABEL[time])}, ${esc(WEATHER_LABEL[weather].toLowerCase())}</div>
-      <div class="row"><button class="big" id="again" type="button">Rematch</button><button class="big alt" id="newg" type="button">New game</button><button class="big alt" id="copy" type="button">Copy game link</button><button class="big alt" id="tomenu" type="button">Menu</button></div><div class="note" id="overNote"></div>`;
-    $('again').onclick = () => startGame({ ...game, seed: randomSeed(), kind: 'random' });
-    $('newg').onclick = () => startGame({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }) });
+      <div class="row">${tag ? '<button class="big" id="cupNext" type="button">Continue</button><button class="big alt" id="tomenu" type="button">Menu</button>' : `<button class="big" id="again" type="button">Rematch</button><button class="big alt" id="newg" type="button">New game</button><button class="big alt" id="copy" type="button">Copy game link</button><button class="big alt" id="tomenu" type="button">Menu</button>`}</div><div class="note" id="overNote"></div>`;
+    if (tag) { $('cupNext').onclick = () => { menu.openCup(tag.kind); toMenu('cup'); }; $('tomenu').onclick = () => toMenu('home'); if (!cup) $('overNote').textContent = 'This result was not added to the competition.'; return; }
+    $('again').onclick = () => begin({ ...game, seed: randomSeed(), kind: 'random' });
+    $('newg').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }) });
     $('tomenu').onclick = toMenu;
     $('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('overNote').textContent = 'Link copied. It opens this exact game: same teams, park, hour and weather, same seed.'; } catch { $('overNote').textContent = link; } };
-  }, dur(3200) * 1000);
+  }, dur(3.2) * 1000);
 }
 
 // ------------------------------------------------------------ replays
@@ -433,7 +439,7 @@ function cycleCamera() { const list = Object.keys(CAMERAS); st.camera = list[(li
 function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = mu ? 'Muted' : 'Sound'; }
 function togglePause() { if (state === 'menu' || state === 'over' || benchOpen()) return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; sound.hush(paused); }
 $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
-$('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; toMenu(); };
+$('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; if (game?.cup) { menu.openCup(game.cup.kind); toMenu('cup'); } else toMenu(); };
 
 // The bench and the bullpen: one panel, and the game waits while it is open.
 const benchOpen = () => $('benchPanel').style.display === 'flex';
@@ -580,50 +586,7 @@ function zone(g, dpr, color) {
 }
 function cross(g, x, y, r) { g.lineWidth = 2.5; g.strokeStyle = '#4cc3ff'; g.beginPath(); g.arc(x, y, r, 0, 7); g.moveTo(x - r * 1.6, y); g.lineTo(x + r * 1.6, y); g.moveTo(x, y - r * 1.6); g.lineTo(x, y + r * 1.6); g.stroke(); }
 
-// ------------------------------------------------------------ the menu
-const seg = (id, label, items) => `<div class="seg" role="group" aria-label="${label}"><span>${label}</span><div>${items.map(([v, t]) => `<button type="button" data-k="${id}" data-v="${v}" class="${String(v) === String(cfg[id]) ? 'on' : ''}" aria-pressed="${String(v) === String(cfg[id])}">${esc(t)}</button>`).join('')}</div></div>`;
-const opt = (id, label, items, value) => `<label>${label}<select id="o_${id}">${items.map(([v, t, g]) => `<option value="${v}" ${String(v) === String(value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
-function teamItems() { return TEAMS.map((t) => [t.id, `${t.city} ${t.nick} (${t.level === 'major' ? 'Major' : LEVELS[t.level]})`]); }
-function renderMenu() {
-  const parks = [['home', "Home team's park"], ...PARKS.map((p) => [p.id, `${p.name} — ${p.city}, ${p.st} (${LEVELS[p.level]})`])];
-  $('teams').innerHTML = [opt('away', 'Away team', teamItems(), cfg.away), '<b class="at">at</b>', opt('home', 'Home team', teamItems(), cfg.home)].join('');
-  $('quick').innerHTML = [
-    seg('innings', 'Length', [[3, '3 innings'], [9, '9 innings']]), seg('difficulty', 'Difficulty', Object.entries(DIFFICULTY).map(([k, v]) => [k, v.label])),
-    seg('human', 'You play', [['home', 'Home'], ['away', 'Away'], ['both', 'Two players']]),
-  ].join('');
-  $('opts').innerHTML = [
-    opt('park', 'Ballpark', parks, cfg.park),
-    opt('time', 'Time of day', [['auto', "Park's usual"], ...TIMES.map((t) => [t, TIME_LABEL[t]])], cfg.time), opt('weather', 'Weather', [['auto', 'Typical for the city'], ...WEATHERS.map((w) => [w, WEATHER_LABEL[w]])], cfg.weather),
-    opt('assist', 'Batting', [['full', 'Full aim (ring + timing)'], ['timing', 'Timing assist (easier)']], cfg.assist),
-    opt('camera', 'Camera', [['broadcast', 'Broadcast (behind the plate)'], ['tv', 'TV (centre field)'], ['gameplay', 'Gameplay (close)']], cfg.camera), opt('cuts', 'Cutscenes', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], cfg.cuts),
-    opt('graphics', 'Graphics', [['auto', 'Auto (High on a computer, Low on a phone)'], ['low', 'Low'], ['standard', 'Standard'], ['high', 'High (most detail)']], cfg.graphics),
-    opt('speech', 'Announcer voice', [['off', 'Captions only'], ['on', 'Speak (browser voice)']], cfg.speech),
-    opt('why', 'Explain calls', [['surprising', 'Surprising only'], ['all', 'All'], ['off', 'Off']], cfg.why),
-    opt('tips', 'Suggested plays', [['auto', 'On for Rookie'], ['on', 'On'], ['off', 'Off']], cfg.tips),
-    opt('hints', 'Control hints', [['on', 'On'], ['off', 'Off']], cfg.hints), opt('ring', 'Swing timing ring', [['auto', 'On for Rookie and Pro'], ['on', 'On'], ['off', 'Off']], cfg.ring),
-    `<label>Volume<select id="o_volume">${[0, 25, 50, 80, 100].map((v) => `<option value="${v}" ${v === Number(cfg.volume) ? 'selected' : ''}>${v}%</option>`).join('')}</select></label>`,
-  ].join('');
-  for (const k of Object.keys(DEFAULTS)) { const el = $('o_' + k); if (el) el.onchange = () => { cfg[k] = ['innings', 'volume'].includes(k) ? Number(el.value) : el.value; if (cfg.away === cfg.home) { cfg[k === 'home' ? 'away' : 'home'] = TEAMS.find((t) => t.id !== cfg[k]).id; renderMenu(); } saveCfg(); if (k === 'graphics') { location.reload(); return; } venueCard(); schedulePreview(); }; }   // the renderer and figures are built at load
-  for (const b of $('quick').querySelectorAll('button')) b.onclick = () => { const k = b.dataset.k; cfg[k] = k === 'innings' ? Number(b.dataset.v) : b.dataset.v; saveCfg(); renderMenu(); $('quick').querySelector(`[data-k="${k}"][data-v="${b.dataset.v}"]`).focus(); };
-  venueCard(); matchCard();
-}
-/** The two clubs, rated out of five from their rosters. */
-function matchCard() {
-  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
-  const side = (id) => {
-    const t = teamById(id), r = rosterOf(t), c = '#' + t.colors.primary.toString(16).padStart(6, '0'), c2 = '#' + t.colors.secondary.toString(16).padStart(6, '0');
-    const stars = (v) => { const n = Math.max(1, Math.min(5, Math.round((v - 0.3) * 10))); return `<i aria-label="${n} of 5">${'●'.repeat(n)}<s>${'●'.repeat(5 - n)}</s></i>`; };
-    const p = r.pitcher;
-    return `<div class="club" style="border-color:${c2};background:linear-gradient(135deg,${c}ee,${c}66)"><span class="abbr">${esc(t.abbr)}</span><b>${esc(t.nick)}</b>
-      <dl><dt>Contact</dt><dd>${stars(mean(r.lineup.map((x) => x.contact)))}</dd><dt>Power</dt><dd>${stars(mean(r.lineup.map((x) => x.power)))}</dd><dt>Pitching</dt><dd>${stars(mean([p.velocity, p.control, p.movement]))}</dd></dl>
-      <small>${esc(p.name)} starts</small></div>`;
-  };
-  $('match').innerHTML = side(cfg.away) + side(cfg.home);
-}
-function venueCard() {
-  const p = pickPark(cfg), t = timeFor(p, cfg.time), w = cfg.weather === 'auto' ? Object.keys(p.climate).sort((a, b) => p.climate[b] - p.climate[a])[0] : cfg.weather;
-  $('venue').innerHTML = `<b>${esc(p.name)}</b><span>${esc(p.city)}, ${esc(p.st)} · ${esc(LEVELS[p.level])} · ${esc(TIME_LABEL[t])} · ${esc(cfg.weather === 'auto' ? 'usually ' + WEATHER_LABEL[w].toLowerCase() : WEATHER_LABEL[w])} · left line ${Math.round(p.fence.d[0] * 3.281)} ft, centre ${Math.round(p.fence.d[2] * 3.281)} ft, right line ${Math.round(p.fence.d[4] * 3.281)} ft</span>`;
-}
+// ------------------------------------------------------------ the menu's live view of the park
 function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(buildPreview, 180); }
 async function buildPreview() {
   if (state !== 'menu') return;   // a game started before this delayed redraw: it must not replace the park or hide the players
@@ -631,14 +594,28 @@ async function buildPreview() {
   park = p; time = timeFor(p, cfg.time); weather = wx; look = lookFor(time, weather);
   stage.group.visible = false; buildScene(p, teamById(cfg.home), teamById(cfg.away), 1); mood = mood || new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {} });
 }
-function toMenu() { closeBench();
+const HUD = ['bug', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal', 'bunt', 'pinch', 'pen'];
+function toMenu(next) { closeBench();
   go('menu'); m = null; $('radar').classList.remove('show'); scenes = []; rplay = null; $('over').style.display = 'none'; $('bumper').className = ''; bc.hidePitchInfo(); $('picker').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
-  ['bug', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal', 'bunt', 'pinch', 'pen'].forEach((id) => { $(id).style.visibility = 'hidden'; });
-  $('menu').style.display = 'flex'; renderMenu(); schedulePreview();
+  HUD.forEach((id) => { $(id).style.visibility = 'hidden'; });
+  $('menu').style.display = 'flex'; menu.open(typeof next === 'string' ? next : menu.screen === 'splash' ? 'splash' : 'home'); schedulePreview();
 }
-function showHud() { ['bug', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal', 'bunt', 'pinch', 'pen'].forEach((id) => { $(id).style.visibility = 'visible'; }); }
+function showHud() { HUD.forEach((id) => { $(id).style.visibility = 'visible'; }); }
 const begin = (setup) => { showHud(); startGame(setup); };
-$('play').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }) });
+/** A game of a series or a cup: the person has the side that is their nation, at the home side's ground. */
+function playCup(cup, f) {
+  begin({ ...randomGame({ away: f.away, home: f.home, innings: cup.innings }), park: teamById(f.home).park, human: f.home === cup.user ? 'home' : 'away', cup: { kind: cup.kind, id: f.id } });
+}
+/** Writes a finished cup game down and plays the rest of the round. Returns the competition, or null if this was not its game. */
+function recordCup(tag, score) {
+  const cup = loadCup(localStorage, tag.kind);
+  if (!cup || nextFixture(cup)?.id !== tag.id) return null;
+  const next = record(cup, tag.id, score, simFixture);
+  saveCup(localStorage, tag.kind, next); return next;
+}
+const menu = createMenu({ $, cfg, saveCfg, preview: schedulePreview, playCup });
+const quick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }) });
+$('play').onclick = quick; $('playSetup').onclick = quick;
 $('daily').onclick = () => { const d = dailyGame(dateKey(), BUILD); begin({ ...d, human: cfg.human }); };
 $('watch').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }), human: 'none' });
 $('random').onclick = () => { const a = TEAMS[(Math.random() * TEAMS.length) | 0]; let h = TEAMS[(Math.random() * TEAMS.length) | 0]; if (h === a) h = TEAMS[(TEAMS.indexOf(a) + 1) % TEAMS.length]; begin({ ...randomGame({ away: a.id, home: h.id, innings: cfg.innings }), park: undefined }); };
@@ -733,12 +710,13 @@ const note = $('menuNote');
 if (linked) {
   if (linked.away) cfg.away = linked.away; if (linked.home) cfg.home = linked.home; cfg.innings = linked.innings;
   note.textContent = shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD);
-  $('play').textContent = 'Play shared game'; $('play').onclick = () => begin({ ...linked, kind: 'shared' });
+  $('play').querySelector('b').textContent = 'Play shared game'; $('play').onclick = () => begin({ ...linked, kind: 'shared' });
 }
 window.__baseball = {
   get m() { return m; }, get state() { return state; }, stage, director, cfg, scenes: () => scenes, camera, scene, renderer,
   lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), skip: () => skipScene(), replay: startReplay, step(n = 1) { if (m) { for (let i = 0; i < n; i++) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); } } },
 };
-renderMenu(); buildPreview(); toMenu();
+buildPreview(); toMenu();
+if (linked) menu.go('home');
 if (params.get('autostart')) setTimeout(() => $(params.get('autostart') === 'watch' ? 'watch' : 'play').click(), 400);
 requestAnimationFrame(frame);

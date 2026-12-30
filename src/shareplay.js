@@ -2,12 +2,12 @@
 // seed come from the engine; this file only decides what a baseball link carries (the seed, the build, the teams, the length).
 import { randomSeed } from '@prime-time/engine/core/rng.js';
 import { dateKey, dailySeed, makeShareHash, readShareParams, shareNote } from '@prime-time/engine/modes/share.js';
-import { TEAMS } from './teams.js';
+import { TEAMS, NATIONS } from './teams.js';
 
 export const SHARE_KEY = 'baseball';
-const ids = TEAMS.map((t) => t.id);
+const ids = [...TEAMS, ...NATIONS].map((t) => t.id);
 // the daily game keeps drawing from the first fourteen clubs, so adding a club does not change which game a day gets
-const daily = ids.slice(0, 14);
+const daily = TEAMS.slice(0, 14).map((t) => t.id);
 const pick = (seed, salt) => daily[(seed >>> (salt * 3)) % daily.length];
 
 /** Today's game: the same two teams, park and length for everyone on the same date and build. */

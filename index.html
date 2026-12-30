@@ -113,37 +113,66 @@
     @media (pointer:fine) and (min-width:900px) and (min-height:501px){body #cap{bottom:auto;top:12px}body #coach{bottom:auto;top:56px;max-width:min(520px,calc(100vw - 480px))}}
     #why{left:14px;top:calc(max(12px,env(safe-area-inset-top)) + 56px);max-width:250px;background:#05080dcc;border-left:4px solid var(--gold);border-radius:4px;padding:7px 10px;font-size:13px;line-height:1.35;opacity:0;transition:opacity .25s}
     #why.show{opacity:1}
-    #o_why,#o_tips{min-height:44px}
-    #tools{left:14px;top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;pointer-events:auto;opacity:.9}
+        #tools{left:14px;top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;pointer-events:auto;opacity:.9}
     #tools button{padding:6px 10px;font-size:12px}
     /* ---- menu */
     .panel{position:fixed;inset:0;display:none;align-items:safe center;justify-content:center;overflow:auto;padding:18px;box-sizing:border-box;background:linear-gradient(100deg,#05080dee 0,#05080dcc 45%,#05080d55 100%)}
     .card{width:min(760px,100%);display:flex;flex-direction:column;gap:12px}
-    #menu .card>*{flex:none}
+    #menu{font-family:var(--tv)}#menu .card{width:min(900px,100%)}#menu .card>*{flex:none}
+    #menu section{display:flex;flex-direction:column;gap:12px;animation:rise .35s cubic-bezier(.2,.9,.2,1)}#menu section[hidden]{display:none}
+    #menu section>*{flex:none}
+    #menu header{display:flex;align-items:center;gap:12px}#menu header h2{margin:0;font-size:28px;text-transform:uppercase;letter-spacing:.05em}
+    .back{min-height:44px;min-width:72px}
+    .splash{min-height:calc(100vh - 60px);min-height:calc(100dvh - 60px);justify-content:flex-end;align-items:center;text-align:center;padding-bottom:6vh;box-sizing:border-box}
+    .load{width:min(320px,70vw);height:5px;border-radius:3px;background:#fff2;overflow:hidden}.load i{display:block;height:100%;background:var(--gold);animation:load 1.2s ease-out forwards}@keyframes load{from{width:0}to{width:100%}}
+    .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+    button.tile{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:3px;text-align:left;min-height:84px;padding:12px;background:linear-gradient(160deg,#1f2c46e6,#0b111ce6);border-left:4px solid #ffffff55;transition:transform .15s,border-color .15s}
+    button.tile:hover,button.tile:focus-visible{transform:translateY(-2px);border-color:var(--gold);background:linear-gradient(160deg,#2a3a5c,#111a2b)}
+    button.tile b{font-size:21px;text-transform:uppercase;letter-spacing:.03em}button.tile small{font-weight:400;color:var(--dim);font-size:12px}
+    button.tile.main{grid-column:span 2;background:linear-gradient(135deg,#ffd04a,#f0a818);color:#2a2000;border-color:#fff}button.tile.main small{color:#4a3a00}button.tile.main b{font-size:30px}button.tile.main:hover{background:#ffd04a}
+    button.tile.gold{border-color:var(--gold)}
+    #dayCard{text-align:center}#dayCard .vs-team{padding:8px 16px}#dayCard .vs-team b{font-size:clamp(16px,3vw,28px)}
     .teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end}
     .teams label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em}
     .teams select{width:100%;min-height:44px;background:#1b2535}.teams .at{color:var(--dim);padding-bottom:12px}
     .match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .club{border-left:5px solid;border-radius:8px;padding:10px 12px;display:grid;gap:2px;text-shadow:0 1px 3px #0009}
+    .club{border-left:5px solid;border-radius:8px;padding:10px 12px;display:grid;gap:2px;text-shadow:0 1px 3px #0009;align-content:start}
     .club .abbr{font-size:30px;font-weight:900;letter-spacing:.06em;line-height:1}.club>b{font-size:14px;text-transform:uppercase;letter-spacing:.12em}
     .club dl{display:grid;grid-template-columns:auto 1fr;gap:0 10px;margin:6px 0 2px;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
     .club dd{margin:0}.club dd i{font-style:normal;color:var(--gold);letter-spacing:2px}.club dd s{text-decoration:none;color:#ffffff30}.club small{opacity:.8}
+    .club ul{list-style:none;margin:4px 0;padding:0;font-size:13px}
+    #venue{display:flex;align-items:center;gap:12px;text-align:left;background:var(--glass);border-left:5px solid var(--gold);padding:8px 12px}
+    #venue .scene svg{width:104px;height:58px;border-radius:4px;display:block}#venue b{font-size:19px}#venue span span,#venue>span>span{display:block;color:var(--dim);font-size:13px;font-weight:400}#venue em{margin-left:auto;font-style:normal;color:var(--gold)}
     #quick{display:flex;flex-wrap:wrap;gap:10px 18px}
     .seg>span{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}
     .seg>div{display:flex;flex-wrap:wrap;gap:4px}.seg button{min-height:44px;min-width:44px}
-    details{background:var(--glass);border-radius:8px;padding:0 12px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
-    summary::after{content:"+";margin-left:auto;color:var(--gold);font-size:20px}details[open] summary::after{content:"−"}
-    details .grid,.howto{padding-bottom:12px}
-    .howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.howto h3{margin:0;color:var(--gold);font-size:13px;text-transform:uppercase;letter-spacing:.1em}.howto p{margin:4px 0;font-size:13px}.howto .keys{color:var(--dim);font-size:12px}
+    .seg>em{display:block;font-style:normal;font-size:12px;color:var(--dim);margin-top:4px;max-width:300px}
+    #playSetup{margin-left:auto;min-height:44px}
+    #parkSearch{font:600 16px var(--tv);min-height:44px;border:1px solid #ffffff40;border-radius:8px;padding:0 12px;background:#1b2535;color:#fff;user-select:text;-webkit-user-select:text}
+    .filters{display:flex;flex-wrap:wrap;gap:10px 18px}
+    #parkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:8px}
+    button.park{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px;background:#121b2cee;border:2px solid transparent;min-height:56px}
+    button.park:hover,button.park.on{border-color:var(--gold);background:#1b2740}button.park.on{color:#fff}
+    button.park svg{width:100%;aspect-ratio:16/9;border-radius:4px}button.park b{font-size:17px}button.park span{font-weight:400;font-size:12px;color:var(--dim)}
+    button.park .tags{display:flex;gap:4px;flex-wrap:wrap}button.park .tags i{font-style:normal;background:#ffffff1c;border-radius:3px;padding:1px 6px;color:var(--ink)}
+    #cupBody{display:flex;flex-direction:column;gap:12px}#cupBody h2{margin:4px 0 0;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+    .next{text-align:center;display:grid;gap:6px}.next>span{color:var(--dim);text-transform:uppercase;letter-spacing:.1em;font-size:12px}
+    .champ{text-align:center;border:2px solid;border-radius:8px;padding:16px;background:#121b2cee}.champ span{display:block;color:var(--gold);letter-spacing:.2em;text-transform:uppercase}.champ b{font-size:34px;text-transform:uppercase}
+    ul.games{list-style:none;margin:0;padding:0;display:grid;gap:4px}ul.games li{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;background:#121b2ccc;padding:6px 10px;border-radius:4px}ul.games li span:last-child{text-align:right}ul.games em{font-style:normal;font-weight:800;color:var(--gold)}
+    .chip{display:inline-block;width:6px;height:14px;border-right:3px solid;margin-right:6px;vertical-align:-2px}
+    .pools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px}.pools table{border-collapse:collapse;background:#121b2ccc;font-variant-numeric:tabular-nums;width:100%}
+    .pools caption{text-align:left;font-weight:800;text-transform:uppercase;letter-spacing:.1em;padding:4px 8px}.pools td,.pools th{padding:4px 8px;border-top:1px solid #ffffff1f;text-align:right}.pools td:first-child{text-align:left}.pools tr.thru td:first-child{box-shadow:inset 3px 0 var(--gold)}
+    #menu .vs-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;width:100%}#menu .vs-team{min-width:0;overflow-wrap:anywhere}#menu .vs-at{align-self:center}
+    #mz .ph{display:none}@media (pointer:coarse){#mz .kb{display:none}#mz .ph{display:inline}}
+    details{background:var(--glass);border-radius:8px;padding:0 12px}
+    .howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;background:var(--glass);border-radius:8px;padding:12px}.howto h3{margin:0;color:var(--gold);font-size:13px;text-transform:uppercase;letter-spacing:.1em}.howto p{margin:4px 0;font-size:13px}.howto .keys{color:var(--dim);font-size:12px}
     .card h1{margin:0;font-size:clamp(34px,6vw,58px);letter-spacing:.04em;text-transform:uppercase;line-height:1}
     .card h1 small{display:block;font-size:.3em;letter-spacing:.4em;color:var(--gold);margin-bottom:6px}
     .card .row{display:flex;flex-wrap:wrap;gap:10px}
     .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
     .grid label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em}
-    .grid select{width:100%;text-transform:none;letter-spacing:0;background:#1b2535;font-size:14px}
+    .grid select{width:100%;min-height:44px;text-transform:none;letter-spacing:0;background:#1b2535;font-size:14px}
     button.big{font-size:17px;padding:13px 22px;background:var(--gold);color:#2a2000}button.big.alt{background:#ffffff22;color:#fff}
-    #venue{background:var(--glass);border-left:5px solid var(--gold);padding:8px 12px;border-radius:4px}
-    #venue b{font-size:19px}#venue span{display:block;color:var(--dim);font-size:13px}
     .note{color:var(--dim);font-size:12px}
     #pause .card,#over .card{align-items:center;text-align:center}
     /* ---- phones: every control at least 44 px; the small buttons go to the top, the thumbs' controls to the bottom */
@@ -182,10 +211,10 @@
     /* a phone on its side: Play comes first, and the cards are shorter */
     @media (max-height:500px){
       #menu h1{font-size:28px}#menu h1 small{margin-bottom:2px}
-      #menu .card>*{order:1}#menu .card>h1,#menu .card>.teams,#menu .card>.main{order:0}
-      .club dl{display:none}
+      #dayCard{display:none}button.tile{min-height:60px}.club dl,.club ul{display:none}
     }
-    @media (max-width:520px){.teams{grid-template-columns:1fr}.teams .at{display:none}}
+    @media (max-width:520px){.teams{grid-template-columns:1fr}.teams .at{display:none}.tiles{grid-template-columns:1fr 1fr}button.tile{min-height:72px}}
+    @media (prefers-reduced-motion:reduce){#menu section{animation:none}.load i{animation:none}}
     /* portrait: the radar beside the big button, the pitches in a row above them, the small buttons under the score */
     @media (max-width:640px) and (orientation:portrait){
       #bug{max-width:calc(100vw - 112px);width:calc(100vw - 112px)}.sb-main .sb-cell{flex:1;padding:0 2px}
@@ -227,19 +256,59 @@
   <button id="pen" type="button" title="Bullpen (N)">BULLPEN<small></small></button>
   <div class="hud" id="tools"><button id="bCam" type="button">Camera</button><button id="bRep" type="button">Replay</button><button id="bMute" type="button">Sound</button><button id="bPause" type="button">Menu</button></div>
   <div class="panel" id="menu"><div class="card">
-    <h1><small>Broadcast edition</small>Prime Time Baseball</h1>
-    <div class="teams" id="teams"></div>
-    <div class="match" id="match"></div>
-    <div id="venue"></div>
-    <div id="quick"></div>
-    <div class="row main"><button class="big" id="play" type="button">Play ball</button><button class="big alt" id="daily" type="button">Daily game</button><button class="big alt" id="watch" type="button">Watch a game</button><button class="big alt" id="random" type="button">Surprise me</button></div>
-    <div class="note" id="menuNote"></div>
-    <details id="more"><summary>Ballpark, weather and settings</summary><div class="grid" id="opts"></div></details>
-    <details id="how"><summary>How to play</summary><div class="howto">
+    <section data-screen="splash" class="splash">
+      <h1><small>Broadcast edition</small>Prime Time Baseball</h1>
+      <div class="load"><i></i></div>
+      <button type="button" class="big" id="enter">Tap or press a key</button>
+    </section>
+    <section data-screen="home" hidden>
+      <h1><small>Broadcast edition</small>Prime Time Baseball</h1>
+      <div id="dayCard"></div>
+      <div class="tiles">
+        <button type="button" class="tile main" id="play" ><b>Play ball</b><small data-blurb="Your last match-up">Your last match-up</small></button>
+        <button type="button" class="tile " id="daily" ><b>Daily game</b><small data-blurb="The same game for everyone today">The same game for everyone today</small></button>
+        <button type="button" class="tile " id="setupBtn" data-go="setup"><b>Match setup</b><small data-blurb="Teams, ballpark, length">Teams, ballpark, length</small></button>
+        <button type="button" class="tile gold" id="worldcupBtn" data-go="cup" data-mode="worldcup"><b>World Cup</b><small data-blurb="16 nations, pools then knockouts">16 nations, pools then knockouts</small></button>
+        <button type="button" class="tile " id="knockoutBtn" data-go="cup" data-mode="knockout"><b>Knockout</b><small data-blurb="8 nations, win or go home">8 nations, win or go home</small></button>
+        <button type="button" class="tile " id="seriesBtn" data-go="cup" data-mode="series"><b>Tour series</b><small data-blurb="Best of 3 or 5">Best of 3 or 5</small></button>
+        <button type="button" class="tile " id="watch" ><b>Watch a game</b><small data-blurb="Sit back and watch">Sit back and watch</small></button>
+        <button type="button" class="tile " id="random" ><b>Surprise me</b><small data-blurb="Two clubs at random">Two clubs at random</small></button>
+        <button type="button" class="tile " id="howBtn" data-go="how"><b>How to play</b><small data-blurb="Batting and pitching">Batting and pitching</small></button>
+        <button type="button" class="tile " id="settingsBtn" data-go="settings"><b>Settings</b><small data-blurb="Camera, graphics, sound">Camera, graphics, sound</small></button>
+      </div>
+      <div class="note" id="menuNote"></div>
+    </section>
+    <section data-screen="setup" hidden>
+      <header><button type="button" class="back" data-go="home">‹ Back</button><h2 >Match setup</h2><button type="button" class="big" id="playSetup">Play ball</button></header>
+      <div id="sides"></div>
+      <div class="teams" id="teams"></div>
+      <div class="match" id="match"></div>
+      <button type="button" id="venue" data-go="picker"></button>
+      <div id="quick"></div>
+      <div class="grid" id="setupOpts"></div>
+    </section>
+    <section data-screen="picker" hidden>
+      <header><button type="button" class="back" data-go="setup">‹ Back</button><h2 >Ballparks</h2></header>
+      <input type="search" id="parkSearch" placeholder="Search park or city" aria-label="Search park or city">
+      <div id="parkFilters" class="filters"></div>
+      <div id="parkGrid"></div>
+    </section>
+    <section data-screen="cup" hidden>
+      <header><button type="button" class="back" data-go="home">‹ Back</button><h2 id="cupTitle">World Cup</h2></header>
+      <div id="cupBody"></div>
+    </section>
+    <section data-screen="settings" hidden>
+      <header><button type="button" class="back" data-go="home">‹ Back</button><h2 >Settings</h2></header>
+      <div class="grid" id="opts"></div>
+    </section>
+    <section data-screen="how" hidden>
+      <header><button type="button" class="back" data-go="home">‹ Back</button><h2 >How to play</h2></header>
+      <div class="howto">
       <div><h3>Batting</h3><p>Put the gold ring on the ball. Press <b>just before</b> it arrives: the white ring closes and turns green at the moment. Aim a little under the ball to lift it.</p><p class="keys">Mouse or WASD: aim · Space or click: swing<br>Phone: drag anywhere to aim · SWING<br><b>B</b> or BUNT: hold the bat out, no timing needed; again to pull back<br><b>H</b> or PINCH HIT: late on, send a bench bat up before the first pitch<br>Runner on: <b>G</b> or STEAL sends them on the next pitch</p></div>
       <div><h3>Pitching</h3><p>Pick a pitch, aim, then start the meter and stop it on the white mark. A better release goes closer to your aim.</p><p class="keys">1–4: pitch · I: intentional walk · Space, Space<br>Runner on: <b>T</b> or Pick throws over (twice a batter)<br><b>N</b> or BULLPEN: change pitcher when yours tires (after three batters)<br>Phone: tap a pitch · drag · PITCH, RELEASE</p></div>
       <div><h3>The rest</h3><p>Fielding and running are automatic.</p><p class="keys">C: camera · R: replay · M: sound · Esc: pause</p></div>
-    </div></details>
+    </div>
+    </section>
   </div></div>
   <div class="panel" id="pause"><div class="card"><h1>Paused</h1><div class="row"><button class="big" id="resume" type="button">Resume</button><button class="big alt" id="quit" type="button">Back to menu</button></div></div></div>
   <div class="panel" id="benchPanel" role="dialog" aria-label="Bench"><div class="card"><h1 id="benchTitle">Pinch hitter</h1><div class="note" id="benchNow"></div><div id="benchList"></div><div class="note">The player taken out cannot come back.</div><div class="row"><button class="big alt" id="benchBack" type="button">Keep the batter</button></div></div></div>

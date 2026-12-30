@@ -4,6 +4,8 @@ The order of the flagship upgrade. Scope and reasons are in `Prime Time Baseball
 
 Scope: figures, cameras, phone controls, depth (pitching changes, steals, bunts, pinch hitters), stadiums and backdrops, and sound, then freeze. No season mode, new modes or cutscenes.
 
+**Changed in 0.32.0:** the owner asked for international play (series, knockout, World Cup), 30 clubs and a new menu. Those are built; a season mode is still not planned.
+
 | Step | Work | Gate | Status |
 |---|---|---|---|
 | 1 | Foundations and CI: engine v0.22.0, test tools, one required check, frame-rate readout | CI green; phone frame rate reported | Done, Dec 28: 30 fps on the phone (worst 34 ms) |

@@ -2,6 +2,9 @@
 
 Last updated Dec 29, 2026, at 0.31.0 (Bayfront and Northside as parks of their own, PR 44, merged with the owner's go-ahead; engine v0.24.0). Read this, then `CLAUDE.md`, `docs/Venue graphics plan.md` and the top of `CHANGELOG.md`.
 
+## 0.32.0 (applied as a patch)
+The camera's TV setting, TV graphics, 30 clubs and parks, national teams and three competitions, and the new menu (which covers items 2 and 7 below in part: the splash and menu are built, the opening fly-over is unchanged). Owner still to judge: frames of the TV camera before merge, and a play test on a real phone and laptop.
+
 ## Start here
 1. **Check that the 0.31.0 deploy succeeded and the live site has it.** Ask the owner for any notes on the two new parks.
 2. **Then the opening cutscene and splash screen** (the owner asked for both). The fly-over starts 230 m out looking back at the plate, so it shows seats and not the city: look at the landmark first, then come down into the play camera (cricket's `src/camera/flyover.js`), with the park's name on the grass and a splash screen over a slow view of a park. A park's backdrop is hidden when the camera faces the plate from far out (`step` in `src/view.js`).

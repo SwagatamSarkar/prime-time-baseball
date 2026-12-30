@@ -4,7 +4,7 @@
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-baseball/ (keyboard and mouse, or touch on a phone held either way)
 
-**Baseball in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): you pitch and bat, fielding and running are automatic. Fifteen clubs, fifteen parks in real American cities, and modern MLB rules (simplified). Nothing to install, no account, nothing sent anywhere. All clubs, parks and players are fictional.
+**Baseball in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): you pitch and bat, fielding and running are automatic. Thirty clubs and thirty parks in real North American cities, sixteen national teams, and modern MLB rules (simplified). Nothing to install, no account, nothing sent anywhere. All clubs, parks and players are fictional.
 
 ![Crown Field, Charlotte, by day, with Uptown beyond the outfield](docs/screenshots/crown-day.jpg)
 
@@ -27,12 +27,14 @@
 - **A computer opponent** that picks pitches, swings, changes pitchers and sends up pinch hitters.
 
 ### Modes
+
+- **International:** tour series (best of 3 or 5), 8-nation knockout and 16-nation World Cup, saved on your device.
 - Games of **3 or 9 innings** on four difficulties: Rookie, Pro, All-Star and Legend.
 - **Play ball** against the computer as home or away, **two players** on one device, or **watch a game**.
 - **Daily game** (the same for everyone on a given day), **Surprise me**, and **share links** that open the same game.
 
 ### Atmosphere
-- **TV presentation:** opening fly-over, player cards, score bug with momentum and pressure, pitch tracker, field radar, a broadcast camera behind the plate that follows the ball, and replays.
+- **TV presentation:** opening fly-over, player cards, score bug with momentum and pressure, pitch tracker, field radar, a camera behind the plate that follows the ball, or the centre-field TV view, and replays.
 - **Day, dusk and night**, with clear, overcast, rain or fog.
 - **A full ballpark:** sun shadows, stepped stands, a crowd that stands and waves, and outfield boards for sponsors that do not exist.
 - **Three parks built to their own plans:** Crown Field in Charlotte (Uptown beyond an open outfield), Bayfront Park in San Francisco (a brick arcade and the bridge across the bay) and Northside Grounds in Chicago (a leafy wall, the tall scoreboard and the rooftops). The other twelve parks have their own walls, colours and city backdrops.
@@ -72,7 +74,7 @@ On a phone, drag anywhere to aim and press the big button with the other thumb. 
 | Single-A | Pine Grove Park (Eugene), Gem City Field (Dayton) |
 
 ## Where it stands
-Being upgraded one step at a time ([roadmap](docs/Baseball%20roadmap.md)). Done: the rules engine, new figures for every player, cameras and phone controls, depth (steals, bunts, pinch hitters, pitching changes), the first signature park and a brighter look for all fifteen. Next: more parks of their own, an opening that shows them, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+Being upgraded one step at a time ([roadmap](docs/Baseball%20roadmap.md)). Done: the rules engine, new figures for every player, cameras and phone controls, depth (steals, bunts, pinch hitters, pitching changes), the first signature park and a brighter look for all fifteen. Also done: 30 clubs, national teams with a series, knockout and World Cup, and the new menu. Next: more parks of their own, an opening that shows them, and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
 
 Not yet verified on real devices: frame rate on a phone since the new figures and park, and sound by ear.
 

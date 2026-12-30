@@ -55,8 +55,15 @@ function measure() {
     });
     await page.goto(base + '?quality=low&time=day&weather=clear&cuts=off');
     await page.addStyleTag({ content: '*{transition:none!important;animation:none!important}' });
+    await page.click('#enter');
     await page.locator('#play').waitFor({ state: 'visible' });
     await check('menu');
+    await page.click('#setupBtn'); await check('setup');
+    await page.click('#venue'); await check('picker');
+    await page.click('[data-screen="picker"] .back'); await page.click('[data-screen="setup"] .back');
+    await page.click('#worldcupBtn'); await check('cupnew');
+    await page.click('[data-cup="start"]'); await check('cup');
+    await page.evaluate(() => localStorage.clear());
     for (const [screen, human] of [['pitching', 'home'], ['batting', 'away']]) {
       await start(human);
       await until(() => window.__baseball.state === 'game' && getComputedStyle(document.getElementById('act')).display !== 'none');
