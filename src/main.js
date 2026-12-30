@@ -112,10 +112,19 @@ function applyLook() {
 let skyView = null;
 function buildScene(parkObj, home, away, seed) {
   if (parkView) { scene.remove(parkView.group); parkView.dispose(); }
-  if (skyView) { scene.remove(skyView.group); }
+  if (skyView) { scene.remove(skyView.group); skyView.group.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); }
   parkView = buildPark(parkObj, { tier, time, weather, home, away, seed }); scene.add(parkView.group);
   skyView = buildSky(look); scene.add(skyView.group);
   applyLook();
+}
+/** Day, twilight, night, in turn, during a game: only the picture changes, so the park is rebuilt and the match is untouched. */
+function cycleTime() {
+  if (!m || state === 'menu' || sim) return;
+  time = TIMES[(TIMES.indexOf(time) + 1) % TIMES.length]; look = lookFor(time, weather); game.time = time;
+  buildScene(park, m.teams.home, m.teams.away, game.seed);
+  thunderAt = weather === 'rain' && time === 'night' ? performance.now() / 1000 + 8 + Math.random() * 20 : 1e9;
+  refreshBug(); parkView.step(performance.now(), mood.v, -9, camera);
+  $('pauseTime').textContent = `Time: ${TIME_LABEL[time]}`; bc.caption(TIME_LABEL[time], 1500);
 }
 const pickPark = (c) => parkById(c.park === 'home' ? teamById(c.home).park : c.park);
 
@@ -215,6 +224,7 @@ async function startGame(setup) {
   acc = 0; simT = 0; hideWhy(); bc.clearDots(); bc.hidePitchInfo(); bc.setSpeech(cfg.speech === 'on');
   $('menu').style.display = 'none'; $('over').style.display = 'none'; $('pause').style.display = 'none'; $('bumper').className = '';
   go('game');
+  $('pauseTime').textContent = `Time: ${TIME_LABEL[time]}`;
   for (const e of m.drain()) onEvent(e);
   refreshBug(); buildPicker(); note_ = ''; newArm = null; warned.clear();
   if (drill) { director.cut(preShot(m, st)); buildDrill(); }
@@ -574,6 +584,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'n' || e.key === 'N') openPen();
   else if (e.key === 'o' || e.key === 'O') requestSim();
   else if (e.key === 'c' || e.key === 'C') cycleCamera();
+  else if (e.key === 'l' || e.key === 'L') cycleTime();
   else if (e.key === 'r' || e.key === 'R') { if (rplay) endReplay(); else startReplay(); }
   else if (e.key === 'm' || e.key === 'M') { sound.init(); bMute(); }
   else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') togglePause();
@@ -603,7 +614,7 @@ function cycleCamera() { const list = Object.keys(CAMERAS); st.camera = list[(li
 function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = mu ? 'Muted' : 'Sound'; }
 function togglePause() { if (state === 'menu' || state === 'over' || benchOpen()) return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; sound.hush(paused); }
 $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
-$('resume').onclick = togglePause; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; if (game?.cup) { menu.openCup(game.cup.kind); toMenu('cup'); } else toMenu(); };
+$('resume').onclick = togglePause; $('pauseTime').onclick = cycleTime; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; if (game?.cup) { menu.openCup(game.cup.kind); toMenu('cup'); } else toMenu(); };
 
 // The bench and the bullpen: one panel, and the game waits while it is open.
 const benchOpen = () => $('benchPanel').style.display === 'flex';
