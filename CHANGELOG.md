@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.38.1: a new logo (Dec 30, 2026)
+- A ballpark sign over a diamond, on the opening screen, the README banner and the link preview (over Northside Grounds by day), and a matching tab and home-screen icon.
+- The logo's letters are our own shapes, written by `tools/logo.mjs`.
+- Play is unchanged.
+- Not verified: a real phone, and how other sites show the new link preview (they may keep the old one for a while).
+
 ## 0.38.0: change the time of day (Dec 30, 2026)
 - **L**, or **Time** in the pause menu, changes between day, twilight and night during a game. Only the picture changes; a copied game link keeps the hour you are on.
 - Play is unchanged: fingerprints match.
