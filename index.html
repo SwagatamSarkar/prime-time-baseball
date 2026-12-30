@@ -228,6 +228,18 @@
       #why{left:8px;top:calc(max(12px,env(safe-area-inset-top)) + 232px);max-width:calc(100vw - 132px)}
       #rtag{top:auto;left:10px;transform:none;bottom:366px}
     }
+    /* ---- batting practice and charts */
+    #drill{display:none;position:fixed;left:8px;bottom:8px;width:min(330px,calc(100vw - 16px));background:var(--glass);border-left:5px solid var(--gold);border-radius:8px;padding:8px 10px;pointer-events:auto;font-family:var(--tv);z-index:4}
+    body.drill #drill{display:block}body.drill #bug,body.drill #radar{display:none!important}
+    #drillPicks{display:grid;grid-template-columns:1fr 1fr;gap:6px}#drillPicks label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);display:grid;gap:2px}#drillPicks select{min-height:44px;width:100%;background:#1b2535}
+    #drillLast{margin:6px 0 2px;font-weight:800;color:var(--gold)}#drillTally{margin:0;font-size:12px;color:var(--dim)}#drillSpray svg{display:block;width:150px;margin:4px auto 0}#drillCharts{display:none;min-height:44px;margin-top:6px}
+    #charts{z-index:30;background:#05080df2}#charts h2{margin:8px 0 4px;font-size:18px;text-transform:uppercase}
+    .pair{display:grid;grid-template-columns:1.25fr 1fr;gap:8px}.pair figure{margin:0;min-width:0}.pair figcaption{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}.pair svg{width:100%;max-height:300px}
+    .key{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0;font-size:12px;color:var(--dim)}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+    .mini{margin-top:8px}.mini small{display:block;text-transform:uppercase;letter-spacing:.12em}.mini svg{width:min(150px,36vw)}
+    @media (max-width:700px),(max-height:560px){#drill{top:max(8px,env(safe-area-inset-top));bottom:auto;left:8px}#drillSpray,#drillTally{display:none}#drillCharts{display:inline-block}#drillLast{font-size:13px}body.drill #tracker{display:none}}
+    @media (max-width:700px){body.drill #drill{width:calc(100vw - 16px);box-sizing:border-box}#drillPicks{grid-template-columns:repeat(4,1fr)}#drillPicks select{font-size:12px;padding:0 2px}}
+    @media (max-height:500px) and (min-width:560px){body.drill #drill{width:250px}}
   </style>
 </head>
 <body>
@@ -268,6 +280,7 @@
         <button type="button" class="tile main" id="play" ><b>Play ball</b><small data-blurb="Your last match-up">Your last match-up</small></button>
         <button type="button" class="tile " id="daily" ><b>Daily game</b><small data-blurb="The same game for everyone today">The same game for everyone today</small></button>
         <button type="button" class="tile " id="setupBtn" data-go="setup"><b>Match setup</b><small data-blurb="Teams, ballpark, length">Teams, ballpark, length</small></button>
+        <button type="button" class="tile " id="netsBtn" ><b>Batting practice</b><small data-blurb="Learn to hit: pick the pitch and speed">Learn to hit: pick the pitch and speed</small></button>
         <button type="button" class="tile gold" id="worldcupBtn" data-go="cup" data-mode="worldcup"><b>World Cup</b><small data-blurb="16 nations, pools then knockouts">16 nations, pools then knockouts</small></button>
         <button type="button" class="tile " id="knockoutBtn" data-go="cup" data-mode="knockout"><b>Knockout</b><small data-blurb="8 nations, win or go home">8 nations, win or go home</small></button>
         <button type="button" class="tile " id="seriesBtn" data-go="cup" data-mode="series"><b>Tour series</b><small data-blurb="Best of 3 or 5">Best of 3 or 5</small></button>
@@ -310,8 +323,10 @@
     </div>
     </section>
   </div></div>
-  <div class="panel" id="pause"><div class="card"><h1>Paused</h1><div class="row"><button class="big" id="resume" type="button">Resume</button><button class="big alt" id="quit" type="button">Back to menu</button></div></div></div>
+  <div class="panel" id="pause"><div class="card"><h1>Paused</h1><div class="row"><button class="big" id="resume" type="button">Resume</button><button class="big alt" id="pauseCharts" type="button">Charts</button><button class="big alt" id="quit" type="button">Back to menu</button></div></div></div>
   <div class="panel" id="benchPanel" role="dialog" aria-label="Bench"><div class="card"><h1 id="benchTitle">Pinch hitter</h1><div class="note" id="benchNow"></div><div id="benchList"></div><div class="note">The player taken out cannot come back.</div><div class="row"><button class="big alt" id="benchBack" type="button">Keep the batter</button></div></div></div>
+  <div class="hud" id="drill"><div id="drillPicks"></div><p id="drillLast" role="status"></p><p id="drillTally"></p><div id="drillSpray"></div><button type="button" id="drillCharts">Charts</button></div>
+  <div class="panel" id="charts" role="dialog" aria-label="Charts"><div class="card"><header><button type="button" class="big alt" id="chartsBack">‹ Back</button></header><div id="chartsBody"></div></div></div>
   <div class="panel" id="over"><div class="card" id="overCard"></div></div>
   <script type="module" src="/src/main.js"></script>
 </body>
