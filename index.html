@@ -213,7 +213,7 @@
       #menu h1{font-size:28px}#menu h1 small{margin-bottom:2px}
       #dayCard{display:none}button.tile{min-height:60px}.club dl,.club ul{display:none}
     }
-    @media (max-width:520px){.teams{grid-template-columns:1fr}.teams .at{display:none}.tiles{grid-template-columns:1fr 1fr}button.tile{min-height:72px}}
+    @media (max-width:520px){.teams{grid-template-columns:1fr}.teams .at{display:none}.tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}button.tile{min-height:72px;min-width:0;overflow-wrap:anywhere}button.tile{padding:10px 8px}button.tile b{font-size:17px}button.tile.main b{font-size:28px}#dayCard .vs-team{padding:8px 6px}}
     @media (prefers-reduced-motion:reduce){#menu section{animation:none}.load i{animation:none}}
     /* portrait: the radar beside the big button, the pitches in a row above them, the small buttons under the score */
     @media (max-width:640px) and (orientation:portrait){
