@@ -24,6 +24,6 @@ export function gameFromLink(text) {
   if (!r) return null;
   const get = (k) => (r.params && typeof r.params.get === 'function' ? r.params.get(k) : null);
   const a = get('a'), h = get('h'), i = Number(get('i'));
-  return { kind: 'shared', seed: r.seed, build: r.build, away: ids.includes(a) ? a : null, home: ids.includes(h) ? h : null, innings: i === 9 ? 9 : 3, park: get('p') || null, time: get('t') || null, weather: get('w') || null };
+  return { kind: 'shared', seed: r.seed, build: r.build, away: ids.includes(a) ? a : null, home: ids.includes(h) ? h : null, innings: i === 9 || i === 1 ? i : 3, park: get('p') || null, time: get('t') || null, weather: get('w') || null };
 }
 export { dateKey, shareNote };

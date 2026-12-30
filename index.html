@@ -228,6 +228,14 @@
       #why{left:8px;top:calc(max(12px,env(safe-area-inset-top)) + 232px);max-width:calc(100vw - 132px)}
       #rtag{top:auto;left:10px;transform:none;bottom:366px}
     }
+    /* ---- new players, challenges and the record */
+    #welcome{border:2px solid var(--gold);border-radius:10px;background:#121b2cf2;padding:12px;display:grid;gap:6px}#welcome[hidden]{display:none}#welcome b{font-size:22px}#welcome div{display:flex;flex-wrap:wrap;gap:8px}
+    #lesson{display:none;position:fixed;top:64px;left:8px;width:min(340px,calc(100vw - 16px));box-sizing:border-box;background:#0b1422ee;border-left:5px solid var(--gold);border-radius:8px;padding:8px 12px;pointer-events:auto;font-family:var(--tv);z-index:4}
+    body.lesson #bunt{display:none!important}body.lesson #lesson{display:block}body.lesson #bug,body.lesson #radar{display:none!important}#lesson p{margin:4px 0;font-size:14px}#lessonSaid{color:var(--gold);font-weight:800}#lessonSkip{min-height:44px;min-width:72px}
+    @media (max-width:700px),(max-height:560px){#lesson{top:calc(60px + env(safe-area-inset-top))}#lesson p{font-size:12px}body.lesson #why{display:none}}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}.stats div{background:#121b2cee;border-radius:8px;padding:10px;text-align:center}.stats b{display:block;font-size:28px;color:var(--gold)}.stats span{font-size:11px;color:var(--dim);text-transform:uppercase}
+    ul.badges{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px}ul.badges li{background:#121b2ccc;border-radius:6px;padding:8px 10px;opacity:.55}ul.badges li.got{opacity:1;box-shadow:inset 3px 0 var(--gold)}ul.badges span{display:block;font-size:12px;color:var(--dim)}
+
     /* ---- batting practice and charts */
     #drill{display:none;position:fixed;left:8px;bottom:8px;width:min(330px,calc(100vw - 16px));background:var(--glass);border-left:5px solid var(--gold);border-radius:8px;padding:8px 10px;pointer-events:auto;font-family:var(--tv);z-index:4}
     body.drill #drill{display:block}body.drill #bug,body.drill #radar{display:none!important}
@@ -237,8 +245,8 @@
     .pair{display:grid;grid-template-columns:1.25fr 1fr;gap:8px}.pair figure{margin:0;min-width:0}.pair figcaption{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}.pair svg{width:100%;max-height:300px}
     .key{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0;font-size:12px;color:var(--dim)}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
     .mini{margin-top:8px}.mini small{display:block;text-transform:uppercase;letter-spacing:.12em}.mini svg{width:min(150px,36vw)}
-    @media (max-width:700px),(max-height:560px){#drill{top:max(8px,env(safe-area-inset-top));bottom:auto;left:8px}#drillSpray,#drillTally{display:none}#drillCharts{display:inline-block}#drillLast{font-size:13px}body.drill #tracker{display:none}}
-    @media (max-width:700px){body.drill #drill{width:calc(100vw - 16px);box-sizing:border-box}#drillPicks{grid-template-columns:repeat(4,1fr)}#drillPicks select{font-size:12px;padding:0 2px}}
+    @media (max-width:700px),(max-height:560px){#drill{top:calc(60px + env(safe-area-inset-top));bottom:auto;left:8px}#drillSpray,#drillTally{display:none}#drillCharts{display:inline-block}#drillLast{font-size:13px}body.drill #tracker{display:none}}
+    @media (max-width:700px){body.drill #drill{width:calc(100vw - 16px);box-sizing:border-box}#drillPicks select{font-size:13px}body.lesson #tracker{display:none}body.drill #tools,body.lesson #tools{top:max(8px,env(safe-area-inset-top))}}
     @media (max-height:500px) and (min-width:560px){body.drill #drill{width:250px}}
   </style>
 </head>
@@ -275,15 +283,20 @@
     </section>
     <section data-screen="home" hidden>
       <h1><small>Broadcast edition</small>Prime Time Baseball</h1>
+      <div id="welcome" hidden><b>New to baseball?</b><span>Learn it in two minutes, with easy settings turned on.</span><div><button type="button" class="big" id="learnYes">Yes, show me</button><button type="button" class="big alt" id="learnNo">I know the game</button></div></div>
       <div id="dayCard"></div>
       <div class="tiles">
         <button type="button" class="tile main" id="play" ><b>Play ball</b><small data-blurb="Your last match-up">Your last match-up</small></button>
         <button type="button" class="tile " id="daily" ><b>Daily game</b><small data-blurb="The same game for everyone today">The same game for everyone today</small></button>
         <button type="button" class="tile " id="setupBtn" data-go="setup"><b>Match setup</b><small data-blurb="Teams, ballpark, length">Teams, ballpark, length</small></button>
+        <button type="button" class="tile " id="quickBtn" ><b>Quick game</b><small data-blurb="One inning, about three minutes">One inning, about three minutes</small></button>
+        <button type="button" class="tile " id="lessonBtn" ><b>Learn to play</b><small data-blurb="A guided first at-bat">A guided first at-bat</small></button>
         <button type="button" class="tile " id="netsBtn" ><b>Batting practice</b><small data-blurb="Learn to hit: pick the pitch and speed">Learn to hit: pick the pitch and speed</small></button>
         <button type="button" class="tile gold" id="worldcupBtn" data-go="cup" data-mode="worldcup"><b>World Cup</b><small data-blurb="16 nations, pools then knockouts">16 nations, pools then knockouts</small></button>
         <button type="button" class="tile " id="knockoutBtn" data-go="cup" data-mode="knockout"><b>Knockout</b><small data-blurb="8 nations, win or go home">8 nations, win or go home</small></button>
         <button type="button" class="tile " id="seriesBtn" data-go="cup" data-mode="series"><b>Tour series</b><small data-blurb="Best of 3 or 5">Best of 3 or 5</small></button>
+        <button type="button" class="tile " id="challengesBtn" data-go="challenges"><b>Challenges</b><small data-blurb="Win from a tight spot">Win from a tight spot</small></button>
+        <button type="button" class="tile " id="recordBtn" data-go="record"><b>Your record</b><small data-blurb="Wins, streak and badges">Wins, streak and badges</small></button>
         <button type="button" class="tile " id="watch" ><b>Watch a game</b><small data-blurb="Sit back and watch">Sit back and watch</small></button>
         <button type="button" class="tile " id="random" ><b>Surprise me</b><small data-blurb="Two clubs at random">Two clubs at random</small></button>
         <button type="button" class="tile " id="howBtn" data-go="how"><b>How to play</b><small data-blurb="Batting and pitching">Batting and pitching</small></button>
@@ -310,6 +323,14 @@
       <header><button type="button" class="back" data-go="home">‹ Back</button><h2 id="cupTitle">World Cup</h2></header>
       <div id="cupBody"></div>
     </section>
+    <section data-screen="challenges" hidden>
+      <header><button type="button" class="back" data-go="home">‹ Back</button><h2>Challenges</h2></header>
+      <div class="tiles" id="challengeList"></div>
+    </section>
+    <section data-screen="record" hidden>
+      <header><button type="button" class="back" data-go="home">‹ Back</button><h2>Your record</h2></header>
+      <div id="recordBody"></div>
+    </section>
     <section data-screen="settings" hidden>
       <header><button type="button" class="back" data-go="home">‹ Back</button><h2 >Settings</h2></header>
       <div class="grid" id="opts"></div>
@@ -326,6 +347,7 @@
   <div class="panel" id="pause"><div class="card"><h1>Paused</h1><div class="row"><button class="big" id="resume" type="button">Resume</button><button class="big alt" id="pauseCharts" type="button">Charts</button><button class="big alt" id="quit" type="button">Back to menu</button></div></div></div>
   <div class="panel" id="benchPanel" role="dialog" aria-label="Bench"><div class="card"><h1 id="benchTitle">Pinch hitter</h1><div class="note" id="benchNow"></div><div id="benchList"></div><div class="note">The player taken out cannot come back.</div><div class="row"><button class="big alt" id="benchBack" type="button">Keep the batter</button></div></div></div>
   <div class="hud" id="drill"><div id="drillPicks"></div><p id="drillLast" role="status"></p><p id="drillTally"></p><div id="drillSpray"></div><button type="button" id="drillCharts">Charts</button></div>
+  <div class="hud" id="lesson"><b id="lessonTitle"></b><p id="lessonText"></p><p id="lessonSaid" role="status"></p><button type="button" id="lessonSkip">Skip</button></div>
   <div class="panel" id="charts" role="dialog" aria-label="Charts"><div class="card"><header><button type="button" class="big alt" id="chartsBack">‹ Back</button></header><div id="chartsBody"></div></div></div>
   <div class="panel" id="over"><div class="card" id="overCard"></div></div>
   <script type="module" src="/src/main.js"></script>

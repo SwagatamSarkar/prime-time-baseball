@@ -107,6 +107,27 @@ const OUT = outDir('smoke'), problems = [];
     await page.evaluate(() => localStorage.clear());
   });
 
+  await step('batting practice', async () => {
+    await page.goto(base + '?quality=low&time=day&weather=clear&cuts=off'); await page.click('#enter'); await page.click('#netsBtn');
+    await until(() => window.__baseball.state === 'game' && document.body.classList.contains('drill'));
+    await page.selectOption('#d_type', 'mix');
+    await page.evaluate(() => { const a = window.__baseball; for (let i = 0; i < 6000; i++) a.step(1); });
+    await page.click('#bPause'); await page.click('#pauseCharts'); await page.locator('#charts svg.pmap').waitFor({ state: 'visible' });
+    await page.click('#chartsBack'); await page.click('#quit');
+  });
+  await step('lesson and challenge', async () => {
+    await page.click('#lessonBtn');
+    await page.locator('#lesson').waitFor({ state: 'visible' });
+    await page.click('#lessonSkip');
+    await page.click('#challengesBtn'); await page.click('[data-challenge="walkoff"]');
+    await until(() => window.__baseball.state === 'game' && window.__baseball.m.g.outs === 1);
+    await page.evaluate(() => { const a = window.__baseball, m = a.m; m.opts.human = 'none'; for (let i = 0; i < 400000 && !m.done; i++) a.step(1); });
+    await page.locator('#retry').waitFor({ state: 'visible' });
+    await page.click('#chal'); await page.click('[data-screen="challenges"] .back'); await page.click('#recordBtn');
+    await page.locator('#recordBody .stats').waitFor({ state: 'visible' });
+    await page.evaluate(() => localStorage.clear());
+  });
+
   await step('frame rate readout', async () => {
     await page.goto(base + '?quality=low&fps=1');
     await until(() => /\d+ fps/.test((document.getElementById('fps') || {}).textContent || ''));

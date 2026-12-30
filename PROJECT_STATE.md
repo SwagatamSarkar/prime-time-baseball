@@ -1,6 +1,6 @@
 # Project state: Prime Time Baseball
 
-Dec 29, 2026, version 0.32.0, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
+Dec 29, 2026, version 0.33.0, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
 
 ## Code
 The layout is in `QUICKSTART.md`. The sim is pure and seeded; `src/rules/` alone decides outs, runs and the count; a park built to its own plan is in `src/parks/`.
@@ -11,6 +11,8 @@ Pitching changes (three relievers a club, pitchers who tire, a computer manager)
 Every player is on the shared rig with the smooth body, with a Graphics setting for how finely. A broadcast camera behind the plate, tone mapping, sun shadows, ad boards and stepped stands, a field radar, drag-to-aim touch controls and a phone layout with no listed faults. Batting help (control hints, a swing timing ring, swing feedback), momentum and pressure on the score bug, and a menu with a matchup card.
 
 16 national teams, a tour series, an 8-nation knockout and a World Cup (`src/modes/`, `src/nations.js`). A splash, home tiles, match setup, a ballpark picker with a fly-down map (`src/menu.js`, `src/menuinfo.js`).
+
+A guided first at-bat, batting practice, challenges (`src/modes/`), charts (`src/charts.js`), plain-words help (`src/plain.js`), record and badges (`src/progress.js`).
 
 ## Not built
 Pinch runners, signature stadiums for the other 27 parks, recorded sound.

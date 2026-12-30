@@ -11,7 +11,7 @@ const SIZES = [[390, 844], [375, 667], [360, 740], [844, 390], [667, 375], [740,
 // Runs in the page: the faults of what is on screen now.
 function measure() {
   const visible = (el) => { for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0) return false; } const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const panel = ['menu', 'pause', 'over'].map((id) => document.getElementById(id)).find(visible);
+  const panel = ['charts', 'menu', 'pause', 'over'].map((id) => document.getElementById(id)).find(visible);
   // Buttons that sit in one row are named as a group: a wider font (CI is Linux) moves which of them touches what.
   const name = (el) => (el.closest('#tools') ? 'tools' : el.dataset.i !== undefined ? 'pitch' : el.id ? '#' + el.id : el.textContent.trim().slice(0, 20));
   const controls = [...(panel || document).querySelectorAll('button, select')].filter(visible).map((el) => ({ n: name(el), r: el.getBoundingClientRect() }));
@@ -61,6 +61,11 @@ function measure() {
     await page.click('#setupBtn'); await check('setup');
     await page.click('#venue'); await check('picker');
     await page.click('[data-screen="picker"] .back'); await page.click('[data-screen="setup"] .back');
+    await page.click('#challengesBtn'); await check('challenges'); await page.click('[data-screen="challenges"] .back');
+    await page.click('#recordBtn'); await check('record'); await page.click('[data-screen="record"] .back');
+    await page.click('#netsBtn'); await page.waitForTimeout(600); await check('practice');
+    await page.click('#bPause'); await page.click('#quit');
+    await page.click('#lessonBtn'); await page.waitForTimeout(600); await check('lesson'); await page.click('#lessonSkip');
     await page.click('#worldcupBtn'); await check('cupnew');
     await page.click('[data-cup="start"]'); await check('cup');
     await page.evaluate(() => localStorage.clear());

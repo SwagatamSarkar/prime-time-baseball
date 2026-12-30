@@ -9,6 +9,8 @@ import { TIME_LABEL, WEATHER_LABEL } from './look.js';
 import { hex, inkOn } from './broadcast.js';
 import { OUTLINES, mapVenue, parkScene, parkTags, parkFacts, filterParks, OPTION_HELP, keyPlayers } from './menuinfo.js';
 import * as C from './modes/cup.js';
+import { CHALLENGES } from './modes/challenges.js';
+import { BADGES } from './progress.js';
 
 for (const [name, rings] of Object.entries(OUTLINES)) COUNTRIES[name] ??= rings;
 
@@ -21,10 +23,11 @@ const SETTINGS = [
   ['tips', 'Suggested plays', [['auto', 'On for Rookie'], ['on', 'On'], ['off', 'Off']]],
   ['hints', 'Control hints', [['on', 'On'], ['off', 'Off']]],
   ['ring', 'Swing timing ring', [['auto', 'On for Rookie and Pro'], ['on', 'On'], ['off', 'Off']]],
+  ['plain', 'Plain-words help', [['auto', 'On for Rookie'], ['on', 'On'], ['off', 'Off']]],
   ['volume', 'Volume', [0, 25, 50, 80, 100].map((v) => [v, `${v}%`])],
 ];
 
-export function createMenu({ $, cfg, saveCfg, preview, playCup }) {
+export function createMenu({ $, cfg, saveCfg, preview, playCup, progress, keep, startLesson, startChallenge }) {
   let screen = 'splash', mode = 'worldcup', skipMap = () => {};
   const filter = { q: '', level: 'any', time: 'any' };
   const pick = { user: 'nat-usa', opp: 'nat-jpn', length: 3 };
@@ -48,6 +51,7 @@ export function createMenu({ $, cfg, saveCfg, preview, playCup }) {
   // ------------------------------------------------------------ screens
   function banner() {
     const a = teamById(cfg.away), h = teamById(cfg.home), p = parkFor();
+    $('welcome').hidden = progress.welcomed || progress.wins + progress.losses > 0;
     $('dayCard').innerHTML = `<div class="vs-row">${teamBlock(a, 'Visitors')}<span class="vs-at">AT</span>${teamBlock(h, 'Home')}</div><div class="note">${esc(p.name)}, ${esc(p.city)} · ${cfg.innings} innings · ${esc(DIFFICULTY[cfg.difficulty]?.label ?? '')}</div>`;
     for (const kind of Object.keys(C.KINDS)) {
       const cup = C.loadCup(localStorage, kind), live = cup && !C.status(cup).over;
@@ -72,7 +76,7 @@ export function createMenu({ $, cfg, saveCfg, preview, playCup }) {
     const p = parkFor();
     $('venue').innerHTML = `<span class="scene">${parkScene(p)}</span><span><b>${esc(p.name)}</b><span>${esc(p.city)}, ${esc(p.st)} · ${parkFacts(p)}${cfg.park === 'home' ? " · home team's park" : ''}</span></span><em>Change</em>`;
     $('quick').innerHTML = [
-      seg('innings', 'Length', [[3, '3 innings'], [9, '9 innings']], cfg.innings, OPTION_HELP.innings[cfg.innings]),
+      seg('innings', 'Length', [[1, '1 inning'], [3, '3 innings'], [9, '9 innings']], cfg.innings, OPTION_HELP.innings[cfg.innings]),
       seg('difficulty', 'Difficulty', Object.entries(DIFFICULTY).map(([k, v]) => [k, v.label]), cfg.difficulty, OPTION_HELP.difficulty[cfg.difficulty]),
       seg('human', 'You play', [['home', 'Home'], ['away', 'Away'], ['both', 'Two players']], cfg.human, OPTION_HELP.human[cfg.human]),
     ].join('');
@@ -148,19 +152,32 @@ export function createMenu({ $, cfg, saveCfg, preview, playCup }) {
     } else { const cup = C.loadCup(localStorage, mode), f = cup && C.nextFixture(cup); if (f) playCup(cup, f); }
   }
 
+  function challenges() {
+    $('challengeList').innerHTML = CHALLENGES.map((c) => `<button type="button" class="tile ${progress.challenges[c.id] ? 'gold' : ''}" data-challenge="${c.id}"><b>${esc(c.name)}${progress.challenges[c.id] ? ' ✓' : ''}</b><small>${esc(c.text)}</small></button>`).join('');
+  }
+  function record() {
+    let longest = 0; try { longest = JSON.parse(localStorage.getItem('baseball-practice'))?.longest || 0; } catch { /* none yet */ }
+    $('recordBody').innerHTML = `<div class="stats">${[['Wins', progress.wins], ['Losses', progress.losses], ['Daily streak', progress.streak.n], ['Best streak', progress.streak.best], ['Longest hit', longest ? `${longest} ft` : '–']].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+      <ul class="badges">${Object.entries(BADGES).map(([id, [n, how]]) => `<li class="${progress.badges[id] ? 'got' : ''}"><b>${progress.badges[id] ? '🏅' : '○'} ${n}</b><span>${how}</span></li>`).join('')}</ul>`;
+  }
+
   function settings() {
     $('opts').innerHTML = SETTINGS.map(([k, label, items]) => select(k, label, items, cfg[k])).join('');
     for (const [k] of SETTINGS) $(`o_${k}`).onchange = (e) => { cfg[k] = k === 'volume' ? Number(e.target.value) : e.target.value; saveCfg(); if (k === 'graphics') location.reload(); };   // the renderer and figures are built at load
   }
 
   function render() {
-    ({ home: banner, setup, picker, cup: cupScreen, settings })[screen]?.();
+    ({ home: banner, setup, picker, cup: cupScreen, settings, challenges, record })[screen]?.();
   }
 
   // ------------------------------------------------------------ input
   $('menu').addEventListener('click', (e) => {
     const el = e.target.closest('button'); if (!el) return;
     if (el.id === 'enter') go('home');
+    else if (el.id === 'learnYes') startLesson();
+    else if (el.id === 'learnNo') { progress.welcomed = true; keep(); render(); }
+    else if (el.id === 'lessonBtn') startLesson();
+    else if (el.dataset.challenge) startChallenge(el.dataset.challenge);
     else if (el.dataset.go) { if (el.dataset.mode) mode = el.dataset.mode; go(el.dataset.go); }
     else if (el.dataset.park) choosePark(el.dataset.park);
     else if (el.dataset.cup) cupAction(el.dataset.cup, el);

@@ -48,7 +48,7 @@ export function filterParks(parks, { q = '', level = 'any', time = 'any' } = {})
 }
 
 export const OPTION_HELP = {
-  innings: { 3: 'A quick game, about ten minutes.', 9: 'A full game. Pitchers tire and the bullpen matters.' },
+  innings: { 1: 'One inning each, about three minutes.', 3: 'A quick game, about ten minutes.', 9: 'A full game. Pitchers tire and the bullpen matters.' },
   difficulty: { rookie: 'Wide swing timing, slower pitches, suggested plays.', pro: 'The standard game.', allstar: 'Tighter timing and a sharper computer.', legend: 'Fast pitches and very little room for error.' },
   human: { home: 'You pitch first and bat last.', away: 'You bat first.', both: 'Two people on one screen.' },
 };

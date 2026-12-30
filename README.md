@@ -28,6 +28,8 @@
 
 ### Modes
 
+- **New players:** a guided first at-bat, batting practice, plain-words help and a 1-inning game.
+- **Challenges, record and badges,** with spray charts and pitch maps.
 - **International:** tour series (best of 3 or 5), 8-nation knockout and 16-nation World Cup, saved on your device.
 - Games of **3 or 9 innings** on four difficulties: Rookie, Pro, All-Star and Legend.
 - **Play ball** against the computer as home or away, **two players** on one device, or **watch a game**.

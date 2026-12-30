@@ -36,6 +36,10 @@ import { stealFrom } from './steal.js';
 import { staminaFor, tiredness, tiredWord } from './bullpen.js';
 import { createMenu } from './menu.js';
 import { Practice, SPEEDS, PLACES, SETUP, newTally, tally } from './modes/nets.js';
+import { Lesson } from './modes/lesson.js';
+import { CHALLENGES, challengeById, setUp } from './modes/challenges.js';
+import { plainCall } from './plain.js';
+import * as P from './progress.js';
 import { ChartLog, spraySvg, pitchSvg, HIT_KEY, PITCH_KEY } from './charts.js';
 import { loadCup, saveCup, nextFixture, record } from './modes/cup.js';
 import { simFixture } from './modes/cupsim.js';
@@ -80,7 +84,7 @@ const rec = new BallRecorder((size) => new FrameRing(1000, size));
 let nodes = null;
 
 // ------------------------------------------------------------ settings
-const DEFAULTS = { away: 'coyotes', home: 'gulls', park: 'home', time: 'auto', weather: 'auto', innings: 3, difficulty: 'pro', human: 'home', assist: 'full', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80, why: 'surprising', tips: 'auto', hints: 'on', ring: 'auto', graphics: 'auto' };
+const DEFAULTS = { away: 'coyotes', home: 'gulls', park: 'home', time: 'auto', weather: 'auto', innings: 3, difficulty: 'pro', human: 'home', assist: 'full', camera: 'broadcast', cuts: 'full', speech: 'off', volume: 80, why: 'surprising', tips: 'auto', hints: 'on', ring: 'auto', graphics: 'auto', plain: 'auto' };
 let cfg = { ...DEFAULTS };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('baseball-cfg') || '{}')); } catch { /* storage may be off */ }
 const saveCfg = () => { try { localStorage.setItem('baseball-cfg', JSON.stringify(cfg)); } catch { /* storage may be off */ } };
@@ -127,6 +131,10 @@ function runScenes(raw) {
 function skipScene() { const s = scenes.find((x) => x.block && x.skippable); if (s) { s.t = s.dur; } }
 const charts = new ChartLog();
 let drill = null;   // batting practice: the tally of this session
+const progress = P.load(localStorage);
+const keep = () => P.save(localStorage, progress);
+function earn(id) { const name = P.award(progress, id); if (!name) return; keep(); setTimeout(() => showWhy(`🏅 Badge earned: ${name}`, 4000), 900); }
+const solo = () => !!(drill || game?.lesson);   // no scoreboard, no cards: practice or the lesson
 const dur = (x) => (cfg.cuts === 'short' ? x * 0.55 : x);
 
 /** The two clubs side by side in their colours, each with its starting pitcher. */
@@ -189,7 +197,8 @@ async function startGame(setup) {
   time = TIMES.includes(setup.time) ? setup.time : timeFor(hp, cfg.time);
   look = lookFor(time, weather);
   game = { ...setup, seed, park: hp.id, time, weather };
-  m = new (setup.practice ? Practice : Match)({ feed: cfg.feed, away: setup.away, home: setup.home, innings: setup.innings, difficulty: cfg.difficulty, human: setup.human ?? cfg.human, assist: cfg.assist, park: hp.id });
+  m = new (setup.lesson ? Lesson : setup.practice ? Practice : Match)({ feed: cfg.feed, away: setup.away, home: setup.home, innings: setup.innings, difficulty: cfg.difficulty, human: setup.human ?? cfg.human, assist: cfg.assist, park: hp.id });
+  if (setup.challenge) setUp(m, challengeById(setup.challenge));
   buildScene(hp, m.teams.home, m.teams.away, seed);
   mood = new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {
     goodA: { a: 0.8, b: -0.5, neutral: 0.5, hold: 2 }, goodB: { a: -0.5, b: 0.8, neutral: 0.5, hold: 2 },
@@ -198,7 +207,7 @@ async function startGame(setup) {
   sound.rain(weather === 'rain' ? 1 : weather === 'fog' ? 0.1 : 0); thunderAt = weather === 'rain' && time === 'night' ? 8 + Math.random() * 20 : 1e9;
   momentum = new Momentum(m.g);
   box.reset(); charts.reset(); drill = setup.practice ? newTally() : null;
-  document.body.classList.toggle('drill', !!drill);
+  document.body.classList.toggle('drill', !!drill); document.body.classList.toggle('lesson', !!setup.lesson); closeCharts();
   stage.group.visible = true; stage.t = 0; stage.dressAll(m); rec.reset(); nodes = collectNodes(stage.roots);
   st.camera = cfg.camera; st.homer = false; st.fielded = false; st.hadPlay = false; scenes = []; rplay = null; overShown = false; paused = false;
   acc = 0; simT = 0; hideWhy(); bc.clearDots(); bc.hidePitchInfo(); bc.setSpeech(cfg.speech === 'on');
@@ -206,7 +215,10 @@ async function startGame(setup) {
   go('game');
   for (const e of m.drain()) onEvent(e);
   refreshBug(); buildPicker(); note_ = ''; newArm = null; warned.clear();
-  if (drill) { director.cut(preShot(m, st)); buildDrill(); } else introScene();
+  if (drill) { director.cut(preShot(m, st)); buildDrill(); }
+  else if (setup.lesson) { director.cut(preShot(m, st)); showLesson(); }
+  else if (setup.challenge) { director.cut(preShot(m, st)); showWhy(challengeById(setup.challenge).text, 6000); bc.batterCard(m); }
+  else introScene();
 }
 
 // ------------------------------------------------------------ match events -> sound, crowd, graphics
@@ -238,6 +250,7 @@ function cheerLevel(kind) { return { homer: 1, triple: 0.8, double: 0.65, single
 function onEvent(e) {
   stage.onEvent(e, m); box.onEvent(e, m); charts.onEvent(e, m);
   if (drill) drillEvent(e);
+  if (game.lesson) { m.watch(e); if (e.type === 'result' || e.type === 'hit') showLesson(); if (e.type === 'batter') { showLesson(); buildPicker(); } if (e.type === 'lessonDone') { lessonDone(); return; } }
   switch (e.type) {
     case 'half':
       if (!e.first) halfScene(e);
@@ -245,11 +258,11 @@ function onEvent(e) {
     case 'batter':
       st.fielded = false; st.hadPlay = false; st.homer = false; recEnd = -1;
       refreshBug(); buildPicker();
-      if (state === 'game' && !drill) setTimeout(() => { if (m && m.phase !== 'over' && !st.cutscene) bc.batterCard(m); }, 350);
+      if (state === 'game' && !solo()) setTimeout(() => { if (m && m.phase !== 'over' && !st.cutscene) bc.batterCard(m); }, 350);
       sound.setPressure(noiseBase(R.leverage(m.g)));
       if (!st.cutscene && !st.homer && !st.lock) director.cut(preShot(m, st));
       bc.hidePitchInfo();
-      if (state === 'game' && !drill) { showTip(); callPressure(); if (pinchNote) bc.caption(pinchNote, 2600); }
+      if (state === 'game' && !solo()) { showTip(); callPressure(); if (pinchNote) bc.caption(pinchNote, 2600); }
       pinchNote = '';
       break;
     case 'windup': sound.whoosh(); note_ = ''; break;
@@ -260,7 +273,7 @@ function onEvent(e) {
     case 'pickoffThrow': sound.whoosh(); $('lower').classList.remove('show'); bc.caption(`Throw to ${e.from === 1 ? 'first' : 'second'}...`, 1100); break;
     case 'pickoffSafe': sound.glove(0.9); bc.caption('Back in time.', 1200); buildPicker(); break;
     case 'release': {
-      if (drill) $('lower').classList.remove('show');
+      if (solo()) $('lower').classList.remove('show');
       nodes = collectNodes(stage.roots); rec.begin(frameSize(nodes)); flags |= 1; recEnd = -1;
       warnTired();
       bc.pitchInfo(e.mph, pitchName(e.ptype)); sound.whoosh(); break;
@@ -321,12 +334,14 @@ function callPressure() {
   if (p.level >= 2 && p.note && !st.cutscene) bc.caption(`${p.label}: ${p.note}`, 2600);
 }
 function onResult(e) {
-  if (drill) {
+  if (solo()) {
     if (!['strike', 'ball', 'foul'].includes(e.kind)) { bc.banner(e.text, e.kind === 'out' ? 'bad' : 'good', 1400); if (e.kind === 'homer') sound.cheer(1); }
     recEnd = simT + 1.4; return;
   }
   const w = m.lastWhy;
   if (w && cfg.why !== 'off' && (w.surprising || cfg.why === 'all')) showWhy(w.why);
+  else if (cfg.plain === 'on' || (cfg.plain === 'auto' && cfg.difficulty === 'rookie')) { const text = plainCall(e.kind, m.g); if (text) showWhy(text, 4200); }
+  const badge = P.badgeFor(e.kind, m.opts.human, charts.now?.bat); if (badge) earn(badge);
   const k = e.kind, bat = m.batting, fld = m.fielding;
   const small = k === 'strike' || k === 'ball' || k === 'foul';
   const swing = momentum.update(m.g, e.pa);
@@ -353,6 +368,14 @@ function onOver(e) {
   director.cut('final'); mood.hit(w === 'home' ? 'bigA' : 'bigB');
   // a cup game is written down now, so leaving early cannot lose it
   const tag = game.cup, cup = tag ? recordCup(tag, { home: m.g.score.home, away: m.g.score.away }) : null;
+  // the person's own record: only a game one person played to the end
+  const human = m.opts.human, mine = human === 'home' || human === 'away', won = mine && w === human, challenge = game.challenge;
+  if (challenge) { if (won) { progress.challenges[challenge] = true; keep(); earn('challenge'); } }
+  else if (mine) {
+    progress[won ? 'wins' : 'losses']++;
+    if (game.kind === 'daily') P.playedDaily(progress, game.date);
+    keep(); if (won) earn('win'); if (progress.streak.n >= 3) earn('streak3');
+  }
   const link = location.origin + location.pathname + linkFor({ seed: game.seed, build: BUILD, away: m.opts.away, home: m.opts.home, innings: m.opts.innings, park: park.id, time, weather });
   setTimeout(() => {
     if (state !== 'over') return;
@@ -362,6 +385,12 @@ function onOver(e) {
       <div class="note">Strikeouts ${m.stats.strikeouts.away + m.stats.strikeouts.home} · Walks ${m.stats.walks.away + m.stats.walks.home} · Home runs ${m.g.hrs.away + m.g.hrs.home} · ${esc(TIME_LABEL[time])}, ${esc(WEATHER_LABEL[weather].toLowerCase())}</div>
       <div class="row">${tag ? '<button class="big" id="cupNext" type="button">Continue</button><button class="big alt" id="tomenu" type="button">Menu</button>' : `<button class="big" id="again" type="button">Rematch</button><button class="big alt" id="newg" type="button">New game</button><button class="big alt" id="copy" type="button">Copy game link</button><button class="big alt" id="tomenu" type="button">Menu</button>`}</div><div class="note" id="overNote"></div>`;
     const more = document.createElement('button'); more.type = 'button'; more.className = 'big alt'; more.id = 'overCharts'; more.textContent = 'Charts'; more.onclick = openCharts; $('overCard').querySelector('.row').appendChild(more);
+    if (challenge) {
+      const row = $('overCard').querySelector('.row');
+      row.innerHTML = '<button class="big" id="retry" type="button">Try again</button><button class="big alt" id="chal" type="button">Challenges</button>';
+      $('retry').onclick = () => begin({ ...game, seed: randomSeed() }); $('chal').onclick = () => toMenu('challenges');
+      $('overNote').textContent = won ? 'Challenge cleared!' : 'Not this time.'; return;
+    }
     if (tag) { $('cupNext').onclick = () => { menu.openCup(tag.kind); toMenu('cup'); }; $('tomenu').onclick = () => toMenu('home'); if (!cup) $('overNote').textContent = 'This result was not added to the competition.'; return; }
     $('again').onclick = () => begin({ ...game, seed: randomSeed(), kind: 'random' });
     $('newg').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }) });
@@ -380,6 +409,26 @@ function openCharts() {
 }
 const closeCharts = () => { $('charts').style.display = 'none'; };
 $('chartsBack').onclick = closeCharts; $('pauseCharts').onclick = openCharts;
+
+// ------------------------------------------------------------ the guided first at-bat
+function showLesson() {
+  const s = m.lesson; if (!s) return;
+  $('lessonTitle').textContent = s.title; $('lessonText').textContent = s.text; $('lessonSaid').textContent = m.said;
+}
+function lessonDone() {
+  progress.welcomed = true; keep(); earn('school'); go('over'); overShown = true;
+  HUD.forEach((id) => { $(id).style.visibility = 'hidden'; }); document.body.classList.remove('lesson');
+  $('over').style.display = 'flex';
+  $('overCard').innerHTML = '<h1>You are ready</h1><p>Hit, leave the bad ones, throw strikes. That is the heart of it.</p><div class="row"><button class="big" id="first" type="button">Play a 1-inning game</button><button class="big alt" id="tomenu" type="button">Menu</button></div>';
+  $('first').onclick = () => quickOne(); $('tomenu').onclick = () => toMenu('home');
+}
+const quickOne = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: 1 }), human: 'home' });
+function startLesson() {
+  Object.assign(cfg, { difficulty: 'rookie', assist: 'timing', plain: 'on', hints: 'on', tips: 'on' }); saveCfg();
+  progress.welcomed = true; keep();
+  begin({ ...randomGame({ away: 'coyotes', home: 'gulls', innings: 3 }), lesson: true });
+}
+$('lessonSkip').onclick = () => toMenu('home');
 
 // ------------------------------------------------------------ batting practice
 const best = () => { try { return JSON.parse(localStorage.getItem('baseball-practice'))?.longest || 0; } catch { return 0; } };
@@ -406,6 +455,7 @@ function drillEvent(e) {
   else if (e.type === 'take') $('drillLast').textContent = e.strike ? 'That was a strike. Swing at those.' : 'Ball: good to leave it.';
   if (e.type === 'result') {
     if (drill.longest > best()) { try { localStorage.setItem('baseball-practice', JSON.stringify({ longest: drill.longest })); } catch { /* private window */ } }
+    if (drill.longest >= 400) earn('long');
     showDrill();
   }
 }
@@ -649,7 +699,7 @@ async function buildPreview() {
   stage.group.visible = false; buildScene(p, teamById(cfg.home), teamById(cfg.away), 1); mood = mood || new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {} });
 }
 const HUD = ['bug', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal', 'bunt', 'pinch', 'pen'];
-function toMenu(next) { closeBench(); closeCharts(); drill = null; document.body.classList.remove('drill');
+function toMenu(next) { closeBench(); closeCharts(); drill = null; document.body.classList.remove('drill', 'lesson');
   go('menu'); m = null; $('radar').classList.remove('show'); scenes = []; rplay = null; $('over').style.display = 'none'; $('bumper').className = ''; bc.hidePitchInfo(); $('picker').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
   HUD.forEach((id) => { $(id).style.visibility = 'hidden'; });
   $('menu').style.display = 'flex'; menu.open(typeof next === 'string' ? next : menu.screen === 'splash' ? 'splash' : 'home'); schedulePreview();
@@ -667,11 +717,13 @@ function recordCup(tag, score) {
   const next = record(cup, tag.id, score, simFixture);
   saveCup(localStorage, tag.kind, next); return next;
 }
-const menu = createMenu({ $, cfg, saveCfg, preview: schedulePreview, playCup });
+const menu = createMenu({ $, cfg, saveCfg, preview: schedulePreview, playCup, progress, keep, startLesson,
+  startChallenge: (id) => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: 3 }), human: challengeById(id).human, challenge: id }) });
 const quick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }) });
 $('play').onclick = quick; $('playSetup').onclick = quick;
 $('daily').onclick = () => { const d = dailyGame(dateKey(), BUILD); begin({ ...d, human: cfg.human }); };
 $('netsBtn').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: 3 }), practice: true });
+$('quickBtn').onclick = quickOne;
 $('watch').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: cfg.innings }), human: 'none' });
 $('random').onclick = () => { const a = TEAMS[(Math.random() * TEAMS.length) | 0]; let h = TEAMS[(Math.random() * TEAMS.length) | 0]; if (h === a) h = TEAMS[(TEAMS.indexOf(a) + 1) % TEAMS.length]; begin({ ...randomGame({ away: a.id, home: h.id, innings: cfg.innings }), park: undefined }); };
 

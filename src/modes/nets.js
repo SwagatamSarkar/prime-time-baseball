@@ -8,6 +8,7 @@ import * as R from '../rules/index.js';
 
 export const SPEEDS = { slow: { label: 'Slow', k: 0.75 }, medium: { label: 'Medium', k: 0.88 }, game: { label: 'Game speed', k: null } };
 export const PLACES = { middle: { label: 'Down the middle', w: 0.08, h: 0.1 }, zone: { label: 'In the zone', w: 0.22, h: 0.3 }, any: { label: 'Anywhere', w: 0.42, h: 0.55 } };
+const OUTSIDE = { w: 0.03, h: 0.05, x: 0.55 };   // the lesson's pitch to leave alone
 export const SETUP = { type: 'FB', speed: 'slow', place: 'middle' };
 
 export class Practice extends Match {
@@ -23,10 +24,10 @@ export class Practice extends Match {
   aiWantsSteal() { return false; }
   aiWantsBunt() { return false; }
   aiStartPitch() {
-    const f = this.feed, k = SPEEDS[f.speed].k, at = PLACES[f.place];
+    const f = this.feed, k = SPEEDS[f.speed].k, at = f.place === 'outside' ? OUTSIDE : PLACES[f.place];
     this.diff = k ? { ...this.gameSpeed, pitchSpeed: k } : this.gameSpeed;
     const type = f.type === 'mix' ? PITCH_ORDER[(rand() * PITCH_ORDER.length) | 0] : f.type;
-    const aim = [(rand() * 2 - 1) * at.w, ZONE.cy + (rand() * 2 - 1) * at.h];
+    const aim = [(at.x || 0) + (rand() * 2 - 1) * at.w, ZONE.cy + (rand() * 2 - 1) * at.h];
     // thrown where it is aimed: practice is for the swing, not for reading a wild one
     this.pendingPitch = { type: PITCH_TYPES[type] ? type : 'FB', aim, target: aim, release: 0 };
     this.phase = 'windup'; this.timer = WINDUP; this.emit('windup', { human: false, release: 0 });

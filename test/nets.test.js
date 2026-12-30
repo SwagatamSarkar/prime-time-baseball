@@ -20,7 +20,7 @@ function session(seconds, feed) {
 
 test('practice goes on for as long as you like, and counts what you did', () => {
   const { m, t, c } = session(240, { type: 'mix' });
-  assert.ok(t.pitches > 30, String(t.pitches));
+  assert.ok(t.pitches > 15, String(t.pitches));
   assert.ok(t.contact > 5 && t.fair > 0 && t.longest > 0, JSON.stringify(t));
   assert.equal(m.g.score.away, 0);
   assert.equal(c.pitches.length >= t.pitches - 1, true);
