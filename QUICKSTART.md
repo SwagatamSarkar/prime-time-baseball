@@ -27,7 +27,7 @@ The browser checks need Playwright: set `PLAYWRIGHT` to its folder, or see `tool
 - `src/coach.js` control hints, swing cue and feedback; `src/pressure.js` pressure and momentum (both screen only)
 - `src/broadcast.js boxscore.js director.js main.js index.html` TV graphics, box score, cameras, orchestrator, page
 - `src/menu.js menuinfo.js` the screens of the menu, and their words and pictures (pure)
-- `src/modes/` competitions, batting practice, the guided at-bat, challenges; `src/charts.js plain.js progress.js` spray chart and pitch map, plain-words help, record and badges
+- `src/modes/` competitions, batting practice, the guided at-bat, challenges, sim inning; `src/charts.js plain.js progress.js` spray chart and pitch map, plain-words help, record and badges
 - `src/audio.js shareplay.js states.js` sound, daily game and links, screens
 - `test/figuresize.test.js` prints how tall a player appears (px at 1080p, 16:9 and portrait) for each camera shot against cricket's Broadcast figure (110 to 130 px). Report only until the cap is set; needs engine 0.9.0.
 

@@ -38,6 +38,7 @@ import { createMenu } from './menu.js';
 import { Practice, SPEEDS, PLACES, SETUP, newTally, tally } from './modes/nets.js';
 import { Lesson } from './modes/lesson.js';
 import { CHALLENGES, challengeById, setUp } from './modes/challenges.js';
+import { canSim, startSim, stepSim, simSummary } from './modes/siminning.js';
 import { plainCall } from './plain.js';
 import * as P from './progress.js';
 import { ChartLog, spraySvg, pitchSvg, HIT_KEY, PITCH_KEY } from './charts.js';
@@ -209,6 +210,7 @@ async function startGame(setup) {
   box.reset(); charts.reset(); drill = setup.practice ? newTally() : null;
   document.body.classList.toggle('drill', !!drill); document.body.classList.toggle('lesson', !!setup.lesson); closeCharts();
   stage.group.visible = true; stage.t = 0; stage.dressAll(m); rec.reset(); nodes = collectNodes(stage.roots);
+  dropSim(); document.body.classList.toggle('nosim', !!(drill || setup.lesson || setup.challenge));
   st.camera = cfg.camera; st.homer = false; st.fielded = false; st.hadPlay = false; scenes = []; rplay = null; overShown = false; paused = false;
   acc = 0; simT = 0; hideWhy(); bc.clearDots(); bc.hidePitchInfo(); bc.setSpeech(cfg.speech === 'on');
   $('menu').style.display = 'none'; $('over').style.display = 'none'; $('pause').style.display = 'none'; $('bumper').className = '';
@@ -487,6 +489,58 @@ function endReplay() {
   const s = $('rtag'); s.className = ''; go(m.done ? 'over' : 'game'); director.cut(m.phase === 'play' ? 'track' : preShot(m, st));
 }
 
+// ------------------------------------------------------------ sim inning
+// Nothing is drawn or heard while it runs: only the box score, the charts and momentum follow the events. The half's end, and the
+// game's, then play out on screen as usual.
+let sim = null, armTimer = 0;
+const SIM_LABEL = $('bSim').innerHTML;
+const SIM_STEPS = 240;   // a frame: two seconds of the game, so a half-inning goes by in about a second
+const simReady = () => state === 'game' && m && !sim && !paused && !st.cutscene && !newArm && !solo() && !game.challenge && !benchOpen() && canSim(m);
+function disarmSim() { clearTimeout(armTimer); $('bSim').classList.remove('arm'); $('bSim').innerHTML = SIM_LABEL; }
+function dropSim() { sim = null; disarmSim(); document.body.classList.remove('simming'); }
+function requestSim() {
+  if (!simReady()) return;
+  disarmSim(); sound.init(); sound.ui();
+  sim = startSim(m);
+  drag = null; keys.clear(); scenes = []; st.cutscene = false; autoReplayAt = -1; recEnd = -1;
+  clearTimeout(bc.bannerT); bc.hideBanner(); bc.hideBumper(); bc.hidePitchInfo(); hideWhy(); note_ = '';
+  for (const id of ['lower', 'cap', 'skip']) $(id).classList.remove('show');
+  $('picker').style.display = 'none';
+  document.body.classList.add('simming'); renderSim();
+}
+// the button needs a second tap, so a stray touch cannot throw away an at-bat; the O key is instant
+function tapSim() {
+  if (!simReady()) return;
+  if ($('bSim').classList.contains('arm')) { requestSim(); return; }
+  sound.init(); sound.ui(); $('bSim').classList.add('arm'); $('bSim').textContent = 'Sure?'; armTimer = setTimeout(disarmSim, 3000);
+}
+const haltSim = () => { if (sim) sim.stop = true; };
+function renderSim() {
+  const g = m.g;
+  $('simScore').textContent = `${m.teams.away.abbr} ${g.score.away} — ${g.score.home} ${m.teams.home.abbr}`;
+  $('simWhere').textContent = `${R.halfLabel(g)} · ${g.outs} out`;
+}
+function simEvent(e) {
+  box.onEvent(e, m); charts.onEvent(e, m);
+  if (e.type === 'result') momentum.update(m.g, e.pa);
+}
+function runSim() {
+  const done = stepSim(m, sim, SIM_STEPS, simEvent);
+  renderSim(); refreshBug();
+  if (!done) return;
+  const text = simSummary(m, sim);
+  dropSim();
+  rec.reset(); flags = 0; simAdvanced = 0; acc = 0; lastSnap = null; st.fielded = false; st.hadPlay = false; st.homer = false;
+  stage.dressAll(m); for (const f of stage.runnerPool) f.px = null; stage.newBatter(m);
+  nodes = collectNodes(stage.roots);
+  bc.clearDots(); refreshBug(); buildPicker(); director.cut(preShot(m, st));
+  bc.caption(text, 2600);
+  // the half (or the game) is over: go straight to the break, not the last out with the sides already changed over
+  if (m.phase === 'result' && (m.endKind || m.g.over)) { m.timer = 0; m.step(); for (const e of m.drain()) onEvent(e); }
+}
+$('bSim').onclick = () => { $('bSim').blur(); tapSim(); };   // blur: Space must not press it again
+$('simStop').onclick = haltSim;
+
 // ------------------------------------------------------------ input
 const rayTmp = new THREE.Raycaster(), planeTmp = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hitTmp = new THREE.Vector3(), nd = new THREE.Vector2();
 function aimFromPointer(cx, cy) {
@@ -508,6 +562,7 @@ function selectPitch(i) { if (!m || !m.humanPitches) return; const t = m.pitcher
 addEventListener('keydown', (e) => {
   if (e.repeat && !/^Arrow|^[wasd]$/i.test(e.key)) return;
   keys.add(e.key.toLowerCase()); if (guard.blocked) return;
+  if (sim && !paused) { if (e.key === ' ' || e.key === 'Escape') { e.preventDefault(); haltSim(); } else if (e.key === 'm' || e.key === 'M') bMute(); return; }
   if (benchOpen()) { if (['Escape', 'h', 'H', 'n', 'N'].includes(e.key)) closeBench(); return; }
   if (e.key === ' ') { e.preventDefault(); primary(); }
   else if (e.key >= '1' && e.key <= '4') selectPitch(Number(e.key) - 1);
@@ -517,6 +572,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'b' || e.key === 'B') toggleBunt();
   else if (e.key === 'h' || e.key === 'H') openBench();
   else if (e.key === 'n' || e.key === 'N') openPen();
+  else if (e.key === 'o' || e.key === 'O') requestSim();
   else if (e.key === 'c' || e.key === 'C') cycleCamera();
   else if (e.key === 'r' || e.key === 'R') { if (rplay) endReplay(); else startReplay(); }
   else if (e.key === 'm' || e.key === 'M') { sound.init(); bMute(); }
@@ -618,6 +674,7 @@ function proj(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); r
 function drawOverlay() {
   const dpr = ov.width / innerWidth; octx.clearRect(0, 0, ov.width, ov.height);
   drawPlayMarks(dpr);
+  $('bSim').disabled = !simReady();
   const act = $('act'), meter = $('meter'); let label = '';
   const pitching = m && m.humanPitches && !m.humanBats, batting = m && m.humanBats;
   const active = humanTurn() && state === 'game';
@@ -703,7 +760,7 @@ async function buildPreview() {
   stage.group.visible = false; buildScene(p, teamById(cfg.home), teamById(cfg.away), 1); mood = mood || new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {} });
 }
 const HUD = ['bug', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal', 'bunt', 'pinch', 'pen'];
-function toMenu(next) { closeBench(); closeCharts(); drill = null; document.body.classList.remove('drill', 'lesson');
+function toMenu(next) { dropSim(); closeBench(); closeCharts(); drill = null; document.body.classList.remove('drill', 'lesson');
   go('menu'); m = null; $('radar').classList.remove('show'); scenes = []; rplay = null; $('over').style.display = 'none'; $('bumper').className = ''; bc.hidePitchInfo(); $('picker').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
   HUD.forEach((id) => { $(id).style.visibility = 'hidden'; });
   $('menu').style.display = 'flex'; menu.open(typeof next === 'string' ? next : menu.screen === 'splash' ? 'splash' : 'home'); schedulePreview();
@@ -778,7 +835,8 @@ function frame(now) {
     previewT += raw; director.name !== 'orbit' && director.cut('orbit'); director.update(raw, { ball: { x: 0, y: 0, z: -30 }, park: park || PARKS[0], stage });
     if (parkView) { mood && mood.step(raw, { pressure: 0.3 }); parkView.step(now, mood ? mood.v : { a: 0.2, b: 0.1, neutral: 0.15 }, -9); }
   } else if (m && !paused) {
-    if (state === 'game') {
+    if (state === 'game' && sim) { runSim(); }
+    else if (state === 'game') {
       runScenes(raw);
       if (newArm && !st.cutscene && !st.homer) changeScene();
       if (!st.cutscene) { updateAim(raw); simulate(f.dt); }
