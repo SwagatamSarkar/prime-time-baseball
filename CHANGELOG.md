@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.34.0: every park gets its own view (Dec 30, 2026)
+- The other 27 parks are built from short recipes in `src/parks/recipes.js`: an open centre field, one landmark beyond it, their own wall face, their scoreboard moved to left field, and a town, water, trees, palms or cactus round the sides.
+- Landmarks are shared shapes (bridges, arch, domes, mountains, towers, mills and so on), so some parks look alike. Bayfront, Northside and Crown Field are unchanged.
+- These parks watch a home run from the field side, like the other three.
+- Fences and play are unchanged: fingerprints match.
+- Not verified: a real phone or GPU, frame rate, the fly-over, replays, home-run and crowd shots, and the parks in rain or fog by eye. On an upright phone the score bar covers the tops of landmarks.
+
 ## 0.33.0: learn it, practise it, keep coming back (Dec 29, 2026)
 - **New players:** a "New to baseball?" card, a guided first at-bat (hit, leave a ball, throw a strike), plain-words help after each call (on for Rookie) and a 1-inning quick game.
 - **Batting practice:** pick the pitch, speed, location and batting help; a swing readout, a tally and your longest hit.

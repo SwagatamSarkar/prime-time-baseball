@@ -9,6 +9,7 @@ import { wallR, wallH, polar } from './wall.js';
 import { CHARLOTTE } from './parks/charlotte.js';
 import { BAYFRONT } from './parks/bayfront.js';
 import { NORTHSIDE } from './parks/northside.js';
+import { RECIPE_PARKS } from './parks/recipes.js';
 import { seating, seatIn, boards, markers, lambert } from './parks/kit.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lookFor } from './look.js';
@@ -18,8 +19,8 @@ const hexs = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const col = (n) => new THREE.Color(n);
 const TAU = Math.PI * 2;
 export { wallR, wallH };
-/** Parks built to their own plan. The rest are drawn from the park's numbers alone. */
-const SIGNATURE = { crownfield: CHARLOTTE, bayfront: BAYFRONT, northside: NORTHSIDE };
+/** Parks built to their own plan, then every other park from its recipe (src/parks/recipes.js). */
+const SIGNATURE = { ...RECIPE_PARKS, crownfield: CHARLOTTE, bayfront: BAYFRONT, northside: NORTHSIDE };
 /** Camera settings of a park built to its own plan, or an empty object. */
 export const cameraFor = (park) => SIGNATURE[park?.id]?.camera || {};
 
