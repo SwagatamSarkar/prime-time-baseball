@@ -1,4 +1,4 @@
-# Prime Time Baseball v0.33.0
+# Prime Time Baseball v0.35.0
 
 ![Prime Time Baseball: baseball in your browser, presented like a TV broadcast](docs/banner.jpg)
 
@@ -8,12 +8,22 @@
 
 ![Crown Field, Charlotte, by day, with Uptown beyond the outfield](docs/screenshots/crown-day.jpg)
 
+### Thirty parks, thirty views
+| | |
+| --- | --- |
+| ![Bayfront Park at twilight: the bridge across the bay](docs/screenshots/park-bayfront.jpg) | ![Northside Grounds by day: the scoreboard and the rooftops](docs/screenshots/park-northside.jpg) |
+| Bayfront Park, San Francisco | Northside Grounds, Chicago |
+| ![Midtown Yard at night: the suspension bridge](docs/screenshots/park-midtown.jpg) | ![Gateway Field at night: the arch across the river](docs/screenshots/park-gateway.jpg) |
+| Midtown Yard, New York | Gateway Field, St. Louis |
+| ![Soundside Park at twilight: the tower and the snowy range](docs/screenshots/park-soundside.jpg) | ![Sonoran Park by day: mesas and cactus](docs/screenshots/park-sonoran.jpg) |
+| Soundside Park, Seattle | Sonoran Park, Phoenix |
+
+### At the plate and on the mound
+
 | | |
 | --- | --- |
 | ![Batting at Bayfront Park at twilight](docs/screenshots/batting.jpg) | ![Pitching at Crown Field by day](docs/screenshots/pitching.jpg) |
 | Batting at Bayfront Park, twilight | Pitching at Crown Field |
-
-![Gateway Field, St. Louis, at night](docs/screenshots/gateway-night.jpg)
 
 ![The home screen: the matchup above the game modes](docs/screenshots/menu.jpg)
 
@@ -38,8 +48,9 @@
 - **TV presentation:** opening fly-over over the city, a score bar with momentum and pressure, player cards, exit speed, launch angle and distance, pitch tracker, field radar and replays.
 - **Three cameras:** behind the plate (the usual one), the centre-field TV view, or a close gameplay view.
 - **Day, dusk and night**, with clear, overcast, rain or fog.
+- **Sound made in code:** umpire shouts, the crack of the bat, the pop of the mitt, a crowd of voices and organ tunes, with an announcer voice you can set.
 - **A full ballpark:** sun shadows, stepped stands, a crowd that stands and waves, and outfield boards for sponsors that do not exist.
-- **Three parks built to their own plans:** Crown Field in Charlotte (Uptown beyond an open outfield), Bayfront Park in San Francisco (a brick arcade and the bridge across the bay) and Northside Grounds in Chicago (a leafy wall, the tall scoreboard and the rooftops). The other twenty-seven parks have their own walls, colours and city backdrops.
+- **Thirty parks, each with its own view:** an open centre field with a landmark beyond it. Three are built to their own plans: Crown Field in Charlotte (Uptown), Bayfront Park in San Francisco (a brick arcade and the bridge across the bay) and Northside Grounds in Chicago (a leafy wall, the tall scoreboard and the rooftops). The other twenty-seven have their own wall face, landmark and town or country round the sides; the landmarks are shared shapes, so some parks look alike.
 
 ### Made from code
 - Players, parks, crowd, skylines and sound are drawn or synthesised in code. No third-party model, picture or recording ships ([asset manifest](ASSET_MANIFEST.md)).
@@ -79,9 +90,9 @@ On a phone, drag anywhere to aim and press the big button with the other thumb. 
 United States, Japan, Dominican Republic, Venezuela, Cuba, Mexico, Puerto Rico, South Korea, Chinese Taipei, Canada, Netherlands, Italy, Australia, Panama, Colombia and Great Britain. The players are invented.
 
 ## Where it stands
-Being upgraded one step at a time ([roadmap](docs/Baseball%20roadmap.md)). Done: the rules engine, new figures for every player, cameras and phone controls, depth (steals, bunts, pinch hitters, pitching changes), three parks of their own, 30 clubs, the international competitions, TV graphics, the new menu, and help for new players. Next: more parks of their own and sound. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
+Being upgraded one step at a time ([roadmap](docs/Baseball%20roadmap.md)). Done: the rules engine, new figures for every player, cameras and phone controls, depth (steals, bunts, pinch hitters, pitching changes), 30 clubs, a view of its own for every park, the international competitions, TV graphics, the new menu, help for new players, and sound and calls. Next: fixes (left-handed pitchers, small players after a hit, too many inside-the-park home runs and errors, the home run camera at deeper parks), then a freeze. Not planned: a season mode, a Home Run Derby, or fielding and running by hand.
 
-Not yet verified on real devices: frame rate on a phone since the new figures and parks, touch feel, how the menu, fly-over and lesson look in motion, and sound by ear.
+The sound was approved by ear. Not yet verified on real devices: frame rate on a phone since the new figures and parks, touch feel, and how the menu, fly-over and lesson look in motion.
 
 ## Playtesting with friends
 Give them [docs/PLAYTEST.md](docs/PLAYTEST.md): how to play, what to try and how to send feedback.

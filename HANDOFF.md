@@ -1,15 +1,18 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 30, 2026, at 0.33.0 (engine v0.24.0). Two patches were merged together with the owner's go-ahead: 0.32.0 (TV camera setting, TV graphics, 30 clubs and parks, national teams and three competitions, new menu) and 0.33.0 (guided first at-bat, batting practice, charts, challenges, record and badges, new fly-over). Read this, then `CLAUDE.md`, `docs/Venue graphics plan.md` and the top of `CHANGELOG.md`.
+Last updated Dec 30, 2026, at 0.35.0 (engine v0.24.0). Parks (0.34.0, PR 46) and sound (0.35.0, PR 47, approved by ear) are merged. Read this, then `CLAUDE.md`, `docs/Venue graphics plan.md` and the top of `CHANGELOG.md`.
 
 ## Start here
-1. **Check that the 0.33.0 deploy succeeded and the live site has it.**
-2. **Ask for the owner's play test of 0.32.0 and 0.33.0 on a real phone and laptop.** Nobody has seen these in motion: the menu and map, the TV graphics, the fly-over, the lesson and practice. The TV camera was merged without the owner looking at frames of it, so ask about it (can they judge height and timing?). Also: frame rate with `?fps=1`, how many taps to the first pitch, and does a saved competition resume after closing the tab?
-3. **Parks (0.34.0):** all 27 other parks now have a recipe in `src/parks/recipes.js`; fix only the ones that look wrong on a phone. To give one a full plan of its own, follow this: A park of its own is one file in `src/parks/`, a line in `SIGNATURE` in `src/view.js`, camera settings there (`skyY`, `cheer`, `fromField`) and `boards` to override the ad boards. Keep centre field low: the play camera sees about 5 degrees above level on a wide screen and 7 upright. A backdrop's hero object needs its own mesh if the city haze washes it out (the bridge).
-4. **Sound and calls** (roadmap step 8): built in 0.35.0, waiting for approval by ear. Then the freeze.
-5. **Loose ends:** the 15 new parks use plain backdrops; the map outlines of the United States and Canada are rough and live in `src/menuinfo.js`, not in the engine; the welcome card also shows to players from earlier versions until they answer it or finish a game.
+1. **Four fixes, one PR each:** left-handed pitchers throw right-handed; players look small and thin after a hit; inside-the-park home runs (about once in 11 games) and errors (about twice the real rate) are far too frequent, which changes play, so new fingerprint and balance baselines with the reason in the commit; the home run camera may sit under a stand at deeper parks. Show the owner frames before merging camera or figure changes.
+2. **Ask the owner** whether to brighten the faint landmarks at Arroyo, Limestone, Foothill, Riverbend, Songbird, Capitol Mill and Rosewood.
+3. **Then the freeze** (roadmap step 9): a play test by the owner and a friend.
+
+**Parks:** to give a recipe park a full plan of its own: one file in `src/parks/`, a line in `SIGNATURE` in `src/view.js`, camera settings there (`skyY`, `cheer`, `fromField`) and `boards` to override the ad boards. Keep centre field low: the play camera sees about 5 degrees above level on a wide screen and 7 upright. A backdrop's hero object needs its own mesh if the city haze washes it out (the bridge). International teams keep using the club parks.
+
+**Loose ends:** the map outlines of the United States and Canada are rough and live in `src/menuinfo.js`, not in the engine; the welcome card also shows to players from earlier versions until they answer it or finish a game.
 
 **Owed by the owner:**
+- A play test of 0.32.0 to 0.34.0 on a real phone and laptop: menu and map, TV graphics, fly-over, lesson, practice, the TV camera and the new parks; frame rate with `?fps=1`; does a saved competition resume?
 - A play test of 0.30.0 to 0.31.0: aiming and batting from behind the plate, and the two new parks.
 - Say whether the Uptown towers are in the right places (they were placed from memory of the street grid).
 - Does pitching feel too hard now (0.27.0: the computer scores more against you)?
@@ -56,7 +59,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - Triple-A's extra-inning, three-batter and pickoff rules are unverified.
 
 ## Where things stand
-- Engine v0.24.0. Simulation build `0.32.0` (0.33.0 did not change play). CI: `.github/workflows/checks.yml`; `gate` takes about 4 minutes.
+- Engine v0.24.0. Simulation build `0.32.0` (0.33.0 to 0.35.0 did not change play). CI: `.github/workflows/checks.yml`; `gate` takes about 4 minutes.
 - Branch protection on `main` was not set on Dec 28: see "Repository settings" in `DEPLOY.md`.
 - Known faults are in `PROJECT_STATE.md`. `tools/mobile.known.json` is empty: keep it so.
 
