@@ -17,6 +17,8 @@ Then:
 2. **The owner's play test,** then fix what it finds.
 3. **Freeze** (roadmap step 9).
 
+Pinch runners, wild pitches and passed balls are nice-to-haves for after the freeze (roadmap); do not build them before it.
+
 The home run camera fault in older notes was already fixed in 0.34.0 (checked with frames on Dec 30).
 
 **Parks:** to give a recipe park a full plan of its own: one file in `src/parks/`, a line in `SIGNATURE` in `src/view.js`, camera settings there (`skyY`, `cheer`, `fromField`) and `boards` to override the ad boards. Keep centre field low: the play camera sees about 5 degrees above level on a wide screen and 7 upright. A backdrop's hero object needs its own mesh if the city haze washes it out (the bridge). International teams keep using the club parks.

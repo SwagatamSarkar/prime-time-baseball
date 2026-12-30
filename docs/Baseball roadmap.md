@@ -22,6 +22,11 @@ Scope: figures, cameras, phone controls, depth (pitching changes, steals, bunts,
 
 If the step 3 sample fails, stop and choose between more engine rig work and tennis-level figures.
 
+## Nice to have, after the freeze
+Decided by the owner on Dec 30: not before the freeze.
+- **Pinch runners:** a faster player from the bench replaces a runner. The rules engine handles it; the button, the computer's choice and probably a fast bench player are missing.
+- **Wild pitches and passed balls:** a pitch gets past the catcher and runners move up. The rules engine handles it; when it happens, the loose ball, the catcher's chase, the camera and new balance baselines are missing.
+
 ## Noted for later steps
 - Step 2: adding a club changes daily games, which pick teams by the length of the team list. Keep the daily pool to the original 14.
 - Step 8: recorded CC0 sounds need the no third-party assets rule in `CLAUDE.md` changed, with every file credited.
