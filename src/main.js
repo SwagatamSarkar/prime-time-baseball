@@ -1,6 +1,7 @@
 // Prime Time Baseball: the browser side. The rules and the physics are in game.js and its neighbours (pure and tested); this file
 // reads the keys, runs the TV broadcast (cameras, graphics, cutscenes, replays), the crowd and the sound, and calls the engine for the
 // things any game needs (seeds, share links, screens, sound, the crowd model, replays, hit-stop, quality, the WebGL guard).
+import { playIntro } from './intro.js';
 import * as THREE from 'three';
 import { seedRandom, forkRng, randomSeed } from '@prime-time/engine/core/rng.js';
 import { pixelRatioFor, normalizeTier, startsLowUa } from '@prime-time/engine/render/quality.js';
@@ -899,5 +900,7 @@ window.__baseball = {
 };
 buildPreview(); toMenu();
 if (linked) menu.go('home');
+// the intro lies over the title screen and, when done, goes straight on to the home screen
+playIntro('baseball', () => document.getElementById('enter')?.click());
 if (params.get('autostart')) setTimeout(() => $(params.get('autostart') === 'watch' ? 'watch' : 'play').click(), 400);
 requestAnimationFrame(frame);
