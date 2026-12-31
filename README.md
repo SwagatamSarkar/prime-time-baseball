@@ -1,8 +1,10 @@
-# Prime Time Baseball v0.38.1
+# Prime Time Baseball v0.39.0
 
 ![Prime Time Baseball: baseball in your browser, presented like a TV broadcast](docs/banner.jpg)
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-baseball/ (keyboard and mouse, or touch on a phone held either way)
+
+It opens with a short Prime Time Games intro (tap or press a key to move on; `?intro=off` skips it). Added to a phone's home screen, it has its own icon.
 
 **Baseball in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): you pitch and bat, fielding and running are automatic. Thirty clubs and thirty parks in real North American cities, sixteen national teams with a World Cup of their own, and modern MLB rules (simplified). Nothing to install, no account, nothing sent anywhere. All clubs, parks and players are fictional.
 

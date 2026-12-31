@@ -1,12 +1,12 @@
 # Project state: Prime Time Baseball
 
-Dec 30, 2026, version 0.38.1, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
+Dec 31, 2026, version 0.39.0, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
 
 ## Code
 The layout is in `QUICKSTART.md`. The sim is pure and seeded; `src/rules/` alone decides outs, runs and the count; a park built to its own plan is in `src/parks/`.
 
 ## Built
-Pitching changes (three relievers a club, pitchers who tire, a computer manager). Pinch hitters (three bench bats a club). Bunts (a sacrifice or for a hit). Stolen bases and pickoffs, with a slide or a dive into the base on those plays (not yet on batted balls). Modern MLB rules (simplified) in `src/rules/`, a "why" line for surprising calls, suggested plays and a rules guide. Full 3 or 9 inning games (you pitch and bat; fielding and running are automatic), 30 parks, each with its own view (Charlotte's, San Francisco's and Chicago's built to their own plans, the other 27 from recipes), 30 clubs, day, dusk and night (changeable during a game), four kinds of weather, TV presentation, replays, daily game and share links.
+The Prime Time Games intro over the title screen (0.39.0, `src/intro.js`). Pitching changes (three relievers a club, pitchers who tire, a computer manager). Pinch hitters (three bench bats a club). Bunts (a sacrifice or for a hit). Stolen bases and pickoffs, with a slide or a dive into the base on those plays (not yet on batted balls). Modern MLB rules (simplified) in `src/rules/`, a "why" line for surprising calls, suggested plays and a rules guide. Full 3 or 9 inning games (you pitch and bat; fielding and running are automatic), 30 parks, each with its own view (Charlotte's, San Francisco's and Chicago's built to their own plans, the other 27 from recipes), 30 clubs, day, dusk and night (changeable during a game), four kinds of weather, TV presentation, replays, daily game and share links.
 
 Every player is on the shared rig with the smooth body, with a Graphics setting for how finely. A broadcast camera behind the plate, tone mapping, sun shadows, ad boards and stepped stands, a field radar, drag-to-aim touch controls and a phone layout with no listed faults. Batting help (control hints, a swing timing ring, swing feedback), momentum and pressure on the score bug, and a menu with a matchup card.
 
