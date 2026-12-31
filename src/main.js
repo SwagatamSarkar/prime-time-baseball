@@ -754,6 +754,10 @@ function landing() {
   if (state !== 'game' || !m.play || m.phase !== 'play' || st.fielded || lastSnap?.ball.state !== 'air') return null;
   return m.play.pred.landed || null;
 }
+/** The highest point of that ball's path, so the camera can make room for it early. */
+function apex() {
+  return landing() ? m.play.pred.pts.reduce((top, p) => (p.y > top.y ? p : top)) : null;
+}
 /** After a hit the ball is a few pixels wide from up here, so it is marked: a ring of one size, a line to the ground under it, and
  * where it will come down. A ball out of the picture gets a mark at the edge. */
 function drawPlayMarks(dpr) {
@@ -873,7 +877,7 @@ function frame(now) {
       if (autoReplayAt > 0 && m.phase === 'result') { autoReplayAt -= raw; if (autoReplayAt <= 0) { autoReplayAt = -1; if (!st.homer) startReplay(); } }
     } else if (state === 'replay' && rplay) { stepReplay(raw); if (rplay) { stage.update(m, null, 0); apply(nodes, rplay.tmp); } }   // a replay that has just finished is gone
     else if (state === 'over') { runScenes(raw); stage.update(m, lastSnap, raw); director.name !== 'final' && director.cut('final'); }
-    director.update(raw, { ball: stage.ballShown || true ? { x: stage.ballPos.x, y: stage.ballPos.y, z: stage.ballPos.z } : stage.ballPos, park, stage, aspect: innerWidth / innerHeight, land: landing(), pitching: m.humanPitches && !m.humanBats });
+    director.update(raw, { ball: stage.ballShown || true ? { x: stage.ballPos.x, y: stage.ballPos.y, z: stage.ballPos.z } : stage.ballPos, park, stage, aspect: innerWidth / innerHeight, land: landing(), apex: apex(), pitching: m.humanPitches && !m.humanBats });
     stage.fit(director.pos);
     if (mood) { const wv = mood.step(raw, { pressure: R.leverage(m.g), allowWave: m.phase === 'ready' }); if (wv) { waveT = 0; waveDur = wv; } }
     if (waveT >= 0) { waveT += raw; if (waveT > waveDur) waveT = -1; }

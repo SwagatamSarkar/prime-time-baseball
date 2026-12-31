@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.40.6: a deep fly stays in the picture (Dec 31, 2026)
+- After a hit, a high ball could leave the top of the picture or pass behind the buttons: on a phone on its side and on a desktop. The camera now makes room for the highest point of the ball's path from the start, tilting up and widening a little. An upright phone already held these balls and looks as it did.
+- While a high fly is up, players on a wide screen look slightly smaller.
+- On a phone on its side, a high pop-up to the left can still pass behind the score bar for a moment.
+- Play is unchanged.
+- Not verified: how the camera's movement looks on a real phone.
+
 ## 0.40.5: R replays any pitch (Dec 31, 2026)
 - R and the Replay button did nothing until a ball had been put in play: after a ball, strike or foul the replay recording never stopped. Every pitch can now be replayed, straight after it too.
 - Play is unchanged.

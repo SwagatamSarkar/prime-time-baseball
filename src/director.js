@@ -14,6 +14,9 @@ const ballDist = (c) => Math.hypot(c.ball.x, c.ball.z);
 const frontSide = (c) => (c.stage.batter.mirrored ? -1 : 1);
 /** Seconds of play the pitch camera stays on after contact, so the swing and follow-through are seen. */
 export const CONTACT_HOLD = 0.35;
+/** How far up and down the picture, from the middle (1 is the edge), a high ball and home plate may be after a hit. The top is
+ * lower than the edge because the score bar and the buttons are there. */
+const BALL_TOP = 0.64, PLATE_FOOT = 0.9, WIDEST = 92;
 const NEARLY_FIRST = 0.75;   // of the way down the line: where the camera goes to first on a bunt nobody has thrown
 /** Seconds after the pitch is caught on a steal that the camera stays wide: the catcher's arm has come through by then. */
 export const THROW_SEEN = 0.75;
@@ -69,6 +72,8 @@ export const SHOTS = {
     : { pos: [0.8, 3.1, MOUND_Z - 6.5], look: [0, 1.0, 0], hfov: 38 }),
   // the high-home shot for a whole play. It frames the diamond, the ball over the ground and, while the ball is up, where it will
   // come down (`c.land`), so it is set early and then hardly moves. An upright screen is looked at from higher up, to use its height.
+  // A high ball gets room too, from the start when its highest point (`c.apex`) is known: the camera tilts up, and widens only
+  // if home plate would otherwise leave the foot of the picture.
   track: (c) => {
     const b = c.ball, up = tall(c), aspect = c.aspect || 16 / 9, pos = up ? [b.x * 0.08, 52, 30] : [b.x * 0.08, 30, 38];
     const pts = [...BASES.map(([x, z]) => [x, 0, z]), [b.x, 0, b.z], [b.x, clamp(b.y, 0, 12), b.z]];
@@ -78,10 +83,23 @@ export const SHOTS = {
       const dx = x - pos[0], dz = z - pos[2], yaw = Math.atan2(dx, -dz), pitch = Math.atan2(y - pos[1], Math.hypot(dx, dz));
       y0 = Math.min(y0, yaw); y1 = Math.max(y1, yaw); p0 = Math.min(p0, pitch); p1 = Math.max(p1, pitch);
     }
-    const yaw = (y0 + y1) / 2, pitch = Math.min(-0.15, (p0 + p1) / 2), far = pos[1] / -Math.sin(pitch), flat = far * Math.cos(pitch);
+    const yaw = (y0 + y1) / 2;
+    let pitch = Math.min(-0.15, (p0 + p1) / 2);
+    const far = pos[1] / -Math.sin(pitch);
     // leave a margin for the graphics round the edges
     const tan = Math.max(Math.tan((y1 - y0) / 2) / 0.84, Math.tan((p1 - p0) / 2) * aspect / (up ? 0.6 : 0.7));
-    return { pos, look: [pos[0] + Math.sin(yaw) * flat, 0, pos[2] - Math.cos(yaw) * flat], hfov: clamp(2 * Math.atan(tan) * 180 / Math.PI, 36, 92), ease: [2, 2.2, 1.6] };
+    let hfov = clamp(2 * Math.atan(tan) * 180 / Math.PI, 36, WIDEST);
+    // the angle above level of a point, measured the way the picture does it: against how far ahead of the camera it is
+    const elev = (x, y, z) => Math.atan2(y - pos[1], (x - pos[0]) * Math.sin(yaw) - (z - pos[2]) * Math.cos(yaw));
+    const half = (share) => Math.atan(Math.tan(hfov * Math.PI / 360) / aspect * share);
+    const high = c.apex && c.apex.y > b.y ? c.apex : b, top = elev(high.x, high.y, high.z);
+    if (top - pitch > half(BALL_TOP)) {
+      const span = top - elev(0, 0, 0);
+      while (hfov < WIDEST && half(BALL_TOP) + half(PLATE_FOOT) < span) hfov = Math.min(WIDEST, hfov + 0.5);
+      pitch = top - half(BALL_TOP);
+    }
+    const flat = far * Math.cos(pitch);
+    return { pos, look: [pos[0] + Math.sin(yaw) * flat, pos[1] + far * Math.sin(pitch), pos[2] - Math.cos(yaw) * flat], hfov, ease: [2, 2.2, 1.6] };
   },
   // the wide shot over the infield for the throws and the runners
   // (narrowed on a tall screen, where it leans further toward the ball to keep it in the picture)
