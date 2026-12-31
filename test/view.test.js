@@ -90,6 +90,8 @@ test('every park has its own plan or a recipe, with seats behind the wall', asyn
   const planned = new Set([...Object.keys(RECIPES), 'bayfront', 'northside', 'crownfield']);
   assert.deepEqual(PARKS.filter((p) => !planned.has(p.id)), []);
   assert.equal(planned.size, PARKS.length);
+  const { HEROES } = await import('../src/parks/landmarks.js');
+  assert.deepEqual(Object.keys(HEROES).sort(), Object.keys(RECIPES).sort(), 'every recipe park has landmarks of its own');
   for (const park of PARKS.filter((p) => RECIPES[p.id])) {
     const rnd = forkRng(1, 'seats');
     for (let i = 0; i < 200; i++) { const s = RECIPE_PARKS[park.id].seat(park, rnd); assert.ok(Math.hypot(s.x, s.z) > V.wallR(park, s.phi), `${park.id}: seat inside the wall`); }
