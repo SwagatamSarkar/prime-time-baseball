@@ -345,7 +345,7 @@ function plan(id, rc) {
     },
     lights: (park, look) => lights(park, look, park.cap > 0.4 ? TOWERS : TOWERS.filter((_, i) => i % 3 !== 1), { h: park.cap > 0.4 ? 34 : 26 }),
     // the board stands off to the left, so the middle stays open for the landmark
-    scoreboard: (park, home, away) => scoreboard(park, home, away, { phi: -30, back: 16, w: 22, h: 9.5, y: 12, welcome: `Welcome to ${park.city}`, mark }),
+    scoreboard: (park, home, away) => scoreboard(park, home, away, { phi: -6, back: 16, w: 17.6, h: 7.6, y: 9.6, welcome: `Welcome to ${park.city}`, mark }),
     backdrop: (park, look, tier) => backdrop(park, rc, look, tier),
     extras: (park) => new THREE.Group().add(wallFaces(park, rc.wall), markers(park)),
     camera: { skyY: 24, cheer: [-30, 30], fromField: true },

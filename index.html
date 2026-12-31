@@ -131,6 +131,8 @@
     #coach.show{opacity:1}
     /* with a mouse the words go to the top: the batter and the plate are at the bottom of the broadcast view */
     @media (pointer:fine) and (min-width:900px) and (min-height:501px){body #cap{bottom:auto;top:12px}body #coach{bottom:auto;top:56px;max-width:min(520px,calc(100vw - 480px))}}
+    /* (with room for it, the hint stands at the right under the pitch tracker: at the top it hid the scoreboard) */
+    @media (pointer:fine) and (min-width:900px) and (min-height:640px){body #coach{left:auto;right:14px;transform:none;top:264px;max-width:230px}}
     #why{left:14px;top:calc(max(12px,env(safe-area-inset-top)) + 56px);max-width:250px;background:#05080dcc;border-left:4px solid var(--gold);border-radius:4px;padding:7px 10px;font-size:13px;line-height:1.35;opacity:0;transition:opacity .25s}
     #why.show{opacity:1}
         #tools{left:14px;top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;pointer-events:auto;opacity:.9}

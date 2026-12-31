@@ -44,7 +44,7 @@ function waveMark(g, x, y, w, h) {
   g.strokeStyle = '#f2c230'; g.lineWidth = 7;
   for (const k of [0, 1, 2]) { g.beginPath(); for (let i = 0; i <= w; i += 4) g.lineTo(x + i, y + 8 + k * (h / 3) + Math.sin(i / 7) * 5); g.stroke(); }
 }
-const board = (park, home, away) => scoreboard(park, home, away, { phi: -31, back: 17, w: 24, h: 10, y: 14.5, welcome: 'Welcome to San Francisco', mark: waveMark });
+const board = (park, home, away) => scoreboard(park, home, away, { phi: -6, back: 17, w: 19.2, h: 8, y: 11.6, welcome: 'Welcome to San Francisco', mark: waveMark });
 
 // ------------------------------------------------------------ the bay
 const SPAN_Z = -430, TOP = 46, DECK = 13;

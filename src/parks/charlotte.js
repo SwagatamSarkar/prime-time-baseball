@@ -23,13 +23,13 @@ function stands(park) {
 
 const TOWERS = [[-146, 26], [-92, 20], [-52, 18], [47, 18], [92, 20], [146, 26]];
 
-// ------------------------------------------------------------ the scoreboard, in left-centre
+// ------------------------------------------------------------ the scoreboard, just left of centre (near enough to the middle to be in the play camera's picture)
 /** A small gold crown, the park's own mark. */
 function crownMark(g, x, y, w, h) {
   g.fillStyle = '#f2c94c'; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + h * 0.2); g.lineTo(x + w * 0.25, y + h * 0.6); g.lineTo(x + w * 0.5, y);
   g.lineTo(x + w * 0.75, y + h * 0.6); g.lineTo(x + w, y + h * 0.2); g.lineTo(x + w, y + h); g.closePath(); g.fill();
 }
-const board = (park, home, away) => scoreboard(park, home, away, { phi: -24, welcome: 'Welcome to Charlotte', mark: crownMark });
+const board = (park, home, away) => scoreboard(park, home, away, { phi: -6, w: 25.6, h: 12, y: 12.8, welcome: 'Welcome to Charlotte', mark: crownMark });
 
 // ------------------------------------------------------------ Uptown
 /** Every tower's height is scaled by this, so the crown stays in the picture on an upright phone. */
