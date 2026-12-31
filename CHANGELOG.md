@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.0: Prime Time Games intro (Dec 30, 2026)
+- On opening: tap, the four sports' balls form Prime Time Games, then an animated logo for this game. A tap or key moves on. About 6 seconds, with sound.
+- Skipped by ?nosplash, ?intro=off, ?autostart and automated browsers; ?intro=on forces it.
+- Play is unchanged.
+- Not verified: a real phone, sound, and smoothness while the 3D scene loads.
+
 ## 0.38.1: a new logo (Dec 30, 2026)
 - A ballpark sign over a diamond, on the opening screen, the README banner and the link preview (over Northside Grounds by day), and a matching tab and home-screen icon.
 - The logo's letters are our own shapes, written by `tools/logo.mjs`.
