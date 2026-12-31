@@ -7,7 +7,7 @@ const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'createImageDa
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
 const V = await import('../src/view.js');
 const P = await import('../src/players.js');
-const { PARKS, TIMES, WEATHERS } = await import('../src/field.js');
+const { PARKS, TIMES, WEATHERS, weatherFor } = await import('../src/field.js');
 const { TEAMS } = await import('../src/teams.js');
 const { lookFor } = await import('../src/look.js');
 
@@ -38,8 +38,10 @@ test('the wall is closed all the way round and follows the fence in fair territo
   }
 });
 
-test('the weather darkens and shortens the view; night is darker than day', () => {
-  assert.ok(lookFor('day', 'fog').fogFar < lookFor('day', 'clear').fogFar / 3);
+test('the weather darkens the sky but never the view; night is darker than day', () => {
+  for (const w of WEATHERS) assert.ok(!('fogFar' in lookFor('day', w)), `${w} has no fog`);
+  assert.ok(!WEATHERS.includes('fog'));
+  for (const park of PARKS) for (let i = 0; i < 50; i++) assert.ok(WEATHERS.includes(weatherFor(park, () => i / 50)), park.id);
   assert.ok(lookFor('day', 'overcast').sun < lookFor('day', 'clear').sun);
   assert.equal(lookFor('night', 'clear').stars, 1); assert.equal(lookFor('day', 'rain').rain, 1); assert.equal(lookFor('night', 'clear').lights, 1);
 });

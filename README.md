@@ -39,7 +39,7 @@ It opens with a short Prime Time Games intro (tap or press a key to move on; `?i
 ### Atmosphere
 - **TV presentation:** opening fly-over over the city, a score bar with momentum and pressure, player cards, exit speed, launch angle and distance, pitch tracker, field radar and replays.
 - **Three cameras:** behind the plate (the usual one), the centre-field TV view, or a close gameplay view.
-- **Day, dusk and night**, with clear, overcast, rain or fog.
+- **Day, dusk and night**, with clear skies, overcast or rain. No fog or haze: every backdrop is drawn clear.
 - **Sound made in code:** umpire shouts, the crack of the bat, the pop of the mitt, a crowd of voices and organ tunes, with an announcer voice you can set.
 - **A full ballpark:** sun shadows, stepped stands, a crowd that stands and waves, and outfield boards for sponsors that do not exist.
 - **Thirty parks, each with its own view:** an open centre field with a landmark beyond it. Three are built to their own plans: Crown Field in Charlotte (Uptown), Bayfront Park in San Francisco (a brick arcade and the bridge across the bay) and Northside Grounds in Chicago (a leafy wall, the tall scoreboard and the rooftops). The other twenty-seven have their own wall face, landmark and town or country round the sides; the landmarks are shared shapes, so some parks look alike.
