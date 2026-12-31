@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40.2: a low pitch shows through the catcher (Dec 31, 2026)
+- Behind the plate the catcher hid a low pitch completely as it arrived. A faint copy of the ball now shows wherever something is in front of a pitch. Cameras and figures are unchanged.
+- Play is unchanged.
+- Not verified: a real phone or GPU, and how it looks moving.
+
 ## 0.40.1: fewer triples (Dec 31, 2026)
 - The batter now stretches a hit only with time to spare: 0.3 s going for second, 0.6 s for third. Against the computer itself, triples fall from 0.9% of plate appearances to 0.4% and doubles from 5.5% to 4.7%, close to the real game; they are singles instead.
 - 4.29 runs per team per 9 innings (was 4.33), strikeouts 22.0%, walks 8.9%, home runs 2.8%.
