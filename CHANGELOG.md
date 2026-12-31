@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.40.1: fewer triples (Dec 31, 2026)
+- The batter now stretches a hit only with time to spare: 0.3 s going for second, 0.6 s for third. Against the computer itself, triples fall from 0.9% of plate appearances to 0.4% and doubles from 5.5% to 4.7%, close to the real game; they are singles instead.
+- 4.29 runs per team per 9 innings (was 4.33), strikeouts 22.0%, walks 8.9%, home runs 2.8%.
+- This changes play: new fingerprint and balance baselines, and a new simulation build (so today's daily game differs).
+- Not verified: how it feels in a game you play.
+
 ## 0.40.0: a TV break between half innings (Dec 31, 2026)
 - Each break now has two shots with a wipe in the clubs' colours: a score card (big score, line score with runs, hits and errors, what the half brought, the batting side's spray chart), then the pitcher warming up with the three batters due up and the pitcher's line.
 - A reliever coming in at the break is introduced there as the new pitcher, with no jog from the bullpen afterwards.

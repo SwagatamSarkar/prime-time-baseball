@@ -15,7 +15,9 @@ const FOUL_BOUNDS = { zMax: 14, zMin: -118, xMax: 52 };
 const BUNT_DELAY = 0.45;                      // the bunter gets out of the box a little later than a hitter
 const BUNT_PICKUP = [0.35, 0.75];              // a slow ball has to be gathered and the feet set: at least this, plus up to this
 const BUNT_SURE = 0.35;
-const BATTER_HOME = 0.8;                        // the batter is held at third unless he would beat the throw home by this much more
+// the batter only stretches a hit if he would beat the throw by this much more, by the base he is going for (2, 3, home):
+// without it he takes about twice the real share of triples
+const BATTER_SPARE = { 2: 0.3, 3: 0.6, 4: 0.8 };
 const OUTFIELD_DEPTH = 20;                      // metres from the nearest base beyond which the ball is still to be got in
 const PLAY_CAP = 40;                           // seconds; a play that has not finished by then is closed out (it should never happen)
 
@@ -254,7 +256,7 @@ function decideRunners(play) {
     else if (fly) go = false;
     else if (forced) go = !blocked;
     else if (play.bunt && !play.caught && !r.isBatter && r.base === r.start && r.start < 3) go = !blocked;   // the runners go up one on a bunt
-    else go = !blocked && tRun + (play.caught ? 0.15 : 0.25) + (r.isBatter && X === 4 ? BATTER_HOME : 0) < threat;
+    else go = !blocked && tRun + (play.caught ? 0.15 : 0.25) + (r.isBatter ? BATTER_SPARE[X] || 0 : 0) < threat;
     if (atBase) { r.state = go ? 'run' : 'hold'; }
     else if (r.state === 'run' || r.state === 'back') {
       if (go || r.s - r.base > 0.5 || retreatTaken(play.R, r)) r.state = 'run';
