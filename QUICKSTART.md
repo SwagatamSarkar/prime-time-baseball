@@ -26,7 +26,7 @@ The browser checks need Playwright: set `PLAYWRIGHT` to its folder, or see `tool
 ## Layout
 - `src/field.js` geometry and the 30 parks; `teams.js` 30 clubs, their benches and bullpens; `nations.js` the 16 national teams; `look.js` light and weather
 - `src/physics.js pitch.js bat.js play.js game.js` the pure, seeded, fixed-step sim, with `steal.js bunt.js pinch.js bullpen.js` for those plays and changes and `suggest.js` for suggested plays; `src/rules/` the rules engine, the only code that decides outs, runs and the count
-- `src/view.js players.js stage.js` ballpark, figures and per-frame staging; `src/parks/` three parks built to their own plan and the recipes for the other 27; `src/wall.js` the wall line; `src/rigfigures.js` every player on the shared rig; `src/radar.js` the field radar
+- `src/view.js players.js stage.js` ballpark, figures and per-frame staging; `src/parks/` three parks built to their own plan and the recipes for the other 27, with each city's landmarks in `landmarks.js`; `src/wall.js` the wall line; `src/rigfigures.js` every player on the shared rig; `src/radar.js` the field radar
 - `src/coach.js` control hints, swing cue and feedback; `src/pressure.js` pressure and momentum (both screen only)
 - `src/broadcast.js boxscore.js director.js main.js index.html` TV graphics, box score, cameras, orchestrator, page
 - `src/menu.js menuinfo.js` the screens of the menu, and their words and pictures (pure)

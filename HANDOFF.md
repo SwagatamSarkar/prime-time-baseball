@@ -13,7 +13,7 @@ Pinch runners, wild pitches and passed balls are nice-to-haves for after the fre
 
 The home run camera fault in older notes was already fixed in 0.34.0 (checked with frames on Dec 30).
 
-**Parks:** to give a recipe park a full plan of its own: one file in `src/parks/`, a line in `SIGNATURE` in `src/view.js`, camera settings there (`skyY`, `cheer`, `fromField`) and `boards` to override the ad boards. Keep centre field low: the play camera sees about 5 degrees above level on a wide screen and 7 upright. Draw no fog or haze: the owner wants clear backdrops. International teams keep using the club parks.
+**Parks:** a recipe park is a line in `src/parks/recipes.js` (wall, side town, ground, water) and its city's landmarks in `src/parks/landmarks.js`. Check a change with `test-output/frames/venues.cjs` (every park by day or night, wide and upright, and `HUMAN=away` for the batting view; `sheets.sh` lays them out). To give a recipe park a full plan of its own: one file in `src/parks/`, a line in `SIGNATURE` in `src/view.js`, camera settings there (`skyY`, `cheer`, `fromField`) and `boards` to override the ad boards. Keep centre field low: the play camera sees about 5 degrees above level on a wide screen and 7 upright. Draw no fog or haze: the owner wants clear backdrops. International teams keep using the club parks.
 
 **Loose ends:** the map outlines of the United States and Canada are rough and live in `src/menuinfo.js`, not in the engine; the welcome card also shows to players from earlier versions until they answer it or finish a game.
 
