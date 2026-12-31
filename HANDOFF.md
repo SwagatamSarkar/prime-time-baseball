@@ -1,6 +1,6 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 31, 2026, at 0.40.0 (engine v0.24.0). 0.40.0 made the between-innings break TV-like (`halfScene` in `src/main.js`, `src/halftime.js`, `Stage.warmUp`, the `warmup` shot). 0.39.2 puts fielders back on their spots between batters (`Stage._toSpots`), so the pitcher no longer slides to the mound. 0.39.1 removed fog and haze everywhere (the owner asked: clear backdrops). 0.39.0 added the Prime Time Games intro (`src/intro.js`, the same file in all four games; not yet checked on a real phone). All the planned work before the freeze is merged: parks, sound, left-handed pitchers, the replay freeze, inside-the-park home runs and errors, far players, the faint landmarks, and then Sim inning (0.37.0). Read this, then `CLAUDE.md` and the top of `CHANGELOG.md`.
+Last updated Dec 31, 2026, at 0.40.1 (engine v0.24.0). 0.40.1 has the batter stretch hits less (`BATTER_SPARE` in `src/play.js`): triples and doubles are now near the real rates. 0.40.0 made the between-innings break TV-like (`halfScene` in `src/main.js`, `src/halftime.js`, `Stage.warmUp`, the `warmup` shot). 0.39.2 puts fielders back on their spots between batters (`Stage._toSpots`), so the pitcher no longer slides to the mound. 0.39.1 removed fog and haze everywhere (the owner asked: clear backdrops). 0.39.0 added the Prime Time Games intro (`src/intro.js`, the same file in all four games; not yet checked on a real phone). All the planned work before the freeze is merged: parks, sound, left-handed pitchers, the replay freeze, inside-the-park home runs and errors, far players, the faint landmarks, and then Sim inning (0.37.0). Read this, then `CLAUDE.md` and the top of `CHANGELOG.md`.
 
 ## Start here
 **Order for the next session** (asked on Dec 30; the README trim and the new logo are done):
@@ -9,7 +9,6 @@ Last updated Dec 31, 2026, at 0.40.0 (engine v0.24.0). 0.40.0 made the between-i
    - The catcher can hide a low pitch as it arrives (the zone and ring are drawn over them).
    - In the behind-the-plate view a scoreboard can be partly behind the score bar, or above the top of the picture.
    - On an upright phone the strike zone is small while pitching.
-   - Against the computer itself, triples are about twice the real rate and doubles a little high (changes play: new baselines).
    - Possibly: R does nothing until a ball has been in play; a deep fly can leave the top of the picture; on an upright phone players are still small after a hit.
 2. **The owner's play test,** then fix what it finds.
 3. **Freeze** (roadmap step 9).
@@ -69,7 +68,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - Triple-A's extra-inning, three-batter and pickoff rules are unverified.
 
 ## Where things stand
-- Engine v0.24.0. Simulation build `0.36.0` (0.36.0 was the last change to play). CI: `.github/workflows/checks.yml`; `gate` takes about 4 minutes.
+- Engine v0.24.0. Simulation build `0.40.1` (the last change to play). CI: `.github/workflows/checks.yml`; `gate` takes about 4 minutes.
 - Branch protection on `main` is still not set (checked Dec 30): see "Repository settings" in `DEPLOY.md`.
 - Known faults are in `PROJECT_STATE.md`. `tools/mobile.known.json` is empty: keep it so.
 
