@@ -98,6 +98,16 @@ test('where the ball will come down is in the picture from the start of a fly', 
   }
 });
 
+test('a high fly stays in the picture, clear of the top, and the camera makes room before the ball gets there', () => {
+  for (const aspect of [2.16, 1.78, 0.46]) for (const [x, h, z] of [[0, 23, -50], [-30, 32, -60], [10, 45, -30]]) {
+    const d = new Director(), cam = new THREE.PerspectiveCamera(), apex = { x, y: h, z }, land = { x: x * 1.6, z: z * 1.6 };
+    const see = (p, foot = 0.97) => { const v = new THREE.Vector3(...p).project(cam); assert.ok(Math.abs(v.x) < 0.97 && v.y < 0.66 && v.y > -foot, `aspect ${aspect}, apex ${h}: ${p} at ${v.x.toFixed(2)},${v.y.toFixed(2)}`); };
+    d.cut('track'); d.update(1 / 60, { ...fake(0, 2, -2), apex, land, aspect }); d.apply(cam, aspect); cam.updateMatrixWorld(true);
+    see([x, h, z]); if (h < 30) see([0, 0, 0]);   // a towering pop-up may lose the plate: the ball matters more
+    d.cut('track'); d.update(1 / 60, { ...fake(x, h, z), aspect }); d.apply(cam, aspect); cam.updateMatrixWorld(true); see([x, h, z]);   // a replay has no prediction
+  }
+});
+
 test('a throw over and a steal go close on the base, with the bag and a diving runner in the picture', () => {
   const st = { camera: 'broadcast' }, d = new Director();
   chooseShot(d, { phase: 'pickoff', pick: { from: 1 } }, st); assert.equal(d.name, 'bag'); assert.equal(d.opts.base, 1);
