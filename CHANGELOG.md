@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.40.4: a bigger strike zone when pitching on an upright phone (Dec 31, 2026)
+- On an upright phone, pitching now uses a longer lens. Behind the plate the strike zone grows from about 26 px wide to 45; on the TV and gameplay cameras from about 12 px to 30.
+- Behind the plate the camera also sits a little lower, and less of the park shows while you pitch. Batting, a wide screen and everything after contact are unchanged.
+- Play is unchanged.
+- Not verified: aiming with a thumb on a real phone.
+
 ## 0.40.3: the scoreboard is in the picture (Dec 31, 2026)
 - Behind the plate the scoreboard stood so far to the left that it was cut off, above the picture, or under the buttons or score bar. In every park it now stands just left of centre, a little smaller. The Chicago board, already in centre, moved only slightly.
 - On a desktop the line of controls stands at the right, under the pitch tracker, so it no longer covers the board.

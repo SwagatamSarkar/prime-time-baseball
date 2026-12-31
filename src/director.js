@@ -55,15 +55,18 @@ export const SHOTS = {
   },
   // the broadcast camera, high behind the plate: the batter and catcher in front, the pitcher, and the park and its city beyond
   // (a wide screen keeps the same height of picture whatever its width; a tall one looks down more, to lift the plate above the buttons)
-  home: (c) => ({ pos: [0, 6, 14], look: [0, tall(c) ? -7.8 : -2.6, -22], hfov: tall(c) ? 28 : clamp(2 * Math.atan(Math.tan(19 * Math.PI / 180) * (c.aspect || 16 / 9)) * 180 / Math.PI, 50, 76) }),
+  // (pitching on an upright phone it is a longer lens from a little lower, so the strike zone is big enough to aim in)
+  home: (c) => (tall(c) && c.pitching ? { pos: [0, 4.6, 14], look: [0, -5, -22], hfov: 17 }
+    : { pos: [0, 6, 14], look: [0, tall(c) ? -7.8 : -2.6, -22], hfov: tall(c) ? 28 : clamp(2 * Math.atan(Math.tan(19 * Math.PI / 180) * (c.aspect || 16 / 9)) * 180 / Math.PI, 50, 76) }),
   // the centre-field TV camera over the pitcher's shoulder (the 'tv' setting): watching, batting (wider) and pitching (raised,
   // to show the mound, the batter and more ground; a tall screen already shows plenty up and down, so it widens less)
   tv: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, 0.4], hfov: tall(c) ? 9 : 10.5 }),
   plate: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, -2], hfov: tall(c) ? 11 : 15 }),
-  mound: (c) => ({ pos: [4, 14, -52], look: [0, 0, -6.5], hfov: tall(c) ? 17 : 28 }),
+  mound: (c) => ({ pos: [4, 14, -52], look: [0, 0, tall(c) ? -4.8 : -6.5], hfov: tall(c) ? 7 : 28 }),
   // gameplay cameras (closer, easier to judge the ball)
   batter: () => ({ pos: [0.3, 2.35, 6.2], look: [0, 1.0, -9], hfov: 52 }),
-  pitcher: () => ({ pos: [0.8, 3.1, MOUND_Z - 6.5], look: [0, 1.0, 0], hfov: 38 }),
+  pitcher: (c) => (tall(c) ? { pos: [0.8, 4, MOUND_Z - 9.6], look: [0, 0.8, 0], hfov: 13 }
+    : { pos: [0.8, 3.1, MOUND_Z - 6.5], look: [0, 1.0, 0], hfov: 38 }),
   // the high-home shot for a whole play. It frames the diamond, the ball over the ground and, while the ball is up, where it will
   // come down (`c.land`), so it is set early and then hardly moves. An upright screen is looked at from higher up, to use its height.
   track: (c) => {
@@ -130,7 +133,7 @@ export const SHOTS = {
 export class Director {
   constructor() { this.name = 'home'; this.t = 0; this.opts = {}; this.fresh = true; this.pos = new THREE.Vector3(0, 3.9, -38); this.look = new THREE.Vector3(0, 1, 0); this.hfov = 15; this.cuts = 0; }
   cut(name, opts = {}) { if (!SHOTS[name]) throw new Error('no shot ' + name); this.name = name; this.t = 0; this.opts = opts; this.fresh = true; this.cuts++; }
-  /** Advance the camera. `ctx` = { ball: {x,y,z}, park, stage, aspect (width / height of the screen) }. */
+  /** Advance the camera. `ctx` = { ball: {x,y,z}, park, stage, aspect (width / height of the screen), pitching (the person pitches and does not bat) }. */
   update(dt, ctx) {
     this.t += dt;
     const s = SHOTS[this.name](ctx, this.t, this.opts), p = new THREE.Vector3(...s.pos), l = new THREE.Vector3(...s.look);
