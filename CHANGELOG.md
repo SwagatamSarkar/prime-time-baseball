@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40.5: R replays any pitch (Dec 31, 2026)
+- R and the Replay button did nothing until a ball had been put in play: after a ball, strike or foul the replay recording never stopped. Every pitch can now be replayed, straight after it too.
+- Play is unchanged.
+- Not verified: the Replay button by touch on a real phone.
+
 ## 0.40.4: a bigger strike zone when pitching on an upright phone (Dec 31, 2026)
 - On an upright phone, pitching now uses a longer lens. Behind the plate the strike zone grows from about 26 px wide to 45; on the TV and gameplay cameras from about 12 px to 30.
 - Behind the plate the camera also sits a little lower, and less of the park shows while you pitch. Batting, a wide screen and everything after contact are unchanged.

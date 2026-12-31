@@ -282,7 +282,7 @@ function onEvent(e) {
       if (!e.first) halfScene();
       half = halfStart(m); refreshBug(); break;
     case 'batter':
-      st.fielded = false; st.hadPlay = false; st.homer = false; recEnd = -1;
+      st.fielded = false; st.hadPlay = false; st.homer = false;   // recEnd stands: this comes 1 s after a ball or strike, inside the replay's tail
       refreshBug(); buildPicker();
       if (state === 'game' && !solo()) setTimeout(() => { if (m && m.phase !== 'over' && !st.cutscene) bc.batterCard(m); }, 350);
       sound.setPressure(noiseBase(R.leverage(m.g)));
@@ -370,6 +370,7 @@ function onResult(e) {
   const badge = P.badgeFor(e.kind, m.opts.human, charts.now?.bat); if (badge) earn(badge);
   const k = e.kind, bat = m.batting, fld = m.fielding;
   const small = k === 'strike' || k === 'ball' || k === 'foul';
+  recEnd = simT + 1.4;   // before the early return below: every pitch can be replayed, not only a ball in play
   const swing = momentum.update(m.g, e.pa);
   refreshBug();
   if (k === 'foul') sound.call('foul');
@@ -387,7 +388,6 @@ function onResult(e) {
   else if (k === 'double' || k === 'triple') sound.organTune('hit');
   sound[goodBat ? 'cheer' : 'clap'](...(goodBat ? [cheerLevel(k)] : [4, 0.7]));
   if (k === 'homer' && cfg.cuts !== 'off') autoReplayAt = 1.3;
-  recEnd = simT + 1.4;
   if (k === 'strikeout' && !st.hadPlay) { /* the iso shot is chosen by chooseShot */ }
 }
 function onOver(e) {
@@ -494,6 +494,7 @@ $('drillCharts').onclick = openCharts;
 // ------------------------------------------------------------ replays
 function startReplay() {
   if (state !== 'game' || rplay || st.cutscene) return false;
+  if (rec.recording && (m.phase === 'result' || m.phase === 'ready')) { rec.end(); recEnd = -1; }   // asked for in the recording's tail: the pitch is over
   const ring = rec.recording ? null : rec.cur; if (!ring || ring.length < 3) return false;
   nodes = collectNodes(stage.roots);
   const saved = new Float32Array(frameSize(nodes)); capture(nodes, saved);
