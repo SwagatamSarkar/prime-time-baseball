@@ -1,6 +1,6 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 30, 2026, at 0.38.1 (engine v0.24.0). All the planned work before the freeze is merged: parks, sound, left-handed pitchers, the replay freeze, inside-the-park home runs and errors, far players, the faint landmarks, and then Sim inning (0.37.0). Read this, then `CLAUDE.md` and the top of `CHANGELOG.md`.
+Last updated Dec 31, 2026, at 0.39.0 (engine v0.24.0). 0.39.0 added the Prime Time Games intro (`src/intro.js`, the same file in all four games; not yet checked on a real phone). All the planned work before the freeze is merged: parks, sound, left-handed pitchers, the replay freeze, inside-the-park home runs and errors, far players, the faint landmarks, and then Sim inning (0.37.0). Read this, then `CLAUDE.md` and the top of `CHANGELOG.md`.
 
 ## Start here
 **Order for the next session** (asked on Dec 30; the README trim and the new logo are done):

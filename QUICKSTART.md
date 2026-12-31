@@ -13,6 +13,8 @@ The browser checks need Playwright: set `PLAYWRIGHT` to its folder, or see `tool
 ## URL options
 `?quality=low|standard|high` (also the Graphics setting: a computer starts on High, a phone on Low), `?park=<id>&time=day|dusk|night&weather=clear|overcast|rain|fog`, `?home=<club>&away=<club>`, `?innings=1|3|9`, `?camera=broadcast|tv|gameplay`, `?autostart=play|watch`, `?cuts=off`, `?fps=1` (frame-rate readout), `?rig=old|parts` (earlier figures, for comparison).
 
+`?intro=on` forces the Prime Time Games intro (it is skipped for automated browsers) and `?intro=off` skips it.
+
 ## Tools
 - `node tools/determinism.mjs`, `tools/fingerprints.mjs`, `tools/balance.mjs --check`: the sim's guards
 - `node tools/difficulty.mjs 200`: what a person meets at each level
