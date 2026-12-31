@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.39.2: the pitcher is back on the mound (Dec 31, 2026)
+- A pitcher who had run to field a ball could still be on the way back when the next delivery began, and slid there in the pitching pose. Now whoever left their spot is on it again when the next batter comes up, as the camera cuts back.
+- Play is unchanged.
+- Not verified: a real phone or GPU, and a full game watched for the jump being seen.
+
 ## 0.39.1: clear backdrops (Dec 31, 2026)
 - No fog or haze at any park: the Fog weather is gone, and so are the distance fog (which rain and overcast drew closer) and the haze on city backdrops. A game that would have drawn fog is played on a clear day.
 - San Francisco: the bay and bridge have their own twilight colours (they were drawing with the night ones), and at night the water is lit, the bridge floodlit and the far shore shows.
