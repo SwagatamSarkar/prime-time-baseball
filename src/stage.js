@@ -18,6 +18,8 @@ const WARM = { every: 1.8, windup: 0.9, flight: 0.45 };   // seconds: a warm-up 
 
 // how far players grow with distance (metres from the camera, and the share added)
 const FAR_FROM = 22, FAR_TO = 70, FAR_TALL = 0.55, FAR_THICK = 0.55;
+// an upright phone's view of a play is small, so there a far player grows by this many times those shares
+export const UPRIGHT_PLAY = 2.2;
 
 export class Stage {
   /** `rig` is null (the old figures), or 'smooth' or 'classic': everyone on the engine's rig. `detail` is the graphics level. */
@@ -90,14 +92,14 @@ export class Stage {
   /**
    * Far players are drawn taller and thicker, so a play can be followed on a small screen: nothing changes within FAR_FROM of the
    * camera, and the full size is reached FAR_TO from it. Waiting for a pitch, the pitcher, batter and catcher keep their true size,
-   * so the release point and the zone stay right.
+   * so the release point and the zone stay right. `big` multiplies the growth (`UPRIGHT_PLAY` after a hit on an upright phone).
    */
-  fit(eye) {
+  fit(eye, big = 1) {
     const P = this.fielders.P, C = this.fielders.C;
     for (const f of [...Object.values(this.fielders), this.batter, ...this.runnerPool]) {
       if (!f.isRig) continue;
       const held = !this.activePlay && (f === P || f === C || f === this.batter);
-      const k = held ? 0 : Math.round(Math.max(0, Math.min(1, (f.root.position.distanceTo(eye) - FAR_FROM) / (FAR_TO - FAR_FROM))) * 50) / 50;
+      const k = held ? 0 : Math.round(Math.max(0, Math.min(1, (f.root.position.distanceTo(eye) - FAR_FROM) / (FAR_TO - FAR_FROM))) * 50) / 50 * big;
       if (k !== (f.far || 0)) { f.far = k; f.rig.setKit({ height: f.baseScale * (1 + FAR_TALL * k), girth: 1 + FAR_THICK * k }); }
     }
   }

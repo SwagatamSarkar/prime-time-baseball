@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.40.7: bigger players after a hit on an upright phone (Dec 31, 2026)
+- After a hit on an upright phone, players away from the camera are drawn about 40% taller and thicker. The camera has not moved, so the whole diamond stays in the picture.
+- Wide screens, pitching and batting are unchanged.
+- Play is unchanged.
+- Not verified: how it looks in motion on a real phone.
+
 ## 0.40.6: a deep fly stays in the picture (Dec 31, 2026)
 - After a hit, a high ball could leave the top of the picture or pass behind the buttons: on a phone on its side and on a desktop. The camera now makes room for the highest point of the ball's path from the start, tilting up and widening a little. An upright phone already held these balls and looks as it did.
 - While a high fly is up, players on a wide screen look slightly smaller.

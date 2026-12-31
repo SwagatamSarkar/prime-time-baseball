@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { Stage } from '../src/stage.js';
+import { Stage, UPRIGHT_PLAY } from '../src/stage.js';
 import { FIELD_POS, POSITIONS } from '../src/field.js';
 
 // a canvas that accepts every drawing call, for the names on the players' backs
@@ -21,3 +21,10 @@ for (const rig of ['smooth', null]) {
     }
   });
 }
+
+test('after a hit on an upright phone far players grow more, and go back when the shot is over', () => {
+  const stage = new Stage(new THREE.Scene(), { rig: 'smooth' }), f = stage.fielders.CF, eye = new THREE.Vector3(0, 52, 30), sizes = [];
+  const kit = f.rig.setKit.bind(f.rig); f.rig.setKit = (k) => { sizes.push(k.height / f.baseScale); kit(k); };
+  stage.fit(eye); stage.fit(eye, UPRIGHT_PLAY); stage.fit(eye);
+  assert.ok(sizes[1] > sizes[0] * 1.35 && sizes[1] < 2.3, `${sizes}`); assert.equal(sizes[2], sizes[0]);
+});
