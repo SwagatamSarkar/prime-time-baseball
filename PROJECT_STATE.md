@@ -1,6 +1,6 @@
 # Project state: Prime Time Baseball
 
-Dec 31, 2026, version 0.40.0, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
+Dec 31, 2026, version 0.40.1, engine v0.24.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
 
 ## Code
 The layout is in `QUICKSTART.md`. The sim is pure and seeded; `src/rules/` alone decides outs, runs and the count; a park built to its own plan is in `src/parks/`.
@@ -27,8 +27,7 @@ Pinch runners, full plans of their own for the 27 recipe parks, recorded sound.
 - The recipe parks share landmark shapes, so some look alike. On an upright phone the score bar covers the tops of landmarks.
 - R does nothing until a ball has been put in play.
 - In portrait the strike zone is small while pitching: aim by the ring and the pitch tracker.
-- The computer against itself meets the flagship targets (0.36.0: 4.33 runs per team per 9 innings, strikeouts 21.8%, walks 9.0%, home runs 2.8%). A person's results depend on the difficulty (`node tools/difficulty.mjs`).
-- Against the computer itself, triples are about twice the real rate and doubles a little high.
+- The computer against itself meets the flagship targets (0.40.1: 4.29 runs per team per 9 innings, strikeouts 22.0%, walks 8.9%, home runs 2.8%, doubles 4.7%, triples 0.4%). A person's results depend on the difficulty (`node tools/difficulty.mjs`).
 
 ## Never verified
 A real phone or laptop GPU, touch controls with real thumbs. (Sound was approved by ear on Dec 30.)
