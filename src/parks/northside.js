@@ -43,7 +43,7 @@ function compass(g, x, y, w, h) {
   g.fillStyle = '#f4f4ee';
   for (let i = 0; i < 4; i++) { g.save(); g.translate(cx, cy); g.rotate(i * Math.PI / 2); g.beginPath(); g.moveTo(0, -h * 0.62); g.lineTo(7, 0); g.lineTo(-7, 0); g.closePath(); g.fill(); g.restore(); }
 }
-const BOARD = { phi: 0, back: 14, w: 22, h: 10, y: 11.8 };
+const BOARD = { phi: -4, back: 14, w: 22, h: 10, y: 11.8 };
 /** The tall board in centre, hand-turned in its look: green, with a clock and flags above. */
 function board(park, home, away) {
   const made = scoreboard(park, home, away, { ...BOARD, welcome: 'Welcome to Chicago', mark: compass, bg: '#1c4630' });

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.40.3: the scoreboard is in the picture (Dec 31, 2026)
+- Behind the plate the scoreboard stood so far to the left that it was cut off, above the picture, or under the buttons or score bar. In every park it now stands just left of centre, a little smaller. The Chicago board, already in centre, moved only slightly.
+- On a desktop the line of controls stands at the right, under the pitch tracker, so it no longer covers the board.
+- Still partly under the score bar on an upright phone and a small phone on its side: the bar fills the top of the screen there.
+- Play is unchanged.
+- Not verified: a real phone or GPU.
+
 ## 0.40.2: a low pitch shows through the catcher (Dec 31, 2026)
 - Behind the plate the catcher hid a low pitch completely as it arrived. A faint copy of the ball now shows wherever something is in front of a pitch. Cameras and figures are unchanged.
 - Play is unchanged.
