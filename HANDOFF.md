@@ -1,9 +1,11 @@
 # Handoff: Prime Time Baseball (start here in a fresh context)
 
-Last updated Dec 31, 2026, at 0.39.0 (engine v0.24.0). 0.39.0 added the Prime Time Games intro (`src/intro.js`, the same file in all four games; not yet checked on a real phone). All the planned work before the freeze is merged: parks, sound, left-handed pitchers, the replay freeze, inside-the-park home runs and errors, far players, the faint landmarks, and then Sim inning (0.37.0). Read this, then `CLAUDE.md` and the top of `CHANGELOG.md`.
+Last updated Dec 31, 2026, at 0.39.1 (engine v0.24.0). 0.39.1 removed fog and haze everywhere (the owner asked: clear backdrops). 0.39.0 added the Prime Time Games intro (`src/intro.js`, the same file in all four games; not yet checked on a real phone). All the planned work before the freeze is merged: parks, sound, left-handed pitchers, the replay freeze, inside-the-park home runs and errors, far players, the faint landmarks, and then Sim inning (0.37.0). Read this, then `CLAUDE.md` and the top of `CHANGELOG.md`.
 
 ## Start here
 **Order for the next session** (asked on Dec 30; the README trim and the new logo are done):
+
+**First, from the owner's play notes (Dec 31):** the pitcher slides back to the mound after fielding. Likely cause, not yet confirmed: `src/stage.js` walks fielders home at 8 m/s while the next delivery can already start, so `drivePitcher` (`src/rigfigures.js`) poses the delivery on a moving figure. Likely fix: in `Stage.newBatter`, put the fielders back on their spots, hidden by the camera cut. Its own PR, frames first.
 
 0. **A more TV-like between-innings break,** which the owner asked for on Dec 30, its own PR, frames first. Today it is one card (`halfScene` in `src/main.js`, about 3.4 s: heading, score, line score, spray chart) over the `orbit` shot. Ideas, not yet agreed: a wipe in and out, a team-coloured score strip with R/H/E, what the half brought, the three batters due up with their numbers, the pitcher's line, and a second camera shot (crowd, or the pitcher warming up). Keep it skippable, shorter with cuts set to short, absent with cuts off, and readable on an upright phone and a phone on its side. Sim inning ends by playing this scene.
 1. **Small known faults,** which the owner asked to have fixed in a fresh context, one PR each, frames first for camera and figure changes:
@@ -19,7 +21,7 @@ Pinch runners, wild pitches and passed balls are nice-to-haves for after the fre
 
 The home run camera fault in older notes was already fixed in 0.34.0 (checked with frames on Dec 30).
 
-**Parks:** to give a recipe park a full plan of its own: one file in `src/parks/`, a line in `SIGNATURE` in `src/view.js`, camera settings there (`skyY`, `cheer`, `fromField`) and `boards` to override the ad boards. Keep centre field low: the play camera sees about 5 degrees above level on a wide screen and 7 upright. A backdrop's hero object needs its own mesh if the city haze washes it out (the bridge). International teams keep using the club parks.
+**Parks:** to give a recipe park a full plan of its own: one file in `src/parks/`, a line in `SIGNATURE` in `src/view.js`, camera settings there (`skyY`, `cheer`, `fromField`) and `boards` to override the ad boards. Keep centre field low: the play camera sees about 5 degrees above level on a wide screen and 7 upright. Draw no fog or haze: the owner wants clear backdrops. International teams keep using the club parks.
 
 **Loose ends:** the map outlines of the United States and Canada are rough and live in `src/menuinfo.js`, not in the engine; the welcome card also shows to players from earlier versions until they answer it or finish a game.
 
@@ -84,6 +86,7 @@ Pitching view good; upright batting a little far; camera after a hit hard to fol
 - Competition logic is pure, in `src/modes/`; its screens are in `src/menu.js`.
 - Browser checks on the owner's Mac: `PLAYWRIGHT=/Users/swagatamsarkar/Games/Repos/.tennis-tools/node_modules/playwright`. A killed run can leave a preview server on port 5199.
 - `test-output/frames/hit.cjs` and `sheet.cjs` capture a play frame by frame and lay the frames out in one picture (they contain this machine's paths; `test-output` is not in git). No PIL here.
+- `.tennis-tools` was gone on Dec 31: use `PLAYWRIGHT=$PWD/node_modules/playwright`. A script of your own that exits on an error can leave its preview server running.
 - A preview server from another session or game may hold port 5199 (`lsof -iTCP:5199`): the browser checks then test that page and fail. Run them with `PORT=5233` (any free port); ask the owner before stopping a server.
 - Never write `cat > file` without input in a command: it waits forever.
 - CI's Linux fonts are wider than a Mac's: a layout that passes here can fail there.

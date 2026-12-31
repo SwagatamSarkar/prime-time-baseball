@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.1: clear backdrops (Dec 31, 2026)
+- No fog or haze at any park: the Fog weather is gone, and so are the distance fog (which rain and overcast drew closer) and the haze on city backdrops. A game that would have drawn fog is played on a clear day.
+- San Francisco: the bay and bridge have their own twilight colours (they were drawing with the night ones), and at night the water is lit, the bridge floodlit and the far shore shows.
+- Play is unchanged: fingerprints match.
+- Not verified: a real phone or GPU.
+
 ## 0.39.0: Prime Time Games intro (Dec 30, 2026)
 - On opening: tap, the four sports' balls form Prime Time Games, then an animated logo for this game. A tap or key moves on. About 6 seconds, with sound.
 - Skipped by ?nosplash, ?intro=off, ?autostart and automated browsers; ?intro=on forces it.
