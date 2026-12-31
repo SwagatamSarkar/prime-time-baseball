@@ -61,11 +61,25 @@ export class Stage {
   /** A new batter steps in. */
   newBatter(m) {
     this.activePlay = null; this.ballShown = false; this.ball.clearTrail(); this.ballKind = 'none'; this.wu = null; this.follow = 0; this.swingDone = 0;
+    this._toSpots();
     for (const [id, f] of [...this.runnerOf]) if (!m.g.bases.includes(id)) { this.runnerOf.delete(id); f.used = false; this._show(f, false); }
     m.g.bases.forEach((id) => { if (id) this.runnerFor(id); });
     const b = this.batter, left = m.batter.hand === 'L';
     this._show(b, true); b.mirrored = left; if (b.isRig) { b.rig.setMirror(left); b.b = 0; b.swingT = null; b.mode = ''; b.carry.reset(); } else b.root.scale.x = left ? -1.02 : 1.02; b.x = left ? 0.82 : -0.82; b.z = 0.05; b.root.rotation.y = left ? -Math.PI / 2 : Math.PI / 2;
     b.root.position.set(b.x, 0, b.z);
+  }
+  /**
+   * Anyone who left their spot is put back on it at once: the next delivery can start before they would have run back, and the camera
+   * cuts between a play and the next pitch, so the jump is not seen.
+   */
+  _toSpots() {
+    for (const pos of POSITIONS) {
+      const f = this.fielders[pos], [x, z] = FIELD_POS[pos];
+      if (dist(f.x, f.z, x, z) <= 0.05) continue;
+      f.x = x; f.z = z; f.px = null; f.vs = 0; f.thr = 0; f.throwT = -1; f.root.position.set(x, 0, z);
+      f.heading = Math.atan2(-x, (pos === 'C' ? -10 : 0) - z); f.root.rotation.set(0, f.heading, 0);
+      if (f.isRig) { reuseRig(f); f.k = 0; f.k0 = undefined; f.after = 9; f.yaw = f.heading; }
+    }
   }
   /**
    * Far players are drawn taller and thicker, so a play can be followed on a small screen: nothing changes within FAR_FROM of the
