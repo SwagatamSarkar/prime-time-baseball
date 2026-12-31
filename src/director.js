@@ -104,6 +104,11 @@ export const SHOTS = {
   // a strikeout or a walk: the batter and catcher from the front side, at a middle distance
   // (from the side, so the catcher is beside him, and aimed a little high so the call sits above his head)
   midBatter: (c) => ({ pos: [frontSide(c) * 10, 2.6, 2.8], look: [0, 1.6, 0.4], hfov: tall(c) ? 36 : 40 }),
+  // the pitcher warming up in the break, from the infield: the graphic has the left of a wide screen and the foot of a tall one
+  warmup: (c, t) => {
+    const wide = c.aspect > 1, pos = [7 - t * 0.12, 2.3, MOUND_Z + 8.5], len = Math.hypot(pos[0], 8.5), aside = wide ? 2.6 : 0;
+    return { pos, look: [-8.5 / len * aside, wide ? 1.1 : -0.3, MOUND_Z + pos[0] / len * aside], hfov: tall(c) ? 30 : 40 };
+  },
   // an establishing sweep from behind the plate, out over centre field to the city beyond the stands
   orbit: (c, t) => { const a = -0.9 + t * 0.14; return { pos: [Math.sin(a) * 22, 30 + 4 * Math.cos(a), 12], look: [-Math.sin(a) * 40, c.aspect > 1 ? cameraFor(c.park).skyY ?? 22 : 22, -150], hfov: 62 }; },
   // the opening fly-over: look out at the city first, sweep over the field toward it, then drop back into the play camera.

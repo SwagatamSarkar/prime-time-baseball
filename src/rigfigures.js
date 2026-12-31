@@ -285,7 +285,7 @@ export function drivePitcher(f, m, { play, wu, mode, dt, t, ball }) {
   f.root.position.y = Math.hypot(f.root.position.x, f.root.position.z - MOUND_Z) < 2.6 ? MOUND_Y : 0;
   let delivering = false, holding = false;
   if (!play && m.phase === 'meter') { f.k = 0.42 * Math.min(1, m.meterT / (METER_T * METER_SWEET)); delivering = holding = true; f.k0 = f.k; f.after = 0; }
-  else if (!play && m.phase === 'windup' && wu) { const k0 = m.humanPitches ? f.k0 ?? 0 : 0; f.k = k0 + (1 - k0) * clamp(wu.t / wu.dur, 0, 1); delivering = holding = true; f.after = 0; }
+  else if (!play && wu && (m.phase === 'windup' || wu.warm)) { const k0 = m.humanPitches && !wu.warm ? f.k0 ?? 0 : 0; f.k = k0 + (1 - k0) * clamp(wu.t / wu.dur, 0, 1); delivering = holding = true; f.after = 0; }
   else if (m.phase === 'flight' || (f.k >= 1 && f.after < 1.6 && !(play && Math.hypot(...f.vel) > 0.9))) {
     f.after += dt; f.k = 1 + 0.8 * clamp(f.after / 0.75, 0, 1); delivering = f.k0 !== undefined || f.after > 0;
   }

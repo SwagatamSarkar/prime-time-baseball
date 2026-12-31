@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.40.0: a TV break between half innings (Dec 31, 2026)
+- Each break now has two shots with a wipe in the clubs' colours: a score card (big score, line score with runs, hits and errors, what the half brought, the batting side's spray chart), then the pitcher warming up with the three batters due up and the pitcher's line.
+- A reliever coming in at the break is introduced there as the new pitcher, with no jog from the bullpen afterwards.
+- About 6.4 seconds (3.5 with cuts set to short, none with cuts off), skippable as before.
+- Play is unchanged.
+- Not verified: a real phone or GPU, how the warm-up motion and wipes look moving, and sound.
+
 ## 0.39.2: the pitcher is back on the mound (Dec 31, 2026)
 - A pitcher who had run to field a ball could still be on the way back when the next delivery began, and slid there in the pitching pose. Now whoever left their spot is on it again when the next batter comes up, as the camera cuts back.
 - Play is unchanged.
