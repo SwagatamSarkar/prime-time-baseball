@@ -1,5 +1,5 @@
 // What parks built to their own plan share: the seating, the distances on the wall, light towers, a line-score board, and the
-// pieces of a skyline (hazed materials, windows, trees). A park's own file chooses the numbers and draws its landmarks.
+// pieces of a skyline (its materials, windows, trees). A park's own file chooses the numbers and draws its landmarks.
 // Positive phi is toward right field. Everything that does not move is merged by material, so a park is a handful of draw calls.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -285,24 +285,16 @@ function facade(lit, rows) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
 
-/** The air between the park and the city: haze that thickens with distance and at the street, darker bases, and on glass a
- *  little of the sky. The city's materials do their own, so the towers stay crisp instead of washing out in the scene's fog. */
+/** The city's own shading: darker bases, and on glass a little of the sky. No haze: every backdrop is drawn clear. */
 export function airy(material, air, sky = 0) {
   material.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, air, { uSkyMix: { value: sky } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 at = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nat = instanceMatrix * at;\n#endif\nvAt = (modelMatrix * at).xyz;');
-    // depth in layers, with no screen pass: the further back a tower stands, the softer its windows are read
-    const soft = 'smoothstep(235.0, 480.0, length(vAt.xz)) * 2.2';
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <map_fragment>', `#ifdef USE_MAP\ndiffuseColor *= texture2D(map, vMapUv, ${soft});\n#endif`)
-      .replace('#include <emissivemap_fragment>', `#ifdef USE_EMISSIVEMAP\ntotalEmissiveRadiance *= texture2D(emissiveMap, vEmissiveMapUv, ${soft}).rgb;\n#endif`)
-      .replace('#include <common>', '#include <common>\nuniform vec3 uHaze;\nuniform vec3 uSky;\nuniform float uFar;\nuniform float uLow;\nuniform float uSkyMix;\nvarying vec3 vAt;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uSky;\nuniform float uSkyMix;\nvarying vec3 vAt;')
       .replace('#include <opaque_fragment>', `outgoingLight *= 0.78 + 0.22 * smoothstep(0.0, 24.0, vAt.y);
 outgoingLight = mix(outgoingLight, uSky, uSkyMix * smoothstep(25.0, 135.0, vAt.y));
-float away = smoothstep(230.0, 520.0, length(vAt.xz)) * uFar;
-float street = (1.0 - smoothstep(0.0, 55.0, vAt.y)) * smoothstep(200.0, 320.0, length(vAt.xz)) * uLow;
-outgoingLight = mix(outgoingLight, uHaze, clamp(away + street, 0.0, 0.92));
 #include <opaque_fragment>`);
   };
   material.customProgramCacheKey = () => 'uptown';
@@ -329,11 +321,8 @@ export function crownClump(detail) {
 export function cityKit(look, { tall = 1 } = {}) {
   const night = look.lights > 0.3;
   const glass = new Batch(), stone = new Batch(), solid = new Batch(), glow = new Batch();
-  // how much air there is: a clear day least, the warm evening most
-  const [far, low] = look.lights > 0.8 ? [0.34, 0.12] : look.lights > 0.3 ? [0.5, 0.28] : [0.3, 0.14];
-  const air = { uHaze: { value: new THREE.Color(look.fog).lerp(new THREE.Color(look.mid), 0.3) }, uSky: { value: new THREE.Color(look.mid) }, uFar: { value: far }, uLow: { value: low } };
-  const thick = !!(look.haze || look.rain);                            // fog and rain swallow the city, as they should
-  const paint = (params) => airy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: thick, ...params }), air);
+  const air = { uSky: { value: new THREE.Color(look.mid) } };
+  const paint = (params) => airy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, ...params }), air);
   const lit = night ? glow : solid;                                    // crowns are floodlit after dark
   /** Draw in a tower's own space: x across, y up, z toward home plate. */
   const site = (phi, r) => {
@@ -355,15 +344,15 @@ export function cityKit(look, { tall = 1 } = {}) {
   };
   const towers = (batch, rows) => {
     const map = facade(false, rows), emi = facade(true, rows);
-    const m = airy(new THREE.MeshLambertMaterial({ vertexColors: true, fog: thick, map, emissive: 0xffffff, emissiveMap: emi, emissiveIntensity: look.glass * (look.lights > 0.8 ? 1.05 : 0.85) }), air, rows ? 0.22 : 0.04);
+    const m = airy(new THREE.MeshLambertMaterial({ vertexColors: true, map, emissive: 0xffffff, emissiveMap: emi, emissiveIntensity: look.glass * (look.lights > 0.8 ? 1.05 : 0.85) }), air, rows ? 0.22 : 0.04);
     return batch.mesh(m);
   };
   const meshes = () => {
     const out = [towers(glass, true), towers(stone, false), solid.mesh(paint({}))];
-    if (glow.pos.length) out.push(glow.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, fog: thick })));
+    if (glow.pos.length) out.push(glow.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
     return out;
   };
-  return { night, air, thick, glass, stone, solid, glow, lit, site, meshes };
+  return { night, air, glass, stone, solid, glow, lit, site, meshes };
 }
 
 export function ground(color = 0x55624c, radius = 700) {
@@ -371,8 +360,8 @@ export function ground(color = 0x55624c, radius = 700) {
 }
 
 /** A belt of clumped trees from `from` to `to` degrees, starting `near` metres behind the wall. */
-export function treeBelt(park, rnd, { air, thick }, tier, { count = 170, from = -80, to = 65, near = 42, depth = 90, greens = [0x3a6a36, 0x4a7a3c, 0x2f5c34, 0x5c7c34, 0x46783f] } = {}) {
-  const n = tier === 'low' ? count / 2 - 5 : count, mesh = new THREE.InstancedMesh(crownClump(tier === 'high' ? 1 : 0), airy(new THREE.MeshLambertMaterial({ vertexColors: true, fog: thick }), air), n);
+export function treeBelt(park, rnd, { air }, tier, { count = 170, from = -80, to = 65, near = 42, depth = 90, greens = [0x3a6a36, 0x4a7a3c, 0x2f5c34, 0x5c7c34, 0x46783f] } = {}) {
+  const n = tier === 'low' ? count / 2 - 5 : count, mesh = new THREE.InstancedMesh(crownClump(tier === 'high' ? 1 : 0), airy(new THREE.MeshLambertMaterial({ vertexColors: true }), air), n);
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), tones = greens;
   for (let i = 0; i < n; i++) {
     const phi = from + rnd() * (to - from), r = wallR(park, Math.max(-45, Math.min(45, phi))) + near + rnd() * depth, [x, z] = polar(r, phi), k = 0.7 + rnd() * 0.55;

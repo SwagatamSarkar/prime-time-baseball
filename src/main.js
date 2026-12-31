@@ -104,7 +104,7 @@ const go = (next) => { if (state !== next && !canChange(state, next)) console.wa
 
 // ------------------------------------------------------------ the park and the light
 function applyLook() {
-  scene.background = new THREE.Color(look.horizon); scene.fog = new THREE.Fog(look.fog, look.fogNear, look.fogFar);
+  scene.background = new THREE.Color(look.horizon);
   hemi.color.set(look.hemiSky); hemi.groundColor.set(look.hemiGround); hemi.intensity = look.hemi;
   sun.color.set(look.sunColor); sun.intensity = look.sun; sun.target.position.set(0, 0, -30); sun.position.set(...look.sunDir).setLength(200).add(sun.target.position);
   renderer.toneMappingExposure = look.exposure;
@@ -215,7 +215,7 @@ async function startGame(setup) {
     goodA: { a: 0.8, b: -0.5, neutral: 0.5, hold: 2 }, goodB: { a: -0.5, b: 0.8, neutral: 0.5, hold: 2 },
     bigA: { a: 1, b: -0.8, neutral: 0.9, hold: 4 }, bigB: { a: -0.8, b: 1, neutral: 0.9, hold: 4 },
     tense: { a: 0.3, b: 0.3, neutral: 0.35, hold: 1.4 }, groan: { a: -0.4, b: -0.4, neutral: -0.2, hold: 1.2 } } });
-  sound.rain(weather === 'rain' ? 1 : weather === 'fog' ? 0.1 : 0); thunderAt = weather === 'rain' && time === 'night' ? 8 + Math.random() * 20 : 1e9;
+  sound.rain(weather === 'rain' ? 1 : 0); thunderAt = weather === 'rain' && time === 'night' ? 8 + Math.random() * 20 : 1e9;
   momentum = new Momentum(m.g);
   box.reset(); charts.reset(); drill = setup.practice ? newTally() : null;
   document.body.classList.toggle('drill', !!drill); document.body.classList.toggle('lesson', !!setup.lesson); closeCharts();

@@ -241,7 +241,7 @@ function buildDiamond(park) {
 export function buildSky(look) {
   const grp = new THREE.Group();
   const cv = canvas(8, 256), g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
-  gr.addColorStop(0, hexs(look.top)); gr.addColorStop(0.55, hexs(look.mid)); gr.addColorStop(0.92, hexs(look.horizon)); gr.addColorStop(1, hexs(look.fog));
+  gr.addColorStop(0, hexs(look.top)); gr.addColorStop(0.55, hexs(look.mid)); gr.addColorStop(0.92, hexs(look.horizon)); gr.addColorStop(1, hexs(look.skyLow));
   g.fillStyle = gr; g.fillRect(0, 0, 8, 256);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })); dome.rotation.y = 0;

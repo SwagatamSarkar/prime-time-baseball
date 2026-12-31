@@ -117,11 +117,11 @@ export const PARKS = [
     fence: { d: [96, 107, 117, 107, 96], h: [2.4, 2.4, 2.4, 2.4, 2.4] }, look: C(0x3f853a, 0xb08052, 0x3d3a36, 0x7fb4e0, 0x8a847c) },
 ];
 export const TIMES = ['day', 'dusk', 'night'];
-export const WEATHERS = ['clear', 'overcast', 'rain', 'fog'];
-/** The weather a park tends to draw (a seeded pick from its climate weights). */
+export const WEATHERS = ['clear', 'overcast', 'rain'];
+/** The weather a park tends to draw (a seeded pick from its climate weights). No fog is drawn: a foggy draw is a clear day. */
 export function weatherFor(park, rnd) {
   const w = Object.entries(park.climate || { clear: 1 }), total = w.reduce((a, [, n]) => a + n, 0);
-  let r = rnd() * total; for (const [k, n] of w) { if ((r -= n) < 0) return k; } return w[0][0];
+  let r = rnd() * total; for (const [k, n] of w) { if ((r -= n) < 0) return k === 'fog' ? 'clear' : k; } return w[0][0];
 }
 export const parkById = (id) => PARKS.find((p) => p.id === id) || PARKS[0];
 

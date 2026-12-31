@@ -50,7 +50,7 @@ const board = (park, home, away) => scoreboard(park, home, away, { phi: -31, bac
 const SPAN_Z = -430, TOP = 46, DECK = 13;
 /** The bridge, running across the view: two braced towers, the deck, and cables hung between and out to the shores. */
 function bridge(kit, solid, look) {
-  const { glow, night } = kit, steel = night ? 0x7d8899 : look.lights > 0.3 ? 0x4a5266 : 0x9aa6b2, towers = [-74, 58];
+  const { glow, night } = kit, dark = look.lights > 0.8, steel = dark ? 0xc6d2e6 : night ? 0x4a3a52 : 0x9aa6b2, towers = [-74, 58];
   const put = (w, h, d, x, y, z = SPAN_Z) => solid.add(box(w, h, d, x, y, z), steel);
   const line = (a, b, thick, color = steel, batch = solid) => {
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), d = vb.clone().sub(va), len = d.length();
@@ -90,14 +90,14 @@ function palm(batch, x, z, h) {
 }
 function backdrop(park, look, tier) {
   const rnd = forkRng(29, 'bay'), grp = new THREE.Group(), kit = cityKit(look), { night, glass, stone, solid, glow, lit, site } = kit;
-  const water = new Batch(), shore = (p) => wallR(park, Math.max(-45, Math.min(45, p))) + (p > 8 && p < 60 ? 11 : 62 + Math.max(0, -p) * 0.6);
-  sheet(water, -105, 105, shore, 660, night ? 0x10243e : look.lights > 0.3 ? 0x4f6684 : 0x2f6c98);
+  const dark = look.lights > 0.8, water = new Batch(), shore = (p) => wallR(park, Math.max(-45, Math.min(45, p))) + (p > 8 && p < 60 ? 11 : 62 + Math.max(0, -p) * 0.6);
+  sheet(water, -105, 105, shore, 660, dark ? 0x1d4478 : night ? 0x6a86b0 : 0x2f6c98);
   sheet(solid, -105, 105, (p) => shore(p) - 9, shore, 0x8a8278);                                                 // the quay
   for (let p = -105; p < 105; p += 3) { const [a, b] = polar(shore(p), p), [c, d] = polar(shore(p + 3), p + 3); solid.quad([a, 0.04, b], [c, 0.04, d], [c, 0.9, d], [a, 0.9, b], 0x6a625a); }
-  grp.add(water.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  grp.add(water.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: dark ? 0x0c2244 : look.lights > 0.3 ? 0x1c2c4a : 0 })));
   for (let i = 0; i < (tier === 'low' ? 60 : 160); i++) {                                                    // light on the water
     const p = -40 + rnd() * 90, r = shore(p) + 8 + rnd() * rnd() * 300, [x, z] = polar(r, p), w = 1.5 + rnd() * 5;
-    (night ? glow : solid).quad([x - w, 0.12, z], [x + w, 0.12, z], [x + w, 0.12, z + 0.7], [x - w, 0.12, z + 0.7], night ? (rnd() < 0.5 ? 0x5a6a8a : 0x8a6a40) : look.lights > 0.3 ? 0xe8a878 : 0xbfe0f0);
+    (dark ? glow : solid).quad([x - w, 0.12, z], [x + w, 0.12, z], [x + w, 0.12, z + 0.7], [x - w, 0.12, z + 0.7], dark ? (rnd() < 0.5 ? 0x9ab4e0 : 0xe0b060) : night ? 0xe8a878 : 0xbfe0f0);
   }
   for (let i = 0; i < 16; i++) {                                                                             // boats in the cove and out on the bay
     const p = 6 + rnd() * 48, r = shore(p) + 5 + rnd() * rnd() * 130, [x, z] = polar(r, p), w = 1.6 + rnd() * 1.4;
@@ -106,11 +106,11 @@ function backdrop(park, look, tier) {
   }
   for (let p = 16; p <= 58; p += 5.5) { const [x, z] = polar(shore(p) - 3.5, p); palm(solid, x, z, 7 + rnd() * 2); }
   const span = new Batch(); bridge(kit, span, look);
-  grp.add(span.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: kit.thick })));
+  grp.add(span.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: look.lights > 0.8 ? 0x3a4660 : 0 })));   // floodlit after dark
   // the East Bay: hills all along the far shore, with houses on them
   const hills = (a, b, c) => (p) => a + b * Math.sin(p * 0.052 + c) + b * 0.5 * Math.sin(p * 0.14 + c * 2);
-  ridge(solid, 690, -100, 100, hills(44, 9, 1.3), 0x6f7490);
-  ridge(solid, 650, -100, 100, hills(24, 8, 4.1), look.lights > 0.3 ? 0x56566a : 0x6a7458);
+  ridge(solid, 690, -100, 100, hills(44, 9, 1.3), dark ? 0x5c689a : night ? 0xc4a0c0 : 0x8088a8);
+  ridge(solid, 650, -100, 100, hills(24, 8, 4.1), dark ? 0x3e4a70 : night ? 0xa08090 : 0x6a7e58);
   for (let i = 0; i < 150; i++) { const p = -70 + rnd() * 140, [x, z] = polar(646, p), y = 3 + rnd() * rnd() * 20; (night ? glow : solid).add(box(3, 2.2, 1, x, y, z, -p * Math.PI / 180), night ? 0xffd9a0 : 0xe4dccf); }
   // the port: tall white cranes on the right
   for (const [p, r] of [[17, 505], [21, 520], [25.5, 500]]) {
