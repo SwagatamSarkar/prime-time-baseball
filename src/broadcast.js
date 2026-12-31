@@ -91,6 +91,27 @@ export class Broadcast {
     return `<table class="line"><tr><th></th>${cols.map((c) => `<th>${c}</th>`).join('')}<th>R</th><th>H</th><th>E</th></tr>${row('away')}${row('home')}</table>`;
   }
 
+  /** A team-coloured sweep across the screen, between the shots of the break. */
+  wipe(a, b) {
+    const el = this.$('wipe'); el.style.setProperty('--w1', hex(a)); el.style.setProperty('--w2', hex(b));
+    el.className = ''; void el.offsetWidth; el.className = 'go team'; clearTimeout(this.wipeT); this.wipeT = setTimeout(() => { el.className = ''; }, 620);
+  }
+  /** The first card of the break: the score in the clubs' colours, the line score and what the half brought. */
+  breakScore(m, title, recap, extra = '') {
+    const block = (side) => { const t = m.teams[side]; return `<div class="br-team" style="background:${hex(t.colors.primary)};color:${inkOn(t.colors.primary)};border-color:${hex(t.colors.secondary)}"><b>${esc(t.abbr)}</b><span>${m.g.score[side]}</span></div>`; };
+    this.bumper(`<h2>${esc(title)}</h2><div class="br-strip">${block('away')}${block('home')}</div>${this.linescore(m)}<p class="br-recap">${esc(recap)}</p>${extra}`, 0, 'break');
+  }
+  /** The second: who is due up and the pitcher going out, over the warm-up. */
+  breakNext(m, due, line, fresh) {
+    const t = m.teams[m.batting], f = m.teams[m.fielding];
+    const head = (team, text) => `<header style="background:${hex(team.colors.primary)};color:${inkOn(team.colors.primary)};border-color:${hex(team.colors.secondary)}">${esc(text)}</header>`;
+    const row = (place, p) => `<li><i>${place}</i><b>${esc(shortName(p.name))}</b><small>${esc(p.pos)}</small><span>${esc(avgOf(p))} <em>AVG</em></span><span>${/HR (\d+)/.exec(statLine(p))?.[1] ?? '–'} <em>HR</em></span></li>`;
+    const stat = (v, k) => `<div><b>${v}</b><span>${k}</span></div>`;
+    this.bumper(`<section class="br-box">${head(t, `Due up · ${t.abbr}`)}<ol>${due.map((d) => row(d.place, d.player)).join('')}</ol></section>
+      <section class="br-box">${head(f, `${fresh ? 'New pitcher' : 'Pitching'} · ${f.abbr}`)}<p><b>#${line.pitcher.num} ${esc(line.pitcher.name)}</b></p>
+      <div class="br-stats">${stat(line.pitches, 'Pitches')}${stat(line.strikeouts, 'K')}${stat(line.walks, 'BB')}${stat(line.runs, 'Runs')}</div></section>`, 0, 'break next');
+  }
+
   // ------------------------------------------------------------ cards
   lower(html, ms = 4200) { const el = this.$('lower'); el.innerHTML = html; el.classList.add('show'); clearTimeout(this.lowerT); this.lowerT = setTimeout(() => el.classList.remove('show'), ms); }
   batterCard(m) {

@@ -14,6 +14,8 @@ const SLIDE_FROM = 2.6;  // metres short of the base where a runner goes down
 const REACH = 1.6;       // how far ahead of their feet a runner diving back reaches
 const PAST = 0.7;        // how far past the bag the covering fielder stands
 
+const WARM = { every: 1.8, windup: 0.9, flight: 0.45 };   // seconds: a warm-up throw, its windup and its flight
+
 // how far players grow with distance (metres from the camera, and the share added)
 const FAR_FROM = 22, FAR_TO = 70, FAR_TALL = 0.55, FAR_THICK = 0.55;
 
@@ -36,7 +38,7 @@ export class Stage {
     }
     this.ball = buildBall(); this.group.add(this.ball.group);
     this.ballPos = new THREE.Vector3(0, 1, MOUND_Z); this.ballShown = false; this.ballKind = 'none';
-    this.wu = null; this.follow = 0; this.activePlay = null; this.swingDone = 0; this.cheer = 0;
+    this.wu = null; this.follow = 0; this.activePlay = null; this.swingDone = 0; this.cheer = 0; this.warm = null;
     this.t = 0; this.teams = null; this.last = new Map();
   }
   /** Everything that moves, for the replay recorder. */
@@ -58,10 +60,14 @@ export class Stage {
     if (f.isRig) { reuseRig(f, { skin: { long: 1, setup: 3, closer: 2 }[role] ?? 0 }); f.k = 0; f.k0 = undefined; f.after = 9; f.yaw = f.heading; }
     this.wu = null; this.follow = 0;
   }
+  /** The pitcher's warm-up throws in the break between half innings, with nobody in the box. */
+  warmUp(on) {
+    this.warm = on ? { t: 0 } : null; this._show(this.batter, !on); this.ball.clearTrail(); if (!on) this.wu = null;
+  }
   /** A new batter steps in. */
   newBatter(m) {
-    this.activePlay = null; this.ballShown = false; this.ball.clearTrail(); this.ballKind = 'none'; this.wu = null; this.follow = 0; this.swingDone = 0;
-    this._toSpots();
+    this.activePlay = null; this.ballShown = false; this.ball.clearTrail(); this.ballKind = 'none'; this.wu = null; this.follow = 0; this.swingDone = 0; this.warm = null;
+    this.toSpots();
     for (const [id, f] of [...this.runnerOf]) if (!m.g.bases.includes(id)) { this.runnerOf.delete(id); f.used = false; this._show(f, false); }
     m.g.bases.forEach((id) => { if (id) this.runnerFor(id); });
     const b = this.batter, left = m.batter.hand === 'L';
@@ -72,7 +78,7 @@ export class Stage {
    * Anyone who left their spot is put back on it at once: the next delivery can start before they would have run back, and the camera
    * cuts between a play and the next pitch, so the jump is not seen.
    */
-  _toSpots() {
+  toSpots() {
     for (const pos of POSITIONS) {
       const f = this.fielders[pos], [x, z] = FIELD_POS[pos];
       if (dist(f.x, f.z, x, z) <= 0.05) continue;
@@ -128,6 +134,7 @@ export class Stage {
     this.match = m;
     this.t += dt; if (this.wu) this.wu.t += dt; if (this.follow > 0) this.follow -= dt;
     const live = this.activePlay && snap;
+    if (this.warm) { this.warm.t += dt; const t = this.warm.t % WARM.every; this.wu = t < WARM.windup ? { t, dur: WARM.windup, warm: true } : null; }
     const flight = m.phase === 'flight' || m.phase === 'windup' || m.phase === 'ready' || m.phase === 'meter' || (m.phase === 'result' && !this.activePlay);
 
     // fielders
@@ -253,6 +260,11 @@ export class Stage {
       const [x, y, z] = m.pitch.at(m.pitch.tAtZ(1.05)); this.ballPos.set(x, y, z); bl.set(x, y, z, 0.03); bl.group.visible = true; bl.clearTrail();
     } else if (this.ballKind === 'play' && live) {
       const q = snap.ball; this.ballPos.set(q.x, q.y, q.z); bl.set(q.x, q.y, q.z, 0.03); bl.pushTrail(q.x, q.y, q.z); bl.group.visible = true;
+    } else if (this.warm) {
+      const u = (this.warm.t % WARM.every - WARM.windup) / WARM.flight;   // from the hand to the catcher's mitt, where it stays a moment
+      const k = Math.max(0, Math.min(1, u)), x = (m.pitcher.hand === 'L' ? 0.5 : -0.5) * (1 - k), y = 1.8 - 1.2 * k, z = MOUND_Z + 1.4 + (0.9 - MOUND_Z - 1.4) * k;
+      this.ballPos.set(x, y, z); bl.set(x, y, z, 0.03); bl.group.visible = u > 0 && u < 1.6;
+      if (u > 0 && u < 1) bl.pushTrail(x, y, z); else bl.clearTrail();
     } else bl.group.visible = false;
   }
 }

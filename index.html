@@ -89,6 +89,26 @@
     #bumper table.line{border-collapse:collapse;font-size:clamp(14px,2.4vw,24px);font-variant-numeric:tabular-nums;margin:6px 0}
     #bumper .line td,#bumper .line th{padding:4px 12px;border-bottom:1px solid #fff3}#bumper .line .rhe{color:var(--gold);font-weight:800}
     #skip{right:18px;bottom:18px;color:var(--dim);font-size:12px;opacity:0}#skip.show{opacity:1}
+    /* ---- the break between half innings: the score card, then the warm-up with who is due up */
+    body.atbreak #tracker,body.atbreak #pinfo,body.atbreak #lower,body.atbreak #cap,body.atbreak #why{visibility:hidden!important}
+    #wipe.go.team{background:linear-gradient(100deg,#0000 8%,var(--w2) 20%,var(--w1) 28%,var(--w1) 72%,var(--w2) 80%,#0000 92%);animation-duration:.6s}
+    #bumper.break .mini{margin:0}
+    .br-strip{display:flex;gap:3px}.br-team{display:flex;align-items:center;justify-content:space-between;gap:22px;min-width:min(200px,38vw);padding:4px 18px;border-bottom:5px solid;box-shadow:0 8px 24px #0009}
+    .br-team b{font-size:clamp(20px,3.4vw,34px);letter-spacing:.06em}.br-team span{font-size:clamp(30px,5vw,54px);font-weight:900;line-height:1}
+    .br-recap{margin:0;font-size:clamp(15px,2.2vw,22px);font-weight:700;color:var(--gold)}
+    #bumper.break.next{background:none;justify-content:flex-end;align-items:flex-start;padding:0 0 max(44px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+    .br-box{width:min(360px,46vw);background:#0b111cf0;box-shadow:0 8px 24px #000a;text-align:left}
+    .br-box header{padding:3px 12px;border-bottom:3px solid;font-weight:900;letter-spacing:.14em;text-transform:uppercase;font-size:13px}
+    .br-box ol{list-style:none;margin:0;padding:0}.br-box li{display:flex;align-items:baseline;gap:8px;padding:4px 12px;border-top:1px solid #ffffff1a;font-size:16px;white-space:nowrap}
+    .br-box li i{font-style:normal;font-weight:900;color:var(--gold);width:12px}.br-box li b{flex:1;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}.br-box li small{color:var(--dim);width:22px}.br-box li em{font-style:normal;font-size:10px;color:var(--dim)}
+    .br-box p{margin:0;padding:4px 12px;font-size:17px;text-transform:uppercase}
+    .br-stats{display:flex;border-top:1px solid #ffffff1a}.br-stats div{flex:1;display:flex;flex-direction:column;align-items:center;padding:3px 0}.br-stats b{font-size:19px;color:var(--gold)}.br-stats span{font-size:10px;color:var(--dim);text-transform:uppercase}
+    @media (pointer:fine) and (min-width:641px) and (min-height:501px){#bumper.break.next{padding-bottom:104px}}   /* the score bar is along the foot */
+    @media (orientation:portrait){#bumper.break.next{align-items:center;padding:0 0 max(48px,env(safe-area-inset-bottom))}.br-box{width:min(420px,calc(100vw - 20px))}
+      #bumper.break table.line td,#bumper.break table.line th{padding:3px 5px}}
+    @media (max-height:500px){#bumper.break{gap:4px}#bumper.break.next{gap:4px;padding-bottom:8px}#bumper.break .mini svg{width:88px}#bumper.break .mini small{display:none}
+      #bumper.break table.line{margin:0;font-size:14px}#bumper.break table.line td,#bumper.break table.line th{padding:2px 8px}.br-team span{font-size:30px}.br-box li{padding:2px 12px;font-size:14px}.br-box p{font-size:14px;padding:2px 12px}.br-stats b{font-size:15px}.br-box header{font-size:11px}}
+    @media (prefers-reduced-motion:reduce){#wipe.go.team{animation:none}}
     /* ---- controls */
     #meter{left:50%;bottom:150px;transform:translateX(-50%);width:min(360px,70vw);height:16px;border-radius:9px;background:#0009;border:1px solid #fff5;display:none;overflow:visible}
     #meter i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#4cc3ff,#ffd04a 75%,#ff5a46)}

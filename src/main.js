@@ -43,6 +43,7 @@ import { canSim, startSim, stepSim, simSummary } from './modes/siminning.js';
 import { plainCall } from './plain.js';
 import * as P from './progress.js';
 import { ChartLog, spraySvg, pitchSvg, HIT_KEY, PITCH_KEY } from './charts.js';
+import { halfStart, halfRecap, dueUp, pitcherLine } from './halftime.js';
 import { loadCup, saveCup, nextFixture, record } from './modes/cup.js';
 import { simFixture } from './modes/cupsim.js';
 import { dailyGame, randomGame, gameFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
@@ -172,19 +173,31 @@ function introScene() {
 }
 function afterScene() { /* the sim resumes by itself once no blocking scene is left */ }
 
-function halfScene(e) {
+// The break between half innings, as television has it: the score card, then the pitcher warming up with who is due up.
+let half = null;   // the figures as the half began
+const BREAK = { card: 3.2, next: 3.2 };
+function endBreak() { document.body.classList.remove('atbreak'); stage.warmUp(false); }
+function halfScene() {
   if (cfg.cuts === 'off') { bc.pitcherCard(m, 3000); return; }
-  const g = m.g, ended = g.half === 'bot' ? `Middle of the ${R.ordinal(g.inning)}` : `End of the ${R.ordinal(g.inning - (g.half === 'top' ? 1 : 0))}`;
-  const line = bc.linescore(m), side = g.half === 'top' ? 'home' : 'away', hit = charts.batted(side);
-  const spray = hit.length ? `<div class="mini"><small>${esc(m.teams[side].abbr)} batted balls</small>${spraySvg(park, hit)}</div>` : '';
-  director.cut('orbit'); sound.sting('close');
+  const g = m.g, ended = g.half === 'bot' ? `Middle of the ${R.ordinal(g.inning)}` : `End of the ${R.ordinal(g.inning - 1)}`;
+  const side = R.other(m.batting), batted = m.teams[side], next = m.teams[m.batting], hit = charts.batted(side);
+  const spray = hit.length ? `<div class="mini"><small>${esc(batted.abbr)} batted balls</small>${spraySvg(park, hit)}</div>` : '';
+  const recap = `${batted.abbr}: ${halfRecap(m, half)}`, wipe = () => bc.wipe(next.colors.primary, next.colors.secondary);
+  let fresh = false;
+  director.cut('orbit'); sound.sting('close'); document.body.classList.add('atbreak'); bc.hideBanner(); wipe();
   scene_({
-    block: true, dur: dur(3.4),
-    steps: [{ at: 0.05, fn: () => bc.bumper(`<h2>${esc(g.half === 'top' ? 'Heading to the top of the ' + R.ordinal(g.inning) : 'Heading to the bottom of the ' + R.ordinal(g.inning))}</h2><h1>${esc(m.teams.away.abbr)} ${g.score.away} — ${g.score.home} ${esc(m.teams.home.abbr)}</h1>${line}${spray}`, 0) },
-      { at: dur(2.4), fn: () => { if (g.inning === 7 && g.half === 'bot') sound.organTune('stretch'); } }],
-    onEnd: () => { bc.hideBumper(); if (!st.lock) director.cut(preShot(m, st)); bc.pitcherCard(m, 3600); },
+    block: true, dur: dur(BREAK.card + BREAK.next),
+    steps: [
+      { at: 0.05, fn: () => bc.breakScore(m, ended, recap, spray) },
+      { at: dur(2.4), fn: () => { if (g.inning === 7 && g.half === 'bot') sound.organTune('stretch'); } },
+      { at: dur(BREAK.card), fn: () => {
+        // a reliever is introduced here, so there is no jog from the bullpen afterwards
+        if (newArm && newArm.pitcher.id === m.pitcher.id) { stage.newArm(m); stage.toSpots(); newArm = null; fresh = true; }
+        wipe(); stage.warmUp(true); director.cut('warmup'); bc.breakNext(m, dueUp(m), pitcherLine(m, box), fresh);
+      } },
+    ],
+    onEnd: () => { endBreak(); bc.hideBumper(); wipe(); if (!st.lock) director.cut(preShot(m, st)); bc.pitcherCard(m, 3600); },
   });
-  void ended; void e;
 }
 
 function homerScene() {
@@ -219,7 +232,7 @@ async function startGame(setup) {
   momentum = new Momentum(m.g);
   box.reset(); charts.reset(); drill = setup.practice ? newTally() : null;
   document.body.classList.toggle('drill', !!drill); document.body.classList.toggle('lesson', !!setup.lesson); closeCharts();
-  stage.group.visible = true; stage.t = 0; stage.dressAll(m); rec.reset(); nodes = collectNodes(stage.roots);
+  endBreak(); stage.group.visible = true; stage.t = 0; stage.dressAll(m); rec.reset(); nodes = collectNodes(stage.roots);
   dropSim(); document.body.classList.toggle('nosim', !!(drill || setup.lesson || setup.challenge));
   st.camera = cfg.camera; st.homer = false; st.fielded = false; st.hadPlay = false; scenes = []; rplay = null; overShown = false; paused = false;
   acc = 0; simT = 0; hideWhy(); bc.clearDots(); bc.hidePitchInfo(); bc.setSpeech(cfg.speech === 'on');
@@ -266,8 +279,8 @@ function onEvent(e) {
   if (game.lesson) { m.watch(e); if (e.type === 'result' || e.type === 'hit') showLesson(); if (e.type === 'batter') { showLesson(); buildPicker(); } if (e.type === 'lessonDone') { lessonDone(); return; } }
   switch (e.type) {
     case 'half':
-      if (!e.first) halfScene(e);
-      refreshBug(); break;
+      if (!e.first) halfScene();
+      half = halfStart(m); refreshBug(); break;
     case 'batter':
       st.fielded = false; st.hadPlay = false; st.homer = false; recEnd = -1;
       refreshBug(); buildPicker();
@@ -772,7 +785,7 @@ async function buildPreview() {
   stage.group.visible = false; buildScene(p, teamById(cfg.home), teamById(cfg.away), 1); mood = mood || new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {} });
 }
 const HUD = ['bug', 'tracker', 'lower', 'cap', 'coach', 'tools', 'steal', 'bunt', 'pinch', 'pen'];
-function toMenu(next) { dropSim(); closeBench(); closeCharts(); drill = null; document.body.classList.remove('drill', 'lesson');
+function toMenu(next) { dropSim(); closeBench(); closeCharts(); endBreak(); drill = null; document.body.classList.remove('drill', 'lesson');
   go('menu'); m = null; $('radar').classList.remove('show'); scenes = []; rplay = null; $('over').style.display = 'none'; $('bumper').className = ''; bc.hidePitchInfo(); $('picker').style.display = 'none'; sound.rain(0); sound.setPressure(0.1);
   HUD.forEach((id) => { $(id).style.visibility = 'hidden'; });
   $('menu').style.display = 'flex'; menu.open(typeof next === 'string' ? next : menu.screen === 'splash' ? 'splash' : 'home'); schedulePreview();
