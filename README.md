@@ -1,4 +1,4 @@
-# Prime Time Baseball v0.40.7
+# Prime Time Baseball v0.41.0
 
 ![Prime Time Baseball: baseball in your browser, presented like a TV broadcast](docs/banner.jpg)
 
@@ -43,7 +43,7 @@ It opens with a short Prime Time Games intro (tap or press a key to move on; `?i
 - **Day, dusk and night**, with clear skies, overcast or rain. No fog or haze: every backdrop is drawn clear.
 - **Sound made in code:** umpire shouts, the crack of the bat, the pop of the mitt, a crowd of voices and organ tunes, with an announcer voice you can set.
 - **A full ballpark:** sun shadows, stepped stands, a crowd that stands and waves, and outfield boards for sponsors that do not exist.
-- **Thirty parks, each with its own view:** an open centre field with a landmark beyond it. Three are built to their own plans: Crown Field in Charlotte (Uptown), Bayfront Park in San Francisco (a brick arcade and the bridge across the bay) and Northside Grounds in Chicago (a leafy wall, the tall scoreboard and the rooftops). The other twenty-seven have their own wall face, landmark and town or country round the sides; the landmarks are shared shapes, so some parks look alike.
+- **Thirty parks, each with its own view:** an open centre field with that city's landmarks beyond it. Three are built to their own plans: Crown Field in Charlotte (Uptown), Bayfront Park in San Francisco (a brick arcade and the bridge across the bay) and Northside Grounds in Chicago (a leafy wall, the tall scoreboard and the rooftops). The other twenty-seven each have their own wall face, landmarks (the arch in St. Louis, the lift bridge in Sacramento, the tall tower in Toronto) and town or country round the sides. They are simple shapes of each city's sights, not the exact view from a real ballpark.
 
 ### Made from code
 - Players, parks, crowd, skylines and sound are drawn or synthesised in code. No third-party model, picture or recording ships ([asset manifest](ASSET_MANIFEST.md)).

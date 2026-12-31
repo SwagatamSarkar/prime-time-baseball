@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.41.0: each city's own landmarks (Dec 31, 2026)
+- The 27 recipe parks no longer share landmark shapes. Each now has its city's own, for example: the Toronto tower (it was the Seattle shape), Detroit's glass cylinders and river bridge (it was a brick mill), New York's spired towers and elevated train (it was a suspension bridge), Phoenix's camel-backed mountain (it was flat mesas), Sacramento's gold lift bridge and Nashville's two-eared tower and guitar-shaped scoreboard.
+- The main landmark of each park stands right of centre, so the scoreboard no longer covers it. After dark the landmarks are floodlit.
+- Lower side towers in Houston, New York and Toronto, so they no longer dwarf the landmarks.
+- Bayfront, Northside and Crown Field are unchanged.
+- These are each city's well-known sights as simple shapes, not the exact view from the real ballpark. When upright and pitching, the long lens shows only the lower part of a landmark.
+- Play is unchanged.
+- Not verified: a real phone or GPU, frame rate, the fly-over in motion, and these parks in rain. Some colours and shapes are drawn from general knowledge, so say if one looks wrong.
+
 ## 0.40.7: bigger players after a hit on an upright phone (Dec 31, 2026)
 - After a hit on an upright phone, players away from the camera are drawn about 40% taller and thicker. The camera has not moved, so the whole diamond stays in the picture.
 - Wide screens, pitching and batting are unchanged.
