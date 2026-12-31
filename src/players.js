@@ -138,7 +138,8 @@ export function pose(f, mode, { p = 0, v = 0, dt = 1 / 60, t = 0 } = {}) {
   if (mode === 'cheer') { const w = Math.sin(t * 9 + f.phase) * 0.3; f.armL.rotation.x = -2.9 + w; f.armR.rotation.x = -2.9 - w; f.root.position.y = Math.abs(Math.sin(t * 7 + f.phase)) * 0.12; return; }
 }
 
-/** The ball (drawn a little oversized so it can be followed from the stands), its shadow and a short trail. */
+/** The ball (drawn a little oversized so it can be followed from the stands), its shadow and a short trail. `seen` is a faint copy drawn
+ * only where something is in front of the ball: behind the plate, the catcher is in front of a low pitch. */
 export function buildBall() {
   const group = new THREE.Group();
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x555555 }));
@@ -149,11 +150,13 @@ export function buildBall() {
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); tg.setAttribute('color', new THREE.BufferAttribute(col, 3)); tg.setDrawRange(0, 0);
   const trail = new THREE.Line(tg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false }));
   trail.frustumCulled = false;
-  group.add(ball, shadow, trail);
+  const seen = new THREE.Mesh(ball.geometry, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false, depthFunc: THREE.GreaterDepth }));
+  seen.visible = false;
+  group.add(ball, shadow, trail, seen);
   const hist = [];
   return {
-    group, ball, shadow, trail, N,
-    set(x, y, z, shadowY = 0.03) { ball.position.set(x, y, z); shadow.position.set(x, shadowY, z); shadow.scale.setScalar(clamp(1.3 - y * 0.03, 0.4, 1.2)); shadow.material.opacity = clamp(0.4 - y * 0.012, 0.1, 0.4); },
+    group, ball, shadow, trail, seen, N,
+    set(x, y, z, shadowY = 0.03) { ball.position.set(x, y, z); seen.position.set(x, y, z); shadow.position.set(x, shadowY, z); shadow.scale.setScalar(clamp(1.3 - y * 0.03, 0.4, 1.2)); shadow.material.opacity = clamp(0.4 - y * 0.012, 0.1, 0.4); },
     pushTrail(x, y, z) {
       hist.push(x, y, z); if (hist.length > N * 3) hist.splice(0, 3);
       const n = hist.length / 3; for (let i = 0; i < n; i++) { pos[i * 3] = hist[i * 3]; pos[i * 3 + 1] = hist[i * 3 + 1]; pos[i * 3 + 2] = hist[i * 3 + 2]; const k = (i + 1) / n; col[i * 3] = k; col[i * 3 + 1] = k; col[i * 3 + 2] = k * 0.9; }

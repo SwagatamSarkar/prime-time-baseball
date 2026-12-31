@@ -241,6 +241,7 @@ export class Stage {
     // the ball
     const bl = this.ball;
     this.inGlove = false;   // a throw to a base has arrived: the screen stops marking the ball, which would hide the tag
+    bl.seen.visible = !!m.pitch && !this.warm && !m.pick && !m.throwDown && (this.ballKind === 'glove' || (this.ballKind === 'pitch' && m.phase === 'flight'));   // a pitch shows through the catcher
     if (m.pick && m.pick.t > PICK.release - 0.3) {
       // in the pitcher's hand, on its way, then in the glove at the bag
       const b = BASES[m.pick.from], u = Math.max(0, Math.min(1, (m.pick.t - PICK.release) / (PICK.arrive - PICK.release)));
