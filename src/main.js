@@ -520,7 +520,8 @@ function endReplay() {
 let sim = null, armTimer = 0;
 const SIM_LABEL = $('bSim').innerHTML;
 const SIM_STEPS = 240;   // a frame: two seconds of the game, so a half-inning goes by in about a second
-const simReady = () => state === 'game' && m && !sim && !paused && !st.cutscene && !newArm && !solo() && !game.challenge && !benchOpen() && canSim(m);
+const canSimNow = () => state === 'game' && m && !sim && !st.cutscene && !newArm && !solo() && !game.challenge && !benchOpen() && canSim(m);
+const simReady = () => !paused && canSimNow();
 function disarmSim() { clearTimeout(armTimer); $('bSim').classList.remove('arm'); $('bSim').innerHTML = SIM_LABEL; }
 function dropSim() { sim = null; disarmSim(); document.body.classList.remove('simming'); }
 function requestSim() {
@@ -626,9 +627,14 @@ for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type,
 $('act').addEventListener('pointerdown', (e) => { e.preventDefault(); primary(); });
 const CAMERAS = { broadcast: 'broadcast (behind the plate)', tv: 'TV (centre field)', gameplay: 'gameplay (close)' };
 function cycleCamera() { const list = Object.keys(CAMERAS); st.camera = list[(list.indexOf(st.camera) + 1) % list.length]; cfg.camera = st.camera; saveCfg(); if (m) director.cut(preShot(m, st)); bc.caption(`Camera: ${CAMERAS[st.camera]}`, 1500); }
-function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = mu ? 'Muted' : 'Sound'; }
-function togglePause() { if (state === 'menu' || state === 'over' || benchOpen()) return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; sound.hush(paused); }
+function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = $('pMute').textContent = mu ? 'Muted' : 'Sound'; }
+function togglePause() { if (state === 'menu' || state === 'over' || benchOpen()) return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; sound.hush(paused); if (paused) $('pSim').disabled = !canSimNow(); }
 $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
+// the upright phone's tool buttons, in the pause menu; all but Sound go back to the game first, where their effect is seen
+$('pCam').onclick = () => { togglePause(); cycleCamera(); };
+$('pRep').onclick = () => { togglePause(); if (rplay) endReplay(); else startReplay(); };
+$('pMute').onclick = bMute;
+$('pSim').onclick = () => { togglePause(); requestSim(); };   // two taps to get here, so no "Sure?"
 $('resume').onclick = togglePause; $('pauseTime').onclick = cycleTime; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; if (game?.cup) { menu.openCup(game.cup.kind); toMenu('cup'); } else toMenu(); };
 
 // The bench and the bullpen: one panel, and the game waits while it is open.
@@ -819,6 +825,8 @@ $('watch').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.hom
 $('random').onclick = () => { const a = TEAMS[(Math.random() * TEAMS.length) | 0]; let h = TEAMS[(Math.random() * TEAMS.length) | 0]; if (h === a) h = TEAMS[(TEAMS.indexOf(a) + 1) % TEAMS.length]; begin({ ...randomGame({ away: a.id, home: h.id, innings: cfg.innings }), park: undefined }); };
 
 // ------------------------------------------------------------ the frame
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let venueDrawn = false;
 function resize() { const dpr = Math.min(2, window.devicePixelRatio || 1); renderer.setSize(innerWidth, innerHeight, false); ov.width = Math.round(innerWidth * dpr); ov.height = Math.round(innerHeight * dpr); }
 resize();
 // A phone that has just turned can report the old size for a moment, or be left scrolled, so taps land beside what is drawn:
@@ -862,7 +870,9 @@ function frame(now) {
   const raw = Math.min(0.1, (now - last) / 1000); last = now;
   const f = fx.step(raw), tsec = now / 1000;
   if (state === 'menu') {
-    previewT += raw; director.name !== 'orbit' && director.cut('orbit'); director.update(raw, { ball: { x: 0, y: 0, z: -30 }, park: park || PARKS[0], stage });
+    // behind the intro's logo the park drifts at half pace, and holds still under reduced motion
+    const pace = !document.body.classList.contains('ptg-live') ? 1 : calm.matches ? 0 : 0.5;
+    previewT += raw; director.name !== 'orbit' && director.cut('orbit'); director.update(raw * pace, { ball: { x: 0, y: 0, z: -30 }, park: park || PARKS[0], stage });
     if (parkView) { mood && mood.step(raw, { pressure: 0.3 }); parkView.step(now, mood ? mood.v : { a: 0.2, b: 0.1, neutral: 0.15 }, -9); }
   } else if (m && !paused) {
     if (state === 'game' && sim) { runSim(); }
@@ -878,6 +888,8 @@ function frame(now) {
     } else if (state === 'replay' && rplay) { stepReplay(raw); if (rplay) { stage.update(m, null, 0); apply(nodes, rplay.tmp); } }   // a replay that has just finished is gone
     else if (state === 'over') { runScenes(raw); stage.update(m, lastSnap, raw); director.name !== 'final' && director.cut('final'); }
     director.update(raw, { ball: stage.ballShown || true ? { x: stage.ballPos.x, y: stage.ballPos.y, z: stage.ballPos.z } : stage.ballPos, park, stage, aspect: innerWidth / innerHeight, land: landing(), apex: apex(), pitching: m.humanPitches && !m.humanBats });
+    // see-through only from behind the plate, and only while a person is pitching or batting
+    stage.ghostCatcher(state === 'game' && (m.humanPitches || m.humanBats) && (director.name === 'home' || director.name === 'batter') && ['ready', 'meter', 'windup', 'flight'].includes(m.phase));
     stage.fit(director.pos, director.name === 'track' && innerWidth < innerHeight ? UPRIGHT_PLAY : 1);
     if (mood) { const wv = mood.step(raw, { pressure: R.leverage(m.g), allowWave: m.phase === 'ready' }); if (wv) { waveT = 0; waveDur = wv; } }
     if (waveT >= 0) { waveT += raw; if (waveT > waveDur) waveT = -1; }
@@ -901,6 +913,7 @@ function frame(now) {
   if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);
   else if (weather !== 'rain') $('flash').style.opacity = 0;
   renderer.render(scene, camera);
+  if (!venueDrawn && parkView) { venueDrawn = true; document.body.classList.add('ptg-venue'); }   // the intro may now show the park behind its logo
   requestAnimationFrame(frame);
 }
 

@@ -60,6 +60,18 @@ export function paintField(park, px = 6) {
   for (let i = 1; i <= 3; i++) disc(BASES[i][0], BASES[i][1], 3.3, dirt);                 // bases cut-outs
   disc(0, MOUND_Z, 2.9, dirt2);
   for (let i = 0; i < 6000 * (px / 6); i++) { g.fillStyle = 'rgba(120,90,50,0.10)'; const a = rnd() * TAU, r = Math.sqrt(rnd()) * 28, x = Math.sin(a) * r, z = MOUND_Z - Math.cos(a) * r; g.fillRect(X(x), Y(z), 2, 2); }
+  // grain on every patch of dirt: clods, light and dark, and the drag marks a groundskeeper leaves round the plate and the mound
+  const grain = (x, z, r, n) => {
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * TAU, d = Math.sqrt(rnd()) * r, q = (0.05 + rnd() * 0.16) * W / S;
+      g.fillStyle = rnd() < 0.55 ? 'rgba(70,40,18,0.20)' : 'rgba(255,226,180,0.17)';
+      g.fillRect(X(x + Math.sin(a) * d), Y(z + Math.cos(a) * d), q, q);
+    }
+  };
+  grain(0, 0, 9.2, 2600); grain(0, MOUND_Z, 2.9, 300);
+  for (let i = 1; i <= 3; i++) grain(BASES[i][0], BASES[i][1], 3.3, 300);
+  g.lineWidth = 0.09 * W / S;
+  for (const [z, from, to] of [[0, 2.4, 9], [MOUND_Z, 3.4, 8]]) for (let r = from, i = 0; r < to; r += 0.55, i++) { g.strokeStyle = i % 2 ? 'rgba(80,48,22,0.13)' : 'rgba(255,224,176,0.11)'; g.beginPath(); g.arc(X(0), Y(z), r * W / S, 0, TAU); g.stroke(); }
   // chalk: foul lines to the poles, the batter's boxes, the plate area
   g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 0.13 * W / S;
   for (const s of [-1, 1]) { const e = wallR(park, s * 45); g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(s * e * Math.SQRT1_2), Y(-e * Math.SQRT1_2)); g.stroke(); }
@@ -247,10 +259,12 @@ export function buildSky(look) {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })); dome.rotation.y = 0;
   dome.scale.y = 0.8; grp.add(dome);
   if (look.bodyR > 0) {
-    const m = new THREE.Mesh(new THREE.CircleGeometry(look.bodyR * 1.6, 24), new THREE.MeshBasicMaterial({ color: look.body, fog: false, depthWrite: false }));
+    // the sun or moon: a bright heart that melts into its own glow, so its edge is never a hard circle
+    const bc = canvas(128, 128), bg = bc.getContext('2d'), bgr = bg.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [at, a] of [[0, 1], [0.2, 1], [0.27, 0.62], [0.36, 0.28], [0.6, 0.09], [1, 0]]) bgr.addColorStop(at, `rgba(255,255,255,${a})`);
+    bg.fillStyle = bgr; bg.fillRect(0, 0, 128, 128);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(look.bodyR * 11, look.bodyR * 11), new THREE.MeshBasicMaterial({ color: look.body, map: new THREE.CanvasTexture(bc), transparent: true, fog: false, depthWrite: false }));
     m.position.set(...look.bodyAt); m.lookAt(0, 0, 0); grp.add(m);
-    const halo = new THREE.Mesh(new THREE.CircleGeometry(look.bodyR * 4, 24), new THREE.MeshBasicMaterial({ color: look.body, transparent: true, opacity: 0.16, fog: false, depthWrite: false }));
-    halo.position.copy(m.position).multiplyScalar(1.001); halo.lookAt(0, 0, 0); grp.add(halo);
   }
   if (look.stars > 0.05) {
     const rnd = forkRng(7, 'stars'), n = 380, pos = new Float32Array(n * 3);

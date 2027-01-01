@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.42.0: polish pass (Jan 1, 2027)
+- Engine v0.26.0: rounder shoulders on raised arms.
+- The intro's logo now sits over the live ballpark, and its sting is a soft chord instead of sawtooth notes, a square hit and a boom.
+- While you aim, the catcher is see-through, so the strike zone and the reticle no longer land on his head.
+- Upright phones: Camera, Replay, Sound and Sim inning are in the pause menu (Menu), off the field. The player card sits under the score bar.
+- The play camera tilts up a little to show less bare dirt, and the dirt has grain and drag marks.
+- The sun and moon glow softly instead of standing as flat discs.
+- Smoother pitcher and batter. Jumps a minute (`tools/motion.mjs 90`): hands 12.25 to 0, feet 24.88 to 13.40, hips 12.63 to 5.36. Planted-foot sliding 1.45% to 1.65% of frames.
+- Play and seeded results are unchanged.
+- Not verified: the new sound by ear, a real phone or GPU, frame rate in iPhone Safari, how the smoother motion looks in motion.
+
 ## 0.41.0: each city's own landmarks (Dec 31, 2026)
 - The 27 recipe parks no longer share landmark shapes. Each now has its city's own, for example: the Toronto tower (it was the Seattle shape), Detroit's glass cylinders and river bridge (it was a brick mill), New York's spired towers and elevated train (it was a suspension bridge), Phoenix's camel-backed mountain (it was flat mesas), Sacramento's gold lift bridge and Nashville's two-eared tower and guitar-shaped scoreboard.
 - The main landmark of each park stands right of centre, so the scoreboard no longer covers it. After dark the landmarks are floodlit.

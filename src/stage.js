@@ -5,7 +5,7 @@ import { buildFigure, dress, pose, buildBall } from './players.js';
 import { FIELD_POS, POSITIONS, BASES, MOUND_Z, PLATE_Z } from './field.js';
 import { SWING_LAG } from './bat.js';
 import { stealAt, stealFrom, LEAD, PICK } from './steal.js';
-import { buildRigFigure, dressRig, reuseRig, drivePitcher, driveBatter, driveCatcher, driveFielder, driveRunner } from './rigfigures.js';
+import { buildRigFigure, dressRig, reuseRig, drivePitcher, driveBatter, driveCatcher, driveFielder, driveRunner, ghostRig } from './rigfigures.js';
 import { teamById } from './teams.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
@@ -73,7 +73,8 @@ export class Stage {
     for (const [id, f] of [...this.runnerOf]) if (!m.g.bases.includes(id)) { this.runnerOf.delete(id); f.used = false; this._show(f, false); }
     m.g.bases.forEach((id) => { if (id) this.runnerFor(id); });
     const b = this.batter, left = m.batter.hand === 'L';
-    this._show(b, true); b.mirrored = left; if (b.isRig) { b.rig.setMirror(left); b.b = 0; b.swingT = null; b.mode = ''; b.carry.reset(); } else b.root.scale.x = left ? -1.02 : 1.02; b.x = left ? 0.82 : -0.82; b.z = 0.05; b.root.rotation.y = left ? -Math.PI / 2 : Math.PI / 2;
+    const same = b.isRig && b.root.visible && b.mirrored === left;   // in the same box: ease from the last stance, do not pop into it
+    this._show(b, true); b.mirrored = left; if (b.isRig) { b.rig.setMirror(left); b.b = 0; b.swingT = null; b.mode = ''; if (!same) b.carry.reset(); } else b.root.scale.x = left ? -1.02 : 1.02; b.x = left ? 0.82 : -0.82; b.z = 0.05; b.root.rotation.y = left ? -Math.PI / 2 : Math.PI / 2;
     b.root.position.set(b.x, 0, b.z);
   }
   /**
@@ -103,6 +104,8 @@ export class Stage {
       if (k !== (f.far || 0)) { f.far = k; f.rig.setKit({ height: f.baseScale * (1 + FAR_TALL * k), girth: 1 + FAR_THICK * k }); }
     }
   }
+  /** The catcher crouches between the broadcast camera and the zone: see-through while you aim. */
+  ghostCatcher(on) { const c = this.fielders.C; if (c.isRig) ghostRig(c, on); }
   _hand(f, left) { if (f.mirrored === left) return; f.mirrored = left; if (f.isRig) f.rig.setMirror(left); else f.root.scale.x = Math.abs(f.root.scale.x) * (left ? -1 : 1); }
   _show(f, on) { if (f.isRig) f.show(on); else f.root.visible = on; }
   runnerFor(id) { let f = this.runnerOf.get(id); if (!f) { f = this.runnerPool.find((r) => !r.used) || this.runnerPool[0]; f.used = true; f.id = id; this.runnerOf.set(id, f); f.phase = 0; f.px = null; if (f.isRig) reuseRig(f); } this._show(f, true); return f; }

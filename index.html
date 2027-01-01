@@ -141,6 +141,13 @@
     #simcard{display:none;position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);width:min(360px,86vw);box-sizing:border-box;flex-direction:column;align-items:center;gap:8px;padding:18px;border-radius:14px;background:#05080df0;border-left:5px solid var(--gold);text-align:center;font-family:var(--tv);z-index:5}
     #simcard small{letter-spacing:.3em;font-weight:800;color:var(--gold)}#simcard b{font-size:30px}#simcard span{color:var(--dim)}#simcard button{min-height:44px;min-width:120px}
     body.simming #simcard{display:flex}
+    /* the intro's logo scene shows the park behind it: no second logo, no title, no graphics */
+    body.ptg-live #menu,body.ptg-live .hud,body.ptg-live #ov{visibility:hidden}
+    /* a phone held upright: the tool row would cross the field, so only Menu stays and the rest are in the pause menu */
+    #pauseTools{display:none}
+    @media (orientation:portrait) and (max-width:640px){#bCam,#bRep,#bMute,#bSim{display:none}#pauseTools{display:flex}body.nosim #pSim{display:none}}
+    /* upright, the player card goes under the score bar, left of the pitch tracker: lower down it hid the players */
+    @media (orientation:portrait) and (max-width:640px){body #lower{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 60px);max-width:calc(100vw - 150px)}body #lower .pc-stats div:nth-child(n+3){display:none}}
     /* ---- menu */
     .panel{position:fixed;inset:0;display:none;align-items:safe center;justify-content:center;overflow:auto;padding:18px;box-sizing:border-box;background:linear-gradient(100deg,#05080dee 0,#05080dcc 45%,#05080d55 100%)}
     .card{width:min(760px,100%);display:flex;flex-direction:column;gap:12px}
@@ -374,7 +381,7 @@
     </div>
     </section>
   </div></div>
-  <div class="panel" id="pause"><div class="card"><h1>Paused</h1><div class="row"><button class="big" id="resume" type="button">Resume</button><button class="big alt" id="pauseCharts" type="button">Charts</button><button class="big alt" id="pauseTime" type="button">Time</button><button class="big alt" id="quit" type="button">Back to menu</button></div></div></div>
+  <div class="panel" id="pause"><div class="card"><h1>Paused</h1><div class="row"><button class="big" id="resume" type="button">Resume</button><button class="big alt" id="pauseCharts" type="button">Charts</button><button class="big alt" id="pauseTime" type="button">Time</button><button class="big alt" id="quit" type="button">Back to menu</button></div><div class="row" id="pauseTools"><button class="big alt" id="pCam" type="button">Camera</button><button class="big alt" id="pRep" type="button">Replay</button><button class="big alt" id="pMute" type="button">Sound</button><button class="big alt" id="pSim" type="button">Sim inning</button></div></div></div>
   <div class="panel" id="benchPanel" role="dialog" aria-label="Bench"><div class="card"><h1 id="benchTitle">Pinch hitter</h1><div class="note" id="benchNow"></div><div id="benchList"></div><div class="note">The player taken out cannot come back.</div><div class="row"><button class="big alt" id="benchBack" type="button">Keep the batter</button></div></div></div>
   <div class="hud" id="drill"><div id="drillPicks"></div><p id="drillLast" role="status"></p><p id="drillTally"></p><div id="drillSpray"></div><button type="button" id="drillCharts">Charts</button></div>
   <div class="hud" id="lesson"><b id="lessonTitle"></b><p id="lessonText"></p><p id="lessonSaid" role="status"></p><button type="button" id="lessonSkip">Skip</button></div>
