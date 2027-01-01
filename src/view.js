@@ -259,10 +259,12 @@ export function buildSky(look) {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })); dome.rotation.y = 0;
   dome.scale.y = 0.8; grp.add(dome);
   if (look.bodyR > 0) {
-    const m = new THREE.Mesh(new THREE.CircleGeometry(look.bodyR * 1.6, 24), new THREE.MeshBasicMaterial({ color: look.body, fog: false, depthWrite: false }));
+    // the sun or moon: a bright heart that melts into its own glow, so its edge is never a hard circle
+    const bc = canvas(128, 128), bg = bc.getContext('2d'), bgr = bg.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [at, a] of [[0, 1], [0.2, 1], [0.27, 0.62], [0.36, 0.28], [0.6, 0.09], [1, 0]]) bgr.addColorStop(at, `rgba(255,255,255,${a})`);
+    bg.fillStyle = bgr; bg.fillRect(0, 0, 128, 128);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(look.bodyR * 11, look.bodyR * 11), new THREE.MeshBasicMaterial({ color: look.body, map: new THREE.CanvasTexture(bc), transparent: true, fog: false, depthWrite: false }));
     m.position.set(...look.bodyAt); m.lookAt(0, 0, 0); grp.add(m);
-    const halo = new THREE.Mesh(new THREE.CircleGeometry(look.bodyR * 4, 24), new THREE.MeshBasicMaterial({ color: look.body, transparent: true, opacity: 0.16, fog: false, depthWrite: false }));
-    halo.position.copy(m.position).multiplyScalar(1.001); halo.lookAt(0, 0, 0); grp.add(halo);
   }
   if (look.stars > 0.05) {
     const rnd = forkRng(7, 'stars'), n = 380, pos = new Float32Array(n * 3);
