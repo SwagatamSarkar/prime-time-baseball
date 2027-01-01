@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.43.0: people who move like people, a solid catcher, and hands-on lessons (Jan 1, 2027)
+- **Figures (engine v0.27.0):** fielders and runners are rounder, with real hands. Phones (Low) draw the infield and runners one level finer; the outfielders stay at the barest level, which kept the frame within 1% of before (all nine finer was 13% slower). Standard is about 7% slower in a 4x-slowed Mac measurement.
+- **Movement:** they get going and pull up instead of moving at one speed, turn at a limited rate, go down and get up from a dive, ease into and out of a throw, and each position waits its own way, with a glance about and a hop as the pitch is thrown.
+- **Motion numbers** (`tools/motion.mjs 300`, per fielder or runner per minute): hand jumps 20.5 to 9.3, hip jolts 10.3 to 7.5, body snaps 0.2 to 0, foot jumps 31.9 to 31.4 (nearly all are ordinary sprinting, from the engine's running cycle). Sliding feet 0.21% to 0.29% of frames.
+- **Catcher:** see-through only where he covers the strike zone, solid everywhere else.
+- **Learn to play** is eleven hands-on lessons with feedback on each try, a tip after two misses, the control lit up, skip and leave, a lesson list and saved progress. Lessons do not add to your record or badges (finishing them all earns Rookie school).
+- Play and seeded results are unchanged.
+- Not verified: a real phone or GPU, frame rate in iPhone Safari, how the lessons feel by touch, how the new movement looks in motion.
+
 ## 0.42.0: polish pass (Jan 1, 2027)
 - Engine v0.26.0: rounder shoulders on raised arms.
 - The intro's logo now sits over the live ballpark, and its sting is a soft chord instead of sawtooth notes, a square hit and a boom.
