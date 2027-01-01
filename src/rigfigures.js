@@ -21,7 +21,8 @@ const SKIN = [0xf0c4a0, 0xd9a273, 0xb67b4e, 0x8a5a3a, 0x5e3b27];
 const SWEET = 0.68;            // metres from the knob to the part of the bat that meets the ball
 const MOUND_Y = 0.25;          // the top of the mound, which the rig's feet stand on
 
-const LOD = { low: 2, standard: 1, high: 0 };   // the rig's level of detail for fielders and runners, by graphics level
+const LOD = { low: 1, standard: 1, high: 0 };   // the rig's level of detail for fielders and runners, by graphics level
+const OUTFIELD_LOW = 2;   // on Low the outfielders, who are small in every picture, stay at the barest level: a phone's frame rate pays for the infield
 
 /** The warm light behind the players, by the hour (as in Prime Time Tennis). It lights rig figures only. */
 export const lightFigures = (time) => setBackLight({ day: { color: 0xffdfae, strength: 0.55 }, dusk: { color: 0xffb066, strength: 1.05 }, night: { color: 0xffd9a0, strength: 0.75 } }[time] || { strength: 0.5 });
@@ -154,16 +155,17 @@ function wearShins(f) {
 /**
  * One rig figure into `group`. `role` is 'pitcher' (glove, cap, a ball for the hand), 'batter' (helmet, bat), 'catcher' (helmet, mask,
  * mitt and pads), 'fielder' (glove, cap) or 'runner' (helmet). Fielders and runners are seen from far off, so how finely they are drawn
- * follows the graphics level `detail`: 'high' in full with a sculpted face, 'standard' with fewer sides and a plain face, 'low' barer still.
+ * follows the graphics level `detail`: 'high' in full with a sculpted face, 'standard' and 'low' with fewer sides and a plain face
+ * (on 'low' the `outfield` has no face either).
  * `build` is 'smooth' (one
  * skinned body, sculpted face, loose fit) or 'classic' (the rig's stacked parts), to compare. The fields the stage reads on every figure
  * (root, x, z, heading, mirrored, vs, px, throwT) are here too.
  */
-export function buildRigFigure(group, { role, build = 'smooth', skin = 0, scale = 1.02, detail = 'standard' }) {
+export function buildRigFigure(group, { role, build = 'smooth', skin = 0, scale = 1.02, detail = 'standard', outfield = false }) {
   const rig = createFigure(group, { skin: SKIN[skin % SKIN.length], shirt: 0xffffff, pants: 0xe8e8ec, shoes: 0x1c1c20, hair: 0x2a1b12, trim: 0xffffff });
   const lite = role === 'fielder' || role === 'runner', capped = role === 'pitcher' || role === 'fielder';
   rig.setKit({ build, figure: 'man', fit: role === 'catcher' ? 'regular' : 'loose', face: lite && detail !== 'high' ? 'classic' : 'sculpted', legwear: 'long', sleeves: 'short', shirtTrim: 'plain', hands: 'fist', height: scale, headwear: capped ? 'cap' : 'none', hairStyle: 'crop' });
-  if (lite) rig.setLod(LOD[detail] ?? 1);
+  if (lite) rig.setLod(outfield && detail === 'low' ? OUTFIELD_LOW : LOD[detail] ?? 1);
   const f = {
     isRig: true, rig, role, root: rig.root, phase: 0, throwT: -1, x: 0, z: 0, heading: 0, vs: 0, kind: 'idle', mirrored: false, baseScale: scale,
     carry: makeCarry(), gait: makeGait(), mode: '', prevAt: null, vel: [0, 0],
@@ -200,7 +202,7 @@ export function ghostRig(f, on) {
 
 /** A pooled figure taking on a new player: nothing of the last one's movement carries over. */
 export function reuseRig(f, { skin } = {}) {
-  f.carry.reset(); f.mode = ''; f.prevAt = null; f.vs = 0; f.px = null;
+  f.carry.reset(); f.mode = ''; f.prevAt = null; f.vs = 0; f.px = null; f.go = 0; f.lay = 0; f.diveT = 0; f.thrown = 0; f.low = 0; f.hopT = undefined;
   if (skin !== undefined) f.rig.setKit({ skin: SKIN[skin % SKIN.length] });
 }
 
@@ -281,6 +283,7 @@ function draw(f, mode, p, dt, { stand = false, rate = 12, lookAt = null, holdBat
   const cut = f.mode !== mode; f.mode = mode; f.kind = mode;
   const vals = f.carry.step(KEYS.map((k) => p[k]), dt, { cut, rate });
   const out = Object.fromEntries(KEYS.map((k, i) => [k, vals[i]]));
+  f.out = out;
   f.hipsZ = out.hipsZ;
   if (stand) plant(f, out, dt); else seedGait(f, out);
   apply(f, out, dt, { lookAt, holdBat });
@@ -317,13 +320,16 @@ export function drivePitcher(f, m, { play, wu, mode, dt, t, ball }) {
   else {
     f.k = 0; f.k0 = undefined;
     const v = f.vs;
-    if (mode === 'dive') draw(f, 'dive', pose_({ rx: -0.2, ry: 2.1, rz: 0.15, lx: 0.2, ly: 2.1, lz: 0.15 }), dt, { lookAt: look });
+    if (diving(f, mode, dt)) draw(f, 'dive', DIVE, dt, { lookAt: look });
+    else if (f.lay > 0) draw(f, 'getup', GETUP, dt, { lookAt: look });
     else if (mode === 'throw') draw(f, 'throw', sample(THROW, clamp(f.throwT / 0.4, 0, 1)), dt, { rate: 24, lookAt: look });
     else if (v > 0.9) draw(f, 'run', running(f, v), dt, { stand: true, lookAt: look });
     else if (play) draw(f, 'ready', pose_({ hipsY: 0.78, pitch: 0.42, rx: -0.22, ry: 0.8, rz: 0.45, lx: 0.22, ly: 0.8, lz: 0.45, frx: -0.3, flx: 0.3 }), dt, { stand: true, lookAt: look });
     else draw(f, 'set', pose_({ pitch: 0.1 + Math.sin(t * 1.7) * 0.015 }, SET), dt, { stand: true, rate: 9, lookAt: look });
   }
-  if (f.mode === 'dive') { f.root.rotation.x = 1.35; f.root.position.y += 0.3; apply(f, sample(THROW, 0), 0); } else f.root.rotation.x = 0;
+  f.root.rotation.x = 0;
+  if (delivering) f.lay = f.diveT = 0;
+  layDown(f);
   if (f.ball && f.ball.visible) f.ball.position.copy(f.rig.joints.armR.c);
 }
 
@@ -332,10 +338,64 @@ const DIVE = pose_({ hipsY: 0.86, pitch: 0.1, rx: -0.2, ry: 2.05, rz: 0.15, lx: 
 const READY = pose_({ hipsY: 0.78, pitch: 0.42, rx: -0.22, ry: 0.8, rz: 0.45, lx: 0.22, ly: 0.8, lz: 0.45, frx: -0.3, flx: 0.3 });
 const LEAD = pose_({ hipsY: 0.8, pitch: 0.3, rx: -0.34, ry: 0.82, rz: 0.3, lx: 0.34, ly: 0.82, lz: 0.3, frx: -0.34, flx: 0.34 });
 
-/** Flat out after a ball just out of reach. The limbs are solved in the world, so the pose goes on again once the body is laid down. */
-function dive(f, dt, ball) {
-  draw(f, 'dive', DIVE, dt, { lookAt: ball });
-  f.root.rotation.x = 1.35; f.root.position.y = 0.3; apply(f, DIVE, 0);
+// Pushing up off the grass: down on the haunches, hands to the ground.
+const GETUP = pose_({ hipsY: 0.6, pitch: 0.75, rx: -0.3, ry: 0.35, rz: 0.55, lx: 0.3, ly: 0.35, lz: 0.55, frx: -0.28, flx: 0.28, frz: -0.12, flz: 0.18 });
+const DIVE_HOLD = 0.45, DIVE_DOWN = 0.2, DIVE_UP = 0.6;   // seconds: flat out, going down, getting up
+
+/** Whether the figure is still flat out, and how far laid over it is (`f.lay`, 0 to 1): down fast, up again slowly. */
+function diving(f, mode, dt) {
+  f.diveT = mode === 'dive' ? DIVE_HOLD : Math.max(0, (f.diveT || 0) - dt);
+  f.lay = f.diveT > 0 ? Math.min(1, (f.lay || 0) + dt / DIVE_DOWN) : Math.max(0, (f.lay || 0) - dt / DIVE_UP);
+  return f.diveT > 0;
+}
+/** Tip the body over by `f.lay`. The limbs are solved in the world, so the pose goes on again once the body is down. */
+function layDown(f) {
+  if (!(f.lay > 0)) return;
+  const k = smooth(f.lay);
+  f.root.rotation.x = 1.35 * k; f.root.position.y += 0.3 * k; apply(f, f.out, 0);
+}
+
+// How each position waits: hips, lean, how wide and how staggered the feet, how high the hands, and how much of a hop it takes.
+const STANCES = {
+  '1B': { hipsY: 0.76, pitch: 0.46, wide: 0.33, step: 0.1, hands: 0.74, hop: 1 },
+  '2B': { hipsY: 0.79, pitch: 0.4, wide: 0.29, step: -0.07, hands: 0.82, hop: 1 },
+  'SS': { hipsY: 0.74, pitch: 0.48, wide: 0.34, step: 0.06, hands: 0.76, hop: 1.1 },
+  '3B': { hipsY: 0.72, pitch: 0.54, wide: 0.37, step: -0.04, hands: 0.72, hop: 0.9 },
+  LF: { hipsY: 0.83, pitch: 0.3, wide: 0.27, step: 0.12, hands: 0.86, hop: 0.6 },
+  CF: { hipsY: 0.86, pitch: 0.2, wide: 0.23, step: -0.1, hands: 0.94, hop: 0.7 },
+  RF: { hipsY: 0.81, pitch: 0.36, wide: 0.3, step: 0.03, hands: 0.79, hop: 0.5 },
+  C: { hipsY: 0.78, pitch: 0.42, wide: 0.3, step: 0, hands: 0.8, hop: 0 },
+};
+const PHASE = { '1B': 0.3, '2B': 2.1, SS: 3.9, '3B': 5.2, LF: 1.2, CF: 4.5, RF: 2.9, C: 0 };
+
+/**
+ * A fielder waiting, each in their own way: a slow shift of weight, a glance about between pitches, and a small hop into the ready as the
+ * pitch is thrown. All from the clock and the position, never from the match's random stream.
+ */
+function waiting(f, m, { t, dt, ball }) {
+  const s = STANCES[f.pos] || STANCES.C, ph = PHASE[f.pos] ?? 0;
+  const pitching = m.phase === 'windup' || m.phase === 'flight';
+  // the hop: sink as the windup ends, up and down again as the ball leaves the hand, each a beat apart
+  const late = ph * 0.012;
+  const want = m.phase === 'flight' ? 1 : m.phase === 'windup' ? smooth((0.35 - late - m.timer) / 0.25) : 0;
+  f.low = (f.low || 0) + (want - (f.low || 0)) * Math.min(1, dt * 9);
+  // the hop runs on its own clock, so a pitch that is over at once does not cut it off
+  if (m.phase === 'flight' && !f.pitched) f.hopT = -late;
+  f.pitched = m.phase === 'flight';
+  if (f.hopT !== undefined && (f.hopT += dt) > 0.24) f.hopT = undefined;
+  const air = f.hopT > 0 ? Math.sin(Math.PI * f.hopT / 0.24) ** 2 : 0;
+  const low = f.low;
+  const y = s.hipsY - 0.035 * low * s.hop + 0.04 * air * s.hop + Math.sin(t * 1.9 + ph) * 0.006;
+  const p = pose_({
+    hipsY: y, hipsX: Math.sin(t * 0.6 + ph) * 0.035 * (1 - low), pitch: s.pitch + 0.05 * low + Math.sin(t * 2 + ph) * 0.02,
+    rx: -0.22, ry: s.hands, rz: 0.45, lx: 0.22, ly: s.hands, lz: 0.45,
+    frx: -s.wide, flx: s.wide, frz: s.step, flz: -s.step, fry: 0.07 * air * s.hop, fly: 0.07 * air * s.hop,
+  });
+  // between pitches the head wanders now and then; once the windup starts every eye is on the ball
+  const every = 5.5 + (ph % 3), at = (t + ph * 1.7) % every;
+  let look = ball;
+  if (!pitching && at < 0.9) { f.root.updateMatrixWorld(true); look = f.root.localToWorld(new THREE.Vector3(ph % 2 < 1 ? 2.4 : -2.4, 1.4, 4)); }
+  draw(f, 'wait', p, dt, { stand: true, lookAt: look });
 }
 
 /**
@@ -343,21 +403,25 @@ function dive(f, dt, ball) {
  * ball that is near: up for a fly, down for a grounder.
  */
 export function driveFielder(f, m, { play, mode, dt, t, ball }) {
-  f.root.position.y = 0;
-  if (mode === 'dive') { dive(f, dt, ball); return; }
-  f.root.rotation.x = 0;
+  f.root.position.y = 0; f.root.rotation.x = 0;
+  if (diving(f, mode, dt)) { draw(f, 'dive', DIVE, dt, { rate: 14, lookAt: ball }); layDown(f); return; }
+  if (f.lay > 0) { draw(f, 'getup', GETUP, dt, { rate: 10, lookAt: ball }); layDown(f); return; }
   if (mode === 'tag') { draw(f, 'tag', TAG, dt, { stand: true, rate: 20, lookAt: ball }); return; }
   const v = f.vs;
-  if (mode === 'throw') { draw(f, 'throw', sample(THROW, clamp(f.throwT / 0.4, 0, 1)), dt, { rate: 24, lookAt: ball }); return; }
+  // the arm eases into the throw, and holds the follow-through a moment before it comes back
+  if (mode === 'throw') { f.thrown = 0.3; draw(f, 'throw', sample(THROW, clamp(f.throwT / 0.4, 0, 1)), dt, { rate: 14 + 10 * smooth(f.throwT / 0.15), lookAt: ball }); return; }
+  if (f.thrown > 0 && v <= 0.9) { f.thrown -= dt; draw(f, 'throw', sample(THROW, 1), dt, { rate: 9, lookAt: ball }); return; }
+  f.thrown = 0;
   if (play && f.glove) {
     f.root.updateMatrixWorld(true);
     const c = f.root.worldToLocal(_d.copy(ball)), near = Math.hypot(c.x, c.z);
     const high = c.y > 1.55 && c.y < 6 && near < 3.5, low = c.y < 0.6 && near < 2.2 && near > 0.35 && c.z > 0;
-    if (high) { draw(f, 'catch', pose_({ pitch: -0.05, lx: clamp(c.x, -0.1, 0.5), ly: clamp(c.y, 1.6, 2.15), lz: clamp(c.z, 0.05, 0.4), rx: -0.28, ry: 1.3, rz: 0.2 }), dt, { stand: true, rate: 20, lookAt: ball }); return; }
-    if (low) { draw(f, 'field', pose_({ hipsY: 0.6, pitch: 0.85, lx: clamp(c.x, -0.2, 0.45), ly: clamp(c.y, 0.15, 0.6), lz: clamp(c.z, 0.35, 0.75), rx: -0.15, ry: 0.35, rz: 0.5, frx: -0.3, flx: 0.3 }), dt, { stand: true, rate: 20, lookAt: ball }); return; }
+    if (high) { draw(f, 'catch', pose_({ pitch: -0.05, lx: clamp(c.x, -0.1, 0.5), ly: clamp(c.y, 1.6, 2.15), lz: clamp(c.z, 0.05, 0.4), rx: -0.28, ry: 1.3, rz: 0.2 }), dt, { stand: true, rate: 16, lookAt: ball }); return; }
+    if (low) { draw(f, 'field', pose_({ hipsY: 0.6, pitch: 0.85, lx: clamp(c.x, -0.2, 0.45), ly: clamp(c.y, 0.15, 0.6), lz: clamp(c.z, 0.35, 0.75), rx: -0.15, ry: 0.35, rz: 0.5, frx: -0.3, flx: 0.3 }), dt, { stand: true, rate: 16, lookAt: ball }); return; }
   }
   if (v > 0.9) draw(f, 'run', running(f, v), dt, { stand: true, lookAt: ball });
-  else draw(f, 'ready', pose_({ pitch: READY.pitch + Math.sin(t * 2 + f.rig.hips.id) * 0.02 }, READY), dt, { stand: true, lookAt: ball });
+  else if (play) draw(f, 'ready', READY, dt, { stand: true, lookAt: ball });
+  else waiting(f, m, { t, dt, ball });
 }
 
 // Into a base. Feet first on a steal: the body lies back, one leg out and one tucked under. Head first back on a throw over.
@@ -399,7 +463,11 @@ export function driveCatcher(f, m, state) {
   const c = f.root.worldToLocal(_d.set(x, y, CATCH_Z));
   // across the body or down low, he shifts and bends toward it, as the arm alone does not reach
   const across = clamp(0.1 - c.x, 0, 0.6), low = clamp(0.6 - c.y, 0, 0.4);
-  draw(f, 'crouch', pose_({ lx: clamp(c.x, -0.45, 0.6), ly: clamp(c.y, 0.2, 1.25), lz: clamp(c.z, 0.25, 0.55), hipsX: clamp(c.x - 0.05, -0.28, 0.14), hipsY: 0.45 - 0.2 * low, yaw: -0.5 * across, pitch: 0.3 + 0.35 * low + Math.sin(t * 1.3) * 0.01 }, CROUCH), dt, { stand: true, rate, lookAt: ball });
+  // the body shifts over to a new target, it does not jump there
+  const ease = Math.min(1, dt * 12), hx = clamp(c.x - 0.05, -0.28, 0.14), hy = 0.45 - 0.2 * low;
+  if (f.mode !== 'crouch') { f.hx = hx; f.hy = hy; }
+  f.hx += (hx - f.hx) * ease; f.hy += (hy - f.hy) * ease;
+  draw(f, 'crouch', pose_({ lx: clamp(c.x, -0.45, 0.6), ly: clamp(c.y, 0.2, 1.25), lz: clamp(c.z, 0.25, 0.55), hipsX: f.hx, hipsY: f.hy, yaw: -0.5 * across, pitch: 0.3 + 0.35 * low + Math.sin(t * 1.3) * 0.01 }, CROUCH), dt, { stand: true, rate, lookAt: ball });
 }
 
 /**

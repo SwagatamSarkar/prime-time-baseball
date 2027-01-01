@@ -17,7 +17,7 @@ const PORT = 5263, CPU = Number(process.env.CPU || 1), Q = process.env.QUALITY |
     page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
     const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
     await page.goto(`http://localhost:${PORT}/?quality=${Q}&time=day&weather=clear&cuts=off&rig=${rig}`);
-    await page.locator('#play').waitFor({ state: 'visible' }); await page.waitForTimeout(800);
+    await page.click('#enter'); await page.locator('#play').waitFor({ state: 'visible' }); await page.waitForTimeout(800);
     await page.evaluate(() => window.__baseball.start({ away: 'coyotes', home: 'gulls', innings: 3, seed: 8, human: 'home' }));
     await page.waitForTimeout(1500);
     rows[name] = await page.evaluate(async () => {
@@ -43,7 +43,7 @@ const PORT = 5263, CPU = Number(process.env.CPU || 1), Q = process.env.QUALITY |
   for (const rig of ['smooth', 'classic']) {
     const page = await browser.newPage();
     const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
-    await page.goto(`http://localhost:${PORT}/?quality=${Q}&rig=old`); await page.locator('#play').waitFor({ state: 'visible' }); await page.waitForTimeout(800);
+    await page.goto(`http://localhost:${PORT}/?quality=${Q}&rig=old`); await page.click('#enter'); await page.locator('#play').waitFor({ state: 'visible' }); await page.waitForTimeout(800);
     rows[`build (${rig})`] = await page.evaluate(async ([rig, q]) => {
       const { Stage } = await import('/src/stage.js'), Scene = window.__baseball.scene.constructor;
       const one = () => { const t0 = performance.now(); new Stage(new Scene(), { rig, detail: q }); return +(performance.now() - t0).toFixed(0); };

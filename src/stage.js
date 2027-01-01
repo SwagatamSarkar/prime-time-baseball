@@ -14,6 +14,7 @@ const SLIDE_FROM = 2.6;  // metres short of the base where a runner goes down
 const REACH = 1.6;       // how far ahead of their feet a runner diving back reaches
 const PAST = 0.7;        // how far past the bag the covering fielder stands
 
+const TURN = 10;         // radians a second, the fastest a fielder or runner turns
 const WARM = { every: 1.8, windup: 0.9, flight: 0.45 };   // seconds: a warm-up throw, its windup and its flight
 
 // how far players grow with distance (metres from the camera, and the share added)
@@ -28,7 +29,7 @@ export class Stage {
     this.fielders = {}; this.runnerPool = []; this.runnerOf = new Map();
     POSITIONS.forEach((pos, i) => {
       const role = { P: 'pitcher', C: 'catcher' }[pos] || 'fielder', scale = pos === '1B' ? 1.04 : 1.02;
-      const f = rig ? buildRigFigure(this.group, { role, build: rig, skin: pos === 'P' ? 0 : pos === 'C' ? 2 : i % 5, scale, detail })
+      const f = rig ? buildRigFigure(this.group, { role, build: rig, skin: pos === 'P' ? 0 : pos === 'C' ? 2 : i % 5, scale, detail, outfield: ['LF', 'CF', 'RF'].includes(pos) })
         : buildFigure({ skin: i % 5, scale: pos === 'P' || pos === '1B' ? 1.04 : 1 });
       f.pos = pos; this.fielders[pos] = f; this.group.add(f.root); const h = FIELD_POS[pos]; f.x = h[0]; f.z = h[1];
     });
@@ -123,7 +124,7 @@ export class Stage {
     let want = f.heading;
     if (v > 0.9 && f.px != null) want = Math.atan2(x - f.px, z - f.pz);
     else if (tx !== undefined) want = Math.atan2(tx - x, tz - z);
-    let d = want - f.heading; d = Math.atan2(Math.sin(d), Math.cos(d)); f.heading += d * Math.min(1, dt * 14);
+    let d = want - f.heading; d = Math.atan2(Math.sin(d), Math.cos(d)); f.heading += Math.max(-TURN * dt, Math.min(TURN * dt, d * Math.min(1, dt * 12)));   // a body turns, it does not flick round
     f.root.rotation.y = f.heading;
   }
   _put(f, x, z, dt, tx, tz, mode, extra = {}) {
@@ -167,7 +168,9 @@ export class Stage {
       const past = (bag, from) => { const x = bag[0] - from[0], z = bag[1] - from[1], l = Math.hypot(x, z); return [bag[0] + x / l * PAST, bag[1] + z / l * PAST]; };
       const to = pick ? past(pick, BASES[(m.pick.from + 1) % 4]) : cover ? past(cover, BASES[down.from]) : h;
       let x = f.x, z = f.z; const dx = to[0] - x, dz = to[1] - z, d = Math.hypot(dx, dz);
-      if (d > 0.05) { const step = Math.min(d, (pick ? 13 : 8) * dt); x += dx / d * step; z += dz / d * step; } else { x = to[0]; z = to[1]; }
+      // they get going and pull up: the speed builds, and falls away so as to arrive at rest (quicker off the mark on a throw over)
+      const top = pick ? 13 : 8, acc = pick ? 40 : 22;
+      if (d > 0.05) { f.go = Math.min(top, (f.go || 0) + acc * dt, Math.sqrt(2 * acc * d)); const step = Math.min(d, f.go * dt); x += dx / d * step; z += dz / d * step; } else { x = to[0]; z = to[1]; f.go = 0; }
       let mode = d > 0.3 ? 'run' : 'ready', extra = {}, tx = 0, tz = 0;
       if (pos === 'C' && d <= 0.3) { mode = 'crouch'; tz = -10; }
       if (pos === 'P' && d <= 0.3) {
