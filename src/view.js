@@ -60,6 +60,18 @@ export function paintField(park, px = 6) {
   for (let i = 1; i <= 3; i++) disc(BASES[i][0], BASES[i][1], 3.3, dirt);                 // bases cut-outs
   disc(0, MOUND_Z, 2.9, dirt2);
   for (let i = 0; i < 6000 * (px / 6); i++) { g.fillStyle = 'rgba(120,90,50,0.10)'; const a = rnd() * TAU, r = Math.sqrt(rnd()) * 28, x = Math.sin(a) * r, z = MOUND_Z - Math.cos(a) * r; g.fillRect(X(x), Y(z), 2, 2); }
+  // grain on every patch of dirt: clods, light and dark, and the drag marks a groundskeeper leaves round the plate and the mound
+  const grain = (x, z, r, n) => {
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * TAU, d = Math.sqrt(rnd()) * r, q = (0.05 + rnd() * 0.16) * W / S;
+      g.fillStyle = rnd() < 0.55 ? 'rgba(70,40,18,0.20)' : 'rgba(255,226,180,0.17)';
+      g.fillRect(X(x + Math.sin(a) * d), Y(z + Math.cos(a) * d), q, q);
+    }
+  };
+  grain(0, 0, 9.2, 2600); grain(0, MOUND_Z, 2.9, 300);
+  for (let i = 1; i <= 3; i++) grain(BASES[i][0], BASES[i][1], 3.3, 300);
+  g.lineWidth = 0.09 * W / S;
+  for (const [z, from, to] of [[0, 2.4, 9], [MOUND_Z, 3.4, 8]]) for (let r = from, i = 0; r < to; r += 0.55, i++) { g.strokeStyle = i % 2 ? 'rgba(80,48,22,0.13)' : 'rgba(255,224,176,0.11)'; g.beginPath(); g.arc(X(0), Y(z), r * W / S, 0, TAU); g.stroke(); }
   // chalk: foul lines to the poles, the batter's boxes, the plate area
   g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 0.13 * W / S;
   for (const s of [-1, 1]) { const e = wallR(park, s * 45); g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(s * e * Math.SQRT1_2), Y(-e * Math.SQRT1_2)); g.stroke(); }

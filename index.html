@@ -146,6 +146,8 @@
     /* a phone held upright: the tool row would cross the field, so only Menu stays and the rest are in the pause menu */
     #pauseTools{display:none}
     @media (orientation:portrait) and (max-width:640px){#bCam,#bRep,#bMute,#bSim{display:none}#pauseTools{display:flex}body.nosim #pSim{display:none}}
+    /* upright, the player card goes under the score bar, left of the pitch tracker: lower down it hid the players */
+    @media (orientation:portrait) and (max-width:640px){body #lower{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 60px);max-width:calc(100vw - 150px)}body #lower .pc-stats div:nth-child(n+3){display:none}}
     /* ---- menu */
     .panel{position:fixed;inset:0;display:none;align-items:safe center;justify-content:center;overflow:auto;padding:18px;box-sizing:border-box;background:linear-gradient(100deg,#05080dee 0,#05080dcc 45%,#05080d55 100%)}
     .card{width:min(760px,100%);display:flex;flex-direction:column;gap:12px}

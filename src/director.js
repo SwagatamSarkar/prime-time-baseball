@@ -59,8 +59,8 @@ export const SHOTS = {
   // the broadcast camera, high behind the plate: the batter and catcher in front, the pitcher, and the park and its city beyond
   // (a wide screen keeps the same height of picture whatever its width; a tall one looks down more, to lift the plate above the buttons)
   // (pitching on an upright phone it is a longer lens from a little lower, so the strike zone is big enough to aim in)
-  home: (c) => (tall(c) && c.pitching ? { pos: [0, 4.6, 14], look: [0, -5, -22], hfov: 17 }
-    : { pos: [0, 6, 14], look: [0, tall(c) ? -7.8 : -2.6, -22], hfov: tall(c) ? 28 : clamp(2 * Math.atan(Math.tan(19 * Math.PI / 180) * (c.aspect || 16 / 9)) * 180 / Math.PI, 50, 76) }),
+  home: (c) => (tall(c) && c.pitching ? { pos: [0, 4.6, 14], look: [0, -4, -22], hfov: 17 }
+    : { pos: [0, 6, 14], look: [0, tall(c) ? -6.2 : -1.7, -22], hfov: tall(c) ? 28 : clamp(2 * Math.atan(Math.tan(19 * Math.PI / 180) * (c.aspect || 16 / 9)) * 180 / Math.PI, 50, 76) }),
   // the centre-field TV camera over the pitcher's shoulder (the 'tv' setting): watching, batting (wider) and pitching (raised,
   // to show the mound, the batter and more ground; a tall screen already shows plenty up and down, so it widens less)
   tv: (c) => ({ pos: [7.5, 6.2, -62], look: [0, 1.05, 0.4], hfov: tall(c) ? 9 : 10.5 }),
