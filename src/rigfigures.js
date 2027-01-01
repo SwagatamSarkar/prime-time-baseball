@@ -281,6 +281,7 @@ function draw(f, mode, p, dt, { stand = false, rate = 12, lookAt = null, holdBat
   const cut = f.mode !== mode; f.mode = mode; f.kind = mode;
   const vals = f.carry.step(KEYS.map((k) => p[k]), dt, { cut, rate });
   const out = Object.fromEntries(KEYS.map((k, i) => [k, vals[i]]));
+  f.hipsZ = out.hipsZ;
   if (stand) plant(f, out, dt); else seedGait(f, out);
   apply(f, out, dt, { lookAt, holdBat });
 }
@@ -297,7 +298,8 @@ function running(f, v) {
  * `ball` where to look. The root is already placed and turned.
  */
 export function drivePitcher(f, m, { play, wu, mode, dt, t, ball }) {
-  f.root.position.y = Math.hypot(f.root.position.x, f.root.position.z - MOUND_Z) < 2.6 ? MOUND_Y : 0;
+  // down the slope of the mound, not off a step at its edge
+  f.root.position.y = MOUND_Y * clamp((3.2 - Math.hypot(f.root.position.x, f.root.position.z - MOUND_Z)) / 1.2, 0, 1);
   let delivering = false, holding = false;
   if (!play && m.phase === 'meter') { f.k = 0.42 * Math.min(1, m.meterT / (METER_T * METER_SWEET)); delivering = holding = true; f.k0 = f.k; f.after = 0; }
   else if (!play && wu && (m.phase === 'windup' || wu.warm)) { const k0 = m.humanPitches && !wu.warm ? f.k0 ?? 0 : 0; f.k = k0 + (1 - k0) * clamp(wu.t / wu.dur, 0, 1); delivering = holding = true; f.after = 0; }
@@ -306,9 +308,10 @@ export function drivePitcher(f, m, { play, wu, mode, dt, t, ball }) {
   }
   if (f.ball) f.ball.visible = holding && f.k > 0.02;
   const look = ball;
-  // a planted foot does not swing round after the ball, and the turn to it afterwards takes time
-  const want = delivering ? 0 : f.root.rotation.y, from = f.yaw ?? want;
-  f.root.rotation.y = f.yaw = delivering ? 0 : from + clamp(Math.atan2(Math.sin(want - from), Math.cos(want - from)), -4.5 * dt, 4.5 * dt);
+  // a planted foot does not swing round after the ball, and every turn takes time: slower while the stride has carried the body
+  // away from the spot it turns about, so the hips are not flung round
+  const want = delivering ? 0 : f.root.rotation.y, from = f.yaw ?? want, turn = (delivering ? 9 : Math.min(4.5, 0.9 / Math.max(0.2, Math.abs(f.hipsZ || 0)))) * dt;   // (quick into the windup, so he is square long before the release)
+  f.root.rotation.y = f.yaw = from + clamp(Math.atan2(Math.sin(want - from), Math.cos(want - from)), -turn, turn);
   if (delivering) f.heading = 0;
   if (delivering) draw(f, 'deliver', sample(DELIVERY, f.k), dt, { rate: 16, lookAt: look });
   else {
