@@ -5,7 +5,7 @@ import { buildFigure, dress, pose, buildBall } from './players.js';
 import { FIELD_POS, POSITIONS, BASES, MOUND_Z, PLATE_Z } from './field.js';
 import { SWING_LAG } from './bat.js';
 import { stealAt, stealFrom, LEAD, PICK } from './steal.js';
-import { buildRigFigure, dressRig, reuseRig, drivePitcher, driveBatter, driveCatcher, driveFielder, driveRunner } from './rigfigures.js';
+import { buildRigFigure, dressRig, reuseRig, drivePitcher, driveBatter, driveCatcher, driveFielder, driveRunner, ghostRig } from './rigfigures.js';
 import { teamById } from './teams.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
@@ -103,6 +103,8 @@ export class Stage {
       if (k !== (f.far || 0)) { f.far = k; f.rig.setKit({ height: f.baseScale * (1 + FAR_TALL * k), girth: 1 + FAR_THICK * k }); }
     }
   }
+  /** The catcher crouches between the broadcast camera and the zone: see-through while you aim. */
+  ghostCatcher(on) { const c = this.fielders.C; if (c.isRig) ghostRig(c, on); }
   _hand(f, left) { if (f.mirrored === left) return; f.mirrored = left; if (f.isRig) f.rig.setMirror(left); else f.root.scale.x = Math.abs(f.root.scale.x) * (left ? -1 : 1); }
   _show(f, on) { if (f.isRig) f.show(on); else f.root.visible = on; }
   runnerFor(id) { let f = this.runnerOf.get(id); if (!f) { f = this.runnerPool.find((r) => !r.used) || this.runnerPool[0]; f.used = true; f.id = id; this.runnerOf.set(id, f); f.phase = 0; f.px = null; if (f.isRig) reuseRig(f); } this._show(f, true); return f; }

@@ -882,6 +882,8 @@ function frame(now) {
     } else if (state === 'replay' && rplay) { stepReplay(raw); if (rplay) { stage.update(m, null, 0); apply(nodes, rplay.tmp); } }   // a replay that has just finished is gone
     else if (state === 'over') { runScenes(raw); stage.update(m, lastSnap, raw); director.name !== 'final' && director.cut('final'); }
     director.update(raw, { ball: stage.ballShown || true ? { x: stage.ballPos.x, y: stage.ballPos.y, z: stage.ballPos.z } : stage.ballPos, park, stage, aspect: innerWidth / innerHeight, land: landing(), apex: apex(), pitching: m.humanPitches && !m.humanBats });
+    // see-through only from behind the plate, and only while a person is pitching or batting
+    stage.ghostCatcher(state === 'game' && (m.humanPitches || m.humanBats) && (director.name === 'home' || director.name === 'batter') && ['ready', 'meter', 'windup', 'flight'].includes(m.phase));
     stage.fit(director.pos, director.name === 'track' && innerWidth < innerHeight ? UPRIGHT_PLAY : 1);
     if (mood) { const wv = mood.step(raw, { pressure: R.leverage(m.g), allowWave: m.phase === 'ready' }); if (wv) { waveT = 0; waveDur = wv; } }
     if (waveT >= 0) { waveT += raw; if (waveT > waveDur) waveT = -1; }

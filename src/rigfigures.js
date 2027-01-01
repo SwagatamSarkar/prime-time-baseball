@@ -183,6 +183,21 @@ export function buildRigFigure(group, { role, build = 'smooth', skin = 0, scale 
   return f;
 }
 
+// A figure seen through: it is drawn after the solid ones and blended over them. Done at the draw, because some of its materials
+// (the helmet, the mask) are shared with other players, who must stay solid.
+const GHOST = 0.4;
+const fadeIn = (r, s, c, g, mat) => { mat.blending = THREE.CustomBlending; mat.blendSrc = THREE.ConstantAlphaFactor; mat.blendDst = THREE.OneMinusConstantAlphaFactor; mat.blendAlpha = GHOST; };
+const fadeOut = (r, s, c, g, mat) => { mat.blending = THREE.NormalBlending; };
+const asIs = () => {};
+export function ghostRig(f, on) {
+  if (!!f.ghost === on) return;
+  f.ghost = on;
+  for (const top of [f.rig.root, f.rig.body]) top.traverse((o) => {
+    if (!o.isMesh || o.userData.contact) return;
+    o.renderOrder = on ? 2 : 0; o.onBeforeRender = on ? fadeIn : asIs; o.onAfterRender = on ? fadeOut : asIs;
+  });
+}
+
 /** A pooled figure taking on a new player: nothing of the last one's movement carries over. */
 export function reuseRig(f, { skin } = {}) {
   f.carry.reset(); f.mode = ''; f.prevAt = null; f.vs = 0; f.px = null;
