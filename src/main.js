@@ -520,7 +520,8 @@ function endReplay() {
 let sim = null, armTimer = 0;
 const SIM_LABEL = $('bSim').innerHTML;
 const SIM_STEPS = 240;   // a frame: two seconds of the game, so a half-inning goes by in about a second
-const simReady = () => state === 'game' && m && !sim && !paused && !st.cutscene && !newArm && !solo() && !game.challenge && !benchOpen() && canSim(m);
+const canSimNow = () => state === 'game' && m && !sim && !st.cutscene && !newArm && !solo() && !game.challenge && !benchOpen() && canSim(m);
+const simReady = () => !paused && canSimNow();
 function disarmSim() { clearTimeout(armTimer); $('bSim').classList.remove('arm'); $('bSim').innerHTML = SIM_LABEL; }
 function dropSim() { sim = null; disarmSim(); document.body.classList.remove('simming'); }
 function requestSim() {
@@ -626,9 +627,14 @@ for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type,
 $('act').addEventListener('pointerdown', (e) => { e.preventDefault(); primary(); });
 const CAMERAS = { broadcast: 'broadcast (behind the plate)', tv: 'TV (centre field)', gameplay: 'gameplay (close)' };
 function cycleCamera() { const list = Object.keys(CAMERAS); st.camera = list[(list.indexOf(st.camera) + 1) % list.length]; cfg.camera = st.camera; saveCfg(); if (m) director.cut(preShot(m, st)); bc.caption(`Camera: ${CAMERAS[st.camera]}`, 1500); }
-function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = mu ? 'Muted' : 'Sound'; }
-function togglePause() { if (state === 'menu' || state === 'over' || benchOpen()) return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; sound.hush(paused); }
+function bMute() { const mu = sound.toggleMute(); $('bMute').textContent = $('pMute').textContent = mu ? 'Muted' : 'Sound'; }
+function togglePause() { if (state === 'menu' || state === 'over' || benchOpen()) return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; sound.hush(paused); if (paused) $('pSim').disabled = !canSimNow(); }
 $('bCam').onclick = cycleCamera; $('bRep').onclick = () => { if (rplay) endReplay(); else startReplay(); }; $('bMute').onclick = bMute; $('bPause').onclick = togglePause;
+// the upright phone's tool buttons, in the pause menu; all but Sound go back to the game first, where their effect is seen
+$('pCam').onclick = () => { togglePause(); cycleCamera(); };
+$('pRep').onclick = () => { togglePause(); if (rplay) endReplay(); else startReplay(); };
+$('pMute').onclick = bMute;
+$('pSim').onclick = () => { togglePause(); requestSim(); };   // two taps to get here, so no "Sure?"
 $('resume').onclick = togglePause; $('pauseTime').onclick = cycleTime; $('quit').onclick = () => { paused = false; $('pause').style.display = 'none'; if (game?.cup) { menu.openCup(game.cup.kind); toMenu('cup'); } else toMenu(); };
 
 // The bench and the bullpen: one panel, and the game waits while it is open.
