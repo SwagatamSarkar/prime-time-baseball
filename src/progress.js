@@ -2,7 +2,7 @@
 // pure; load and save take the storage.
 export const KEY = 'baseball-progress';
 export const BADGES = {
-  school: ['Rookie school', 'Finish the guided first at-bat'],
+  school: ['Rookie school', 'Finish every lesson in Learn to play'],
   hit: ['First hit', 'Get a hit'],
   homer: ['Going, going, gone', 'Hit a home run'],
   strikeout: ['Sit down', 'Strike a batter out'],

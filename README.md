@@ -33,7 +33,7 @@ It opens with a short Prime Time Games intro (tap or press a key to move on; `?i
 - Games of **1, 3 or 9 innings** on four difficulties: Rookie, Pro, All-Star and Legend.
 - **Daily game** (the same for everyone on a given day), **Surprise me**, and **share links** that open the same game.
 - **International:** tour series (best of 3 or 5), 8-nation knockout and 16-nation World Cup, saved on your device.
-- **New players:** a guided first at-bat, batting practice, plain-words help and a 1-inning quick game.
+- **New players:** eleven hands-on lessons (hitting, aiming, bunting, stealing, pitching and the bullpen), batting practice, plain-words help and a 1-inning quick game.
 - **A TV break between half innings:** the score and line score, what the half brought, then the pitcher warming up with the batters due up.
 - **Challenges, record and badges,** with spray charts and pitch maps.
 
