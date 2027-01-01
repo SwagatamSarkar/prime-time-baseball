@@ -781,6 +781,15 @@ function drawPlayMarks(dpr) {
   ring(x, y, 11 * dpr, '#fff', 2.5);
   octx.beginPath(); octx.arc(x, y, 4 * dpr, 0, 7); octx.fillStyle = '#fff'; octx.fill();
 }
+/** The strike zone on the screen with a little room round it, in drawing-buffer pixels from the bottom left. */
+function zoneWindow() {
+  camera.updateMatrixWorld();
+  const size = renderer.getDrawingBufferSize(bufferSize), pad = 8 * (size.x / innerWidth);
+  const pts = [[ZONE.x0, ZONE.y0], [ZONE.x1, ZONE.y1]].map(([x, y]) => { const v = new THREE.Vector3(x, y, PLATE_Z).project(camera); return [(v.x * 0.5 + 0.5) * size.x, (v.y * 0.5 + 0.5) * size.y]; });
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad];
+}
+const bufferSize = new THREE.Vector2();
 function zone(g, dpr, color) {
   const c = [[ZONE.x0, ZONE.y0], [ZONE.x1, ZONE.y0], [ZONE.x1, ZONE.y1], [ZONE.x0, ZONE.y1]].map(([x, y]) => proj(x, y, PLATE_Z));
   g.lineWidth = 2 * dpr; g.strokeStyle = color; g.beginPath(); c.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.stroke();
@@ -888,8 +897,6 @@ function frame(now) {
     } else if (state === 'replay' && rplay) { stepReplay(raw); if (rplay) { stage.update(m, null, 0); apply(nodes, rplay.tmp); } }   // a replay that has just finished is gone
     else if (state === 'over') { runScenes(raw); stage.update(m, lastSnap, raw); director.name !== 'final' && director.cut('final'); }
     director.update(raw, { ball: stage.ballShown || true ? { x: stage.ballPos.x, y: stage.ballPos.y, z: stage.ballPos.z } : stage.ballPos, park, stage, aspect: innerWidth / innerHeight, land: landing(), apex: apex(), pitching: m.humanPitches && !m.humanBats });
-    // see-through only from behind the plate, and only while a person is pitching or batting
-    stage.ghostCatcher(state === 'game' && (m.humanPitches || m.humanBats) && (director.name === 'home' || director.name === 'batter') && ['ready', 'meter', 'windup', 'flight'].includes(m.phase));
     stage.fit(director.pos, director.name === 'track' && innerWidth < innerHeight ? UPRIGHT_PLAY : 1);
     if (mood) { const wv = mood.step(raw, { pressure: R.leverage(m.g), allowWave: m.phase === 'ready' }); if (wv) { waveT = 0; waveDur = wv; } }
     if (waveT >= 0) { waveT += raw; if (waveT > waveDur) waveT = -1; }
@@ -912,6 +919,8 @@ function frame(now) {
   if (f.zoom) { camera.fov *= 1 - f.zoom; camera.updateProjectionMatrix(); }
   if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);
   else if (weather !== 'rain') $('flash').style.opacity = 0;
+  // the catcher is see-through over the strike zone: only from behind the plate, and only while a person is pitching or batting
+  stage.ghostCatcher(m && state === 'game' && (m.humanPitches || m.humanBats) && (director.name === 'home' || director.name === 'batter') && ['ready', 'meter', 'windup', 'flight'].includes(m.phase) ? zoneWindow() : null);
   renderer.render(scene, camera);
   if (!venueDrawn && parkView) { venueDrawn = true; document.body.classList.add('ptg-venue'); }   // the intro may now show the park behind its logo
   requestAnimationFrame(frame);

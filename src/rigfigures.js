@@ -185,17 +185,39 @@ export function buildRigFigure(group, { role, build = 'smooth', skin = 0, scale 
   return f;
 }
 
-// A figure seen through: it is drawn after the solid ones and blended over them. Done at the draw, because some of its materials
-// (the helmet, the mask) are shared with other players, who must stay solid.
-const GHOST = 0.4;
-const fadeIn = (r, s, c, g, mat) => { mat.blending = THREE.CustomBlending; mat.blendSrc = THREE.ConstantAlphaFactor; mat.blendDst = THREE.OneMinusConstantAlphaFactor; mat.blendAlpha = GHOST; };
+// The catcher crouches in front of the strike zone. Only what of him covers the zone is seen through; the rest of him stays solid.
+// `zoneRect` is that window in screen pixels (left, bottom, right, top, from the bottom left), empty when nothing is to be faded.
+const EMPTY = [1e9, 1e9, -1e9, -1e9];
+export const zoneRect = { value: new THREE.Vector4(...EMPTY) };
+const THROUGH = 0.25, SOFT = 20;   // how much of him is left inside the window, and over how many pixels it comes back
+/** Let a material's alpha fall away inside the window. The material must be the catcher's alone: others draw without blending. */
+function windowed(mat) {
+  if (mat.userData.windowed) return;
+  mat.userData.windowed = true;
+  const compile = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  mat.onBeforeCompile = (shader, renderer) => {
+    compile.call(mat, shader, renderer);
+    shader.uniforms.uZoneRect = zoneRect;
+    shader.fragmentShader = 'uniform vec4 uZoneRect;\n' + shader.fragmentShader.replace(/}\s*$/, `  vec2 zoneOut = max(max(uZoneRect.xy - gl_FragCoord.xy, gl_FragCoord.xy - uZoneRect.zw), 0.0);
+  gl_FragColor.a *= mix(${THROUGH.toFixed(2)}, 1.0, smoothstep(0.0, ${SOFT.toFixed(1)}, length(zoneOut)));
+}`);
+  };
+  mat.customProgramCacheKey = () => key + '|window';
+  mat.needsUpdate = true;
+}
+// He is drawn after the solid figures and blended over them, and only then: the blending is switched at the draw.
+const fadeIn = (r, s, c, g, mat) => { mat.blending = THREE.CustomBlending; mat.blendSrc = THREE.SrcAlphaFactor; mat.blendDst = THREE.OneMinusSrcAlphaFactor; mat.blendSrcAlpha = THREE.OneFactor; mat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; };
 const fadeOut = (r, s, c, g, mat) => { mat.blending = THREE.NormalBlending; };
 const asIs = () => {};
-export function ghostRig(f, on) {
+/** `rect` is [left, bottom, right, top] in screen pixels, or null to draw him solid. */
+export function ghostRig(f, rect) {
+  zoneRect.value.set(...(rect || EMPTY));
+  const on = !!rect;
   if (!!f.ghost === on) return;
   f.ghost = on;
   for (const top of [f.rig.root, f.rig.body]) top.traverse((o) => {
     if (!o.isMesh || o.userData.contact) return;
+    if (on) for (const mat of [].concat(o.material)) windowed(mat);
     o.renderOrder = on ? 2 : 0; o.onBeforeRender = on ? fadeIn : asIs; o.onAfterRender = on ? fadeOut : asIs;
   });
 }
@@ -211,7 +233,9 @@ export function dressRig(f, team, { away = false } = {}) {
   const c = team.colors;
   f.rig.setKit({ shirt: away ? c.primary : 0xf2f2f2, trim: away ? c.secondary : c.primary, pants: 0xe8e8ec });
   f.rig.setKit({ capColor: c.primary });
-  if (f.helmet) for (const m of f.helmet.children) m.material = helmetMat(c.primary);
+  // the catcher's helmet is a material of his own: his is drawn see-through over the zone, and the other helmets must not be
+  if (f.helmet) for (const m of f.helmet.children) m.material = f.role === 'catcher' ? (f.helmetPaint ||= new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })) : helmetMat(c.primary);
+  f.helmetPaint?.color.set(c.primary);
   if (f.paint) { f.paint.color.set(c.primary); f.pad.color.set(c.primary).offsetHSL(0, 0, 0.07); }
 }
 const helmets = new Map();

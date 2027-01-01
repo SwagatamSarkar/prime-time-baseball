@@ -105,8 +105,8 @@ export class Stage {
       if (k !== (f.far || 0)) { f.far = k; f.rig.setKit({ height: f.baseScale * (1 + FAR_TALL * k), girth: 1 + FAR_THICK * k }); }
     }
   }
-  /** The catcher crouches between the broadcast camera and the zone: see-through while you aim. */
-  ghostCatcher(on) { const c = this.fielders.C; if (c.isRig) ghostRig(c, on); }
+  /** The catcher crouches between the broadcast camera and the zone: see-through there while you aim. `rect` as in `ghostRig`. */
+  ghostCatcher(rect) { const c = this.fielders.C; if (c.isRig) ghostRig(c, rect); }
   _hand(f, left) { if (f.mirrored === left) return; f.mirrored = left; if (f.isRig) f.rig.setMirror(left); else f.root.scale.x = Math.abs(f.root.scale.x) * (left ? -1 : 1); }
   _show(f, on) { if (f.isRig) f.show(on); else f.root.visible = on; }
   runnerFor(id) { let f = this.runnerOf.get(id); if (!f) { f = this.runnerPool.find((r) => !r.used) || this.runnerPool[0]; f.used = true; f.id = id; this.runnerOf.set(id, f); f.phase = 0; f.px = null; if (f.isRig) reuseRig(f); } this._show(f, true); return f; }
