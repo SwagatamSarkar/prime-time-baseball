@@ -174,7 +174,7 @@ export function createMenu({ $, cfg, saveCfg, preview, playCup, progress, keep, 
   $('menu').addEventListener('click', (e) => {
     const el = e.target.closest('button'); if (!el) return;
     if (el.id === 'enter') go('home');
-    else if (el.id === 'learnYes') startLesson();
+    else if (el.id === 'learnYes') startLesson({ easy: true });
     else if (el.id === 'learnNo') { progress.welcomed = true; keep(); render(); }
     else if (el.id === 'lessonBtn') startLesson();
     else if (el.dataset.challenge) startChallenge(el.dataset.challenge);

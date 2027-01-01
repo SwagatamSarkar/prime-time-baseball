@@ -267,7 +267,8 @@
     /* ---- new players, challenges and the record */
     #welcome{border:2px solid var(--gold);border-radius:10px;background:#121b2cf2;padding:12px;display:grid;gap:6px}#welcome[hidden]{display:none}#welcome b{font-size:22px}#welcome div{display:flex;flex-wrap:wrap;gap:8px}
     #lesson{display:none;position:fixed;top:64px;left:8px;width:min(340px,calc(100vw - 16px));box-sizing:border-box;background:#0b1422ee;border-left:5px solid var(--gold);border-radius:8px;padding:8px 12px;pointer-events:auto;font-family:var(--tv);z-index:4}
-    body.lesson #bunt{display:none!important}body.lesson #lesson{display:block}body.lesson #bug,body.lesson #radar{display:none!important}#lesson p{margin:4px 0;font-size:14px}#lessonSaid{color:var(--gold);font-weight:800}#lessonSkip{min-height:44px;min-width:72px}
+    body.lesson #lesson{display:block}body.paneled #lesson{display:none}body.lesson #bug,body.lesson #radar{display:none!important}#lesson p{margin:4px 0;font-size:14px}#lessonSaid{color:var(--gold);font-weight:800}#lesson .lbtns{display:flex;gap:6px;flex-wrap:wrap}#lesson button{min-height:44px;min-width:72px}
+    .teach{outline:3px solid var(--gold);outline-offset:2px;animation:teach .7s ease-in-out infinite alternate}@keyframes teach{to{outline-offset:6px;outline-color:#fff}}@media (prefers-reduced-motion:reduce){.teach{animation:none}}
     @media (max-width:700px),(max-height:560px){#lesson{top:calc(60px + env(safe-area-inset-top))}#lesson p{font-size:12px}body.lesson #why{display:none}}
     .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}.stats div{background:#121b2cee;border-radius:8px;padding:10px;text-align:center}.stats b{display:block;font-size:28px;color:var(--gold)}.stats span{font-size:11px;color:var(--dim);text-transform:uppercase}
     ul.badges{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px}ul.badges li{background:#121b2ccc;border-radius:6px;padding:8px 10px;opacity:.55}ul.badges li.got{opacity:1;box-shadow:inset 3px 0 var(--gold)}ul.badges span{display:block;font-size:12px;color:var(--dim)}
@@ -320,14 +321,14 @@
     </section>
     <section data-screen="home" hidden>
       <h1><small>Broadcast edition</small>Prime Time Baseball</h1>
-      <div id="welcome" hidden><b>New to baseball?</b><span>Learn it in two minutes, with easy settings turned on.</span><div><button type="button" class="big" id="learnYes">Yes, show me</button><button type="button" class="big alt" id="learnNo">I know the game</button></div></div>
+      <div id="welcome" hidden><b>New to baseball?</b><span>Learn it step by step, with easy settings turned on.</span><div><button type="button" class="big" id="learnYes">Yes, show me</button><button type="button" class="big alt" id="learnNo">I know the game</button></div></div>
       <div id="dayCard"></div>
       <div class="tiles">
         <button type="button" class="tile main" id="play" ><b>Play ball</b><small data-blurb="Your last match-up">Your last match-up</small></button>
         <button type="button" class="tile " id="daily" ><b>Daily game</b><small data-blurb="The same game for everyone today">The same game for everyone today</small></button>
         <button type="button" class="tile " id="setupBtn" data-go="setup"><b>Match setup</b><small data-blurb="Teams, ballpark, length">Teams, ballpark, length</small></button>
         <button type="button" class="tile " id="quickBtn" ><b>Quick game</b><small data-blurb="One inning, about three minutes">One inning, about three minutes</small></button>
-        <button type="button" class="tile " id="lessonBtn" ><b>Learn to play</b><small data-blurb="A guided first at-bat">A guided first at-bat</small></button>
+        <button type="button" class="tile " id="lessonBtn" ><b>Learn to play</b><small data-blurb="Hands-on lessons">Hands-on lessons</small></button>
         <button type="button" class="tile " id="netsBtn" ><b>Batting practice</b><small data-blurb="Learn to hit: pick the pitch and speed">Learn to hit: pick the pitch and speed</small></button>
         <button type="button" class="tile gold" id="worldcupBtn" data-go="cup" data-mode="worldcup"><b>World Cup</b><small data-blurb="16 nations, pools then knockouts">16 nations, pools then knockouts</small></button>
         <button type="button" class="tile " id="knockoutBtn" data-go="cup" data-mode="knockout"><b>Knockout</b><small data-blurb="8 nations, win or go home">8 nations, win or go home</small></button>
@@ -384,7 +385,7 @@
   <div class="panel" id="pause"><div class="card"><h1>Paused</h1><div class="row"><button class="big" id="resume" type="button">Resume</button><button class="big alt" id="pauseCharts" type="button">Charts</button><button class="big alt" id="pauseTime" type="button">Time</button><button class="big alt" id="quit" type="button">Back to menu</button></div><div class="row" id="pauseTools"><button class="big alt" id="pCam" type="button">Camera</button><button class="big alt" id="pRep" type="button">Replay</button><button class="big alt" id="pMute" type="button">Sound</button><button class="big alt" id="pSim" type="button">Sim inning</button></div></div></div>
   <div class="panel" id="benchPanel" role="dialog" aria-label="Bench"><div class="card"><h1 id="benchTitle">Pinch hitter</h1><div class="note" id="benchNow"></div><div id="benchList"></div><div class="note">The player taken out cannot come back.</div><div class="row"><button class="big alt" id="benchBack" type="button">Keep the batter</button></div></div></div>
   <div class="hud" id="drill"><div id="drillPicks"></div><p id="drillLast" role="status"></p><p id="drillTally"></p><div id="drillSpray"></div><button type="button" id="drillCharts">Charts</button></div>
-  <div class="hud" id="lesson"><b id="lessonTitle"></b><p id="lessonText"></p><p id="lessonSaid" role="status"></p><button type="button" id="lessonSkip">Skip</button></div>
+  <div class="hud" id="lesson"><b id="lessonTitle"></b><p id="lessonText"></p><p id="lessonSaid" role="status"></p><div class="lbtns"><button type="button" id="lessonNext">Skip step</button><button type="button" id="lessonList">All lessons</button><button type="button" id="lessonSkip">Leave</button></div></div>
   <div class="panel" id="charts" role="dialog" aria-label="Charts"><div class="card"><header><button type="button" class="big alt" id="chartsBack">‹ Back</button></header><div id="chartsBody"></div></div></div>
   <div class="panel" id="over"><div class="card" id="overCard"></div></div>
   <script type="module" src="/src/main.js"></script>

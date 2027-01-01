@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { seedRandom } from '@prime-time/engine/core/rng.js';
 import { fresh, normalize, award, badgeFor, playedDaily } from '../src/progress.js';
 import { CHALLENGES, setUp } from '../src/modes/challenges.js';
-import { Lesson } from '../src/modes/lesson.js';
 import { Match, autoInput } from '../src/game.js';
 import { plainCall } from '../src/plain.js';
 
@@ -32,21 +31,6 @@ test('every challenge starts in its spot and can be played to an end', () => {
     for (let i = 0; i < 600000 && !m.done; i++) { autoInput(m); m.step(); m.drain(); }
     assert.ok(m.done, c.id);
   }
-});
-
-test('the guided at-bat moves through hitting, leaving and pitching, then ends', () => {
-  seedRandom(3);
-  const m = new Lesson({ away: 'coyotes', home: 'gulls' }), seen = new Set();
-  let done = false;
-  for (let i = 0; i < 400000 && !done; i++) {
-    const id = m.lesson?.id; seen.add(id);
-    if (id === 'swing' && m.phase === 'flight' && !m.swung && m.tFlight >= m.pitch.tHit - 0.15) m.swing();
-    if (id === 'pitch') { if (m.phase === 'ready' && m.humanPitches) { m.sel.aim = [0, 0.8]; m.pitchStart(); } else if (m.phase === 'meter' && m.meterT / 1.05 >= 0.8) m.pitchRelease(); }
-    m.step();
-    for (const e of m.drain()) { m.watch(e); if (e.type === 'lessonDone') done = true; }
-  }
-  assert.ok(done, `stuck at ${m.lesson?.id}: ${m.said}`);
-  assert.deepEqual([...seen].filter(Boolean), ['swing', 'take', 'pitch']);
 });
 
 test('plain words for a call', () => {

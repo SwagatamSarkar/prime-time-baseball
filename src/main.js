@@ -37,7 +37,7 @@ import { stealFrom } from './steal.js';
 import { staminaFor, tiredness, tiredWord } from './bullpen.js';
 import { createMenu } from './menu.js';
 import { Practice, SPEEDS, PLACES, SETUP, newTally, tally } from './modes/nets.js';
-import { Lesson } from './modes/lesson.js';
+import { Lesson, STEPS } from './modes/lesson.js';
 import { CHALLENGES, challengeById, setUp } from './modes/challenges.js';
 import { canSim, startSim, stepSim, simSummary } from './modes/siminning.js';
 import { plainCall } from './plain.js';
@@ -221,7 +221,7 @@ async function startGame(setup) {
   time = TIMES.includes(setup.time) ? setup.time : timeFor(hp, cfg.time);
   look = lookFor(time, weather);
   game = { ...setup, seed, park: hp.id, time, weather };
-  m = new (setup.lesson ? Lesson : setup.practice ? Practice : Match)({ feed: cfg.feed, away: setup.away, home: setup.home, innings: setup.innings, difficulty: cfg.difficulty, human: setup.human ?? cfg.human, assist: cfg.assist, park: hp.id });
+  m = new (setup.lesson ? Lesson : setup.practice ? Practice : Match)({ feed: cfg.feed, away: setup.away, home: setup.home, innings: setup.innings, difficulty: setup.lesson ? 'rookie' : cfg.difficulty, human: setup.human ?? cfg.human, assist: cfg.assist, park: hp.id, start: setup.start, single: setup.single });
   if (setup.challenge) setUp(m, challengeById(setup.challenge));
   buildScene(hp, m.teams.home, m.teams.away, seed);
   mood = new CrowdMood(Math.random, { sides: ['a', 'b', 'neutral'], reactions: {
@@ -276,7 +276,14 @@ function cheerLevel(kind) { return { homer: 1, triple: 0.8, double: 0.65, single
 function onEvent(e) {
   stage.onEvent(e, m); box.onEvent(e, m); charts.onEvent(e, m);
   if (drill) drillEvent(e);
-  if (game.lesson) { m.watch(e); if (e.type === 'result' || e.type === 'hit') showLesson(); if (e.type === 'batter') { showLesson(); buildPicker(); } if (e.type === 'lessonDone') { lessonDone(); return; } }
+  if (game.lesson) {
+    m.watch(e);
+    if (e.type === 'lessonPassed') markLesson(e.id);
+    if (e.type === 'lessonStep') newLesson();
+    if (e.type === 'lessonDone') { lessonDone(); return; }
+    if (e.type === 'batter') buildPicker();
+    showLesson();
+  }
   switch (e.type) {
     case 'half':
       if (!e.first) halfScene();
@@ -367,7 +374,7 @@ function onResult(e) {
   const w = m.lastWhy;
   if (w && cfg.why !== 'off' && (w.surprising || cfg.why === 'all')) showWhy(w.why);
   else if (cfg.plain === 'on' || (cfg.plain === 'auto' && cfg.difficulty === 'rookie')) { const text = plainCall(e.kind, m.g); if (text) showWhy(text, 4200); }
-  const badge = P.badgeFor(e.kind, m.opts.human, charts.now?.bat); if (badge) earn(badge);
+  const badge = !game.lesson && P.badgeFor(e.kind, m.opts.human, charts.now?.bat); if (badge) earn(badge);
   const k = e.kind, bat = m.batting, fld = m.fielding;
   const small = k === 'strike' || k === 'ball' || k === 'foul';
   recEnd = simT + 1.4;   // before the early return below: every pitch can be replayed, not only a ball in play
@@ -440,25 +447,54 @@ function openCharts() {
 const closeCharts = () => { $('charts').style.display = 'none'; };
 $('chartsBack').onclick = closeCharts; $('pauseCharts').onclick = openCharts;
 
-// ------------------------------------------------------------ the guided first at-bat
+// ------------------------------------------------------------ the tutorial
+const LESSONS_KEY = 'baseball-lessons';
+const lessonsDone = () => { try { const d = JSON.parse(localStorage.getItem(LESSONS_KEY)); return Array.isArray(d) ? d : []; } catch { return []; } };
+function markLesson(id) { try { localStorage.setItem(LESSONS_KEY, JSON.stringify([...new Set([...lessonsDone(), id])])); } catch { /* private window */ } }
 function showLesson() {
-  const s = m.lesson; if (!s) return;
-  $('lessonTitle').textContent = s.title; $('lessonText').textContent = s.text; $('lessonSaid').textContent = m.said;
+  const s = m?.lesson; if (!s) return;
+  const title = `Step ${s.n} of ${s.of} · ${s.name}${s.need > 1 ? ` (${Math.min(s.count, s.need)}/${s.need})` : ''}`;
+  const said = `${m.said}${s.misses >= 2 ? ` Tip: ${s.tip}` : ''}`;
+  for (const [id, text] of [['lessonTitle', title], ['lessonText', touch.matches ? s.touch : s.keys], ['lessonSaid', said]]) if ($(id).textContent !== text) $(id).textContent = text;
 }
+/** A new step: the camera for its side, the aim back in the middle, nothing left over from the last. */
+function newLesson() { aim.x = 0; aim.y = ZONE.cy; note_ = ''; if (benchOpen()) closeBench(); buildPicker(); director.cut(preShot(m, st)); }
 function lessonDone() {
-  progress.welcomed = true; keep(); earn('school'); go('over'); overShown = true;
+  const all = lessonsDone().length >= STEPS.length, next = STEPS.find((s) => !lessonsDone().includes(s.id));
+  progress.welcomed = true; keep(); if (all) earn('school'); go('over'); overShown = true;
   HUD.forEach((id) => { $(id).style.visibility = 'hidden'; }); document.body.classList.remove('lesson');
   $('over').style.display = 'flex';
-  $('overCard').innerHTML = '<h1>You are ready</h1><p>Hit, leave the bad ones, throw strikes. That is the heart of it.</p><div class="row"><button class="big" id="first" type="button">Play a 1-inning game</button><button class="big alt" id="tomenu" type="button">Menu</button></div>';
-  $('first').onclick = () => quickOne(); $('tomenu').onclick = () => toMenu('home');
+  const [h, p] = all ? ['You are ready', 'Every lesson done. Time to play.'] : ['Lesson over', 'Carry on, pick another, or play.'];
+  $('overCard').innerHTML = `<h1>${h}</h1><p>${p}</p><div class="row">${next ? '<button class="big" id="nextLesson" type="button">Next lesson</button>' : ''}<button class="big${next ? ' alt' : ''}" id="first" type="button">Play a 1-inning game</button><button class="big alt" id="allLessons" type="button">All lessons</button><button class="big alt" id="tomenu" type="button">Menu</button></div>`;
+  if (next) $('nextLesson').onclick = () => startLesson({ start: next.id });
+  $('first').onclick = () => quickOne(); $('allLessons').onclick = openLessons; $('tomenu').onclick = () => toMenu('home');
 }
 const quickOne = () => begin({ ...randomGame({ away: cfg.away, home: cfg.home, innings: 1 }), human: 'home' });
-function startLesson() {
-  Object.assign(cfg, { difficulty: 'rookie', assist: 'timing', plain: 'on', hints: 'on', tips: 'on' }); saveCfg();
+/** `easy` (the welcome card's offer) also turns the easy settings on for the games that follow. */
+function startLesson({ start, single = false, easy = false } = {}) {
+  if (easy) { Object.assign(cfg, { difficulty: 'rookie', assist: 'timing', plain: 'on', hints: 'on', tips: 'on' }); saveCfg(); }
   progress.welcomed = true; keep();
-  begin({ ...randomGame({ away: 'coyotes', home: 'gulls', innings: 3 }), lesson: true });
+  const resume = STEPS.find((s) => !lessonsDone().includes(s.id));
+  begin({ ...randomGame({ away: 'coyotes', home: 'gulls', innings: 3 }), lesson: true, start: start || resume?.id, single });
+}
+function openLessons() {
+  const done = lessonsDone();
+  openPanel('lessons', 'Lessons', 'Back');
+  $('benchNow').textContent = `${done.length} of ${STEPS.length} done. Pick one to play it.`;
+  $('benchList').innerHTML = STEPS.map((s, i) => `<button type="button" class="hitter" data-id="${s.id}"><b>${done.includes(s.id) ? '✓ ' : ''}${i + 1}. ${esc(s.name)}</b><span>${s.human === 'away' ? 'Batting' : 'Pitching'}</span></button>`).join('');
+}
+/** Light up the control the step is about; for aiming it is the gold ring itself. */
+function pointOut(dpr) {
+  const point = game?.lesson && state === 'game' && m?.lesson && !m.passed ? m.lesson.point : '';
+  for (const id of ['act', 'bunt', 'steal', 'pen', 'pinch', 'picker']) $(id).classList.toggle('teach', point === id);
+  for (const b of $('picker').children) b.classList.toggle('teach', b.dataset.i === point);
+  if (point !== 'aim') return;
+  const [x, y] = proj(aim.x, aim.y, HIT_Z);
+  octx.beginPath(); octx.arc(x, y, (30 + 8 * Math.sin(performance.now() / 180)) * dpr, 0, 7); octx.setLineDash([8 * dpr, 7 * dpr]); octx.lineWidth = 2.5 * dpr; octx.strokeStyle = '#ffd04a'; octx.stroke(); octx.setLineDash([]);
 }
 $('lessonSkip').onclick = () => toMenu('home');
+$('lessonNext').onclick = () => { $('lessonNext').blur(); if (game.lesson && m.lesson) { m.skip(); for (const e of m.drain()) onEvent(e); } };
+$('lessonList').onclick = () => { $('lessonList').blur(); openLessons(); };
 
 // ------------------------------------------------------------ batting practice
 const best = () => { try { return JSON.parse(localStorage.getItem('baseball-practice'))?.longest || 0; } catch { return 0; } };
@@ -650,7 +686,7 @@ function openPanel(kind, title, keep) {
   sound.init(); sound.ui(); paused = true; drag = null; keys.clear();
   $('benchPanel').dataset.kind = kind; $('benchPanel').setAttribute('aria-label', title);
   $('benchTitle').textContent = title; $('benchBack').textContent = keep;
-  $('benchPanel').style.display = 'flex';
+  $('benchPanel').style.display = 'flex'; document.body.classList.add('paneled');   // the lesson card steps aside
   $('benchBack').focus({ preventScroll: true });
 }
 const ROLE = { starter: 'Starter', long: 'Long relief', setup: 'Set-up', closer: 'Closer' };
@@ -663,13 +699,14 @@ function openPen() {
   $('benchNow').textContent = `On the mound: #${p.num} ${p.name} · ${m.work[m.fielding].pitches} pitches, ${tiredWord(m.tired)}${left ? ` (about ${left} left)` : ''}${may ? '' : ' · A pitcher must face three batters first.'}`;
   $('benchList').innerHTML = m.bullpens[m.fielding].map((r) => `<button type="button" class="hitter" data-id="${r.id}" ${may ? '' : 'disabled'}><b>#${r.num} ${esc(r.name)} · ${ROLE[r.role]}</b><span>${esc(statLine(r))} · good for ${staminaFor(r, m.g.innings)} pitches</span></button>`).join('');
 }
-function closeBench() { $('benchPanel').style.display = 'none'; paused = false; }
+function closeBench() { $('benchPanel').style.display = 'none'; document.body.classList.remove('paneled'); paused = false; }
 $('pinch').addEventListener('click', openBench);
 $('pen').addEventListener('click', openPen);
 $('benchBack').onclick = closeBench;
 $('benchList').onclick = (e) => {
   const el = e.target.closest('[data-id]'); if (!el) return;
   closeBench();
+  if ($('benchPanel').dataset.kind === 'lessons') { startLesson({ start: el.dataset.id, single: true }); return; }
   if ($('benchPanel').dataset.kind === 'pen') { if (m.changePitcher(el.dataset.id)) for (const ev of m.drain()) onEvent(ev); return; }
   if (m.pinchHit(el.dataset.id)) { for (const ev of m.drain()) onEvent(ev); bc.batterCard(m); }
 };
@@ -693,10 +730,10 @@ function buildPicker() {
 const touch = matchMedia('(pointer:coarse)');
 let note_ = '';
 /** The closing ring that shows when to press: on for Rookie and Pro unless the menu says otherwise. */
-const ringOn = () => cfg.ring === 'on' || (cfg.ring === 'auto' && (cfg.difficulty === 'rookie' || cfg.difficulty === 'pro'));
+const ringOn = () => !!game?.lesson || cfg.ring === 'on' || (cfg.ring === 'auto' && (cfg.difficulty === 'rookie' || cfg.difficulty === 'pro'));
 function renderCoach() {
   const el = $('coach');
-  const text = !m || state !== 'game' || st.cutscene || paused || cfg.hints === 'off' ? '' : note_ || (humanTurn() ? controlsHint(m, { touch: touch.matches, ring: ringOn() }) : '');
+  const text = !m || state !== 'game' || st.cutscene || paused || game.lesson || cfg.hints === 'off' ? '' : note_ || (humanTurn() ? controlsHint(m, { touch: touch.matches, ring: ringOn() }) : '');
   if (el.textContent !== text) el.textContent = text;
   el.classList.toggle('show', !!text);
 }
@@ -753,7 +790,7 @@ function drawOverlay() {
     const text = m.bunting ? 'PULL BACK' : 'BUNT';
     if (bunt.textContent !== text) { bunt.textContent = text; bunt.classList.toggle('on', m.bunting); bunt.setAttribute('aria-pressed', String(m.bunting)); }
   }
-  if (m && state === 'game' && m.humanPitches && !m.humanBats && m.phase === 'flight' && m.pitch) { /* the tracker shows where it went */ }
+  pointOut(dpr);
 }
 /** Where a ball in the air will come down, until someone has it. */
 function landing() {
