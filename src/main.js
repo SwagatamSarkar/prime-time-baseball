@@ -819,6 +819,8 @@ $('watch').onclick = () => begin({ ...randomGame({ away: cfg.away, home: cfg.hom
 $('random').onclick = () => { const a = TEAMS[(Math.random() * TEAMS.length) | 0]; let h = TEAMS[(Math.random() * TEAMS.length) | 0]; if (h === a) h = TEAMS[(TEAMS.indexOf(a) + 1) % TEAMS.length]; begin({ ...randomGame({ away: a.id, home: h.id, innings: cfg.innings }), park: undefined }); };
 
 // ------------------------------------------------------------ the frame
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let venueDrawn = false;
 function resize() { const dpr = Math.min(2, window.devicePixelRatio || 1); renderer.setSize(innerWidth, innerHeight, false); ov.width = Math.round(innerWidth * dpr); ov.height = Math.round(innerHeight * dpr); }
 resize();
 // A phone that has just turned can report the old size for a moment, or be left scrolled, so taps land beside what is drawn:
@@ -862,7 +864,9 @@ function frame(now) {
   const raw = Math.min(0.1, (now - last) / 1000); last = now;
   const f = fx.step(raw), tsec = now / 1000;
   if (state === 'menu') {
-    previewT += raw; director.name !== 'orbit' && director.cut('orbit'); director.update(raw, { ball: { x: 0, y: 0, z: -30 }, park: park || PARKS[0], stage });
+    // behind the intro's logo the park drifts at half pace, and holds still under reduced motion
+    const pace = !document.body.classList.contains('ptg-live') ? 1 : calm.matches ? 0 : 0.5;
+    previewT += raw; director.name !== 'orbit' && director.cut('orbit'); director.update(raw * pace, { ball: { x: 0, y: 0, z: -30 }, park: park || PARKS[0], stage });
     if (parkView) { mood && mood.step(raw, { pressure: 0.3 }); parkView.step(now, mood ? mood.v : { a: 0.2, b: 0.1, neutral: 0.15 }, -9); }
   } else if (m && !paused) {
     if (state === 'game' && sim) { runSim(); }
@@ -901,6 +905,7 @@ function frame(now) {
   if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);
   else if (weather !== 'rain') $('flash').style.opacity = 0;
   renderer.render(scene, camera);
+  if (!venueDrawn && parkView) { venueDrawn = true; document.body.classList.add('ptg-venue'); }   // the intro may now show the park behind its logo
   requestAnimationFrame(frame);
 }
 
