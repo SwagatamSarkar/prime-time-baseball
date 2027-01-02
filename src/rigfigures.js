@@ -243,11 +243,24 @@ function apply(f, p, dt, { lookAt = null, holdBat = false } = {}) {
 
 /** Where the feet are now, in the world, handed to the gait so a standing pose steps from there instead of sliding. */
 function seedGait(f, p) {
+  for (const s of f.soft || []) s.on = false;
   [['frx', 'frz'], ['flx', 'flz']].forEach(([x, z], i) => {
     f.root.localToWorld(_a.set(p[x], 0, p[z]));
     const s = f.gait.feet[i]; s.x = _a.x; s.z = _a.z; s.air = false; s.lift = 0; s.yaw = f.root.rotation.y;
   });
   f.gait.at = [f.root.position.x, f.root.position.z]; f.gait.moving = false;
+}
+// A foot may change speed only so sharply (as in Prime Time Tennis): a landing spot that moves while the foot is in the air, or the start
+// and end of a stride, is taken over two or three frames instead of one. Below the limit the foot follows exactly.
+const FOOT_DV = 5.5;   // m/s of change in one 60th of a second
+function follow(s, x, y, z, dt) {
+  if (!s.on || Math.hypot(x - s.x, y - s.y, z - s.z) > 1.2) { s.on = true; s.x = x; s.y = y; s.z = z; s.vx = s.vy = s.vz = 0; return s; }
+  if (!(dt > 0)) return s;
+  let dx = (x - s.x) / dt - s.vx, dy = (y - s.y) / dt - s.vy, dz = (z - s.z) / dt - s.vz;
+  const d = Math.hypot(dx, dy, dz), lim = FOOT_DV * dt * 60;
+  if (d > lim) { const k = lim / d; dx *= k; dy *= k; dz *= k; }
+  s.vx += dx; s.vy += dy; s.vz += dz; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+  return s;
 }
 /** Standing and running: the feet stay planted, and step or stride when the body leaves them. */
 function plant(f, p, dt) {
@@ -256,9 +269,9 @@ function plant(f, p, dt) {
   const feet = stepGait(f.gait, { dt, body: [f.root.position.x, f.root.position.z], vel: f.vel, want, yaw: f.root.rotation.y });
   const h = Math.abs(f.root.scale.y) || 1;
   [['frx', 'fry', 'frz', 'shrp'], ['flx', 'fly', 'flz', 'shlp']].forEach(([x, y, z, sh], i) => {
-    const s = feet[i];
-    f.root.worldToLocal(_b.set(s.x, f.root.position.y, s.z));
-    p[x] = _b.x; p[z] = _b.z; p[y] += s.lift / h; p[sh] += s.pitch;
+    const s = feet[i], soft = follow((f.soft ||= [{}, {}])[i], s.x, s.lift, s.z, dt);
+    f.root.worldToLocal(_b.set(soft.x, f.root.position.y, soft.z));
+    p[x] = _b.x; p[z] = _b.z; p[y] += soft.y / h; p[sh] += s.pitch;
   });
 }
 
