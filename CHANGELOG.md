@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.44.0: a solid catcher, a clear lesson card, quieter feet (Jan 2, 2027)
+- **Catcher:** never see-through. He crouches deeper and a little further back, the camera behind the plate is a touch higher, and his head now sits under the strike zone. The pitch is drawn to his mitt at its new depth; the sim's pitch is unchanged.
+- **Lessons on an upright phone:** the card sits just above the buttons with the view a little higher, so the ballpark board, the pitch speed, the zone and the buttons are all clear.
+- **Movement:** fielder and runner foot jumps 31.3 to 10.4 a minute (`tools/motion.mjs 300`); feet slide in 0.9% of frames, up from 0.3%.
+- `tools/lessons.cjs` plays every lesson step on a phone and a laptop view, and runs in CI.
+- Play and seeded results are unchanged.
+- Not verified: a real phone or GPU, how the lower catcher and the new footwork look in motion, how the lessons feel by touch.
+
 ## 0.43.0: people who move like people, a solid catcher, and hands-on lessons (Jan 1, 2027)
 - **Figures (engine v0.27.0):** fielders and runners are rounder, with real hands. Phones (Low) draw the infield and runners one level finer; the outfielders stay at the barest level, which kept the frame within 1% of before (all nine finer was 13% slower). Standard is about 7% slower in a 4x-slowed Mac measurement.
 - **Movement:** they get going and pull up instead of moving at one speed, turn at a limited rate, go down and get up from a dive, ease into and out of a throw, and each position waits its own way, with a glance about and a hop as the pitch is thrown.
