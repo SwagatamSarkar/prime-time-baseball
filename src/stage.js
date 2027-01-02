@@ -5,7 +5,7 @@ import { buildFigure, dress, pose, buildBall } from './players.js';
 import { FIELD_POS, POSITIONS, BASES, MOUND_Z, PLATE_Z } from './field.js';
 import { SWING_LAG } from './bat.js';
 import { stealAt, stealFrom, LEAD, PICK } from './steal.js';
-import { buildRigFigure, dressRig, reuseRig, drivePitcher, driveBatter, driveCatcher, driveFielder, driveRunner, ghostRig } from './rigfigures.js';
+import { CATCH_Z, buildRigFigure, dressRig, reuseRig, drivePitcher, driveBatter, driveCatcher, driveFielder, driveRunner } from './rigfigures.js';
 import { teamById } from './teams.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
@@ -105,8 +105,6 @@ export class Stage {
       if (k !== (f.far || 0)) { f.far = k; f.rig.setKit({ height: f.baseScale * (1 + FAR_TALL * k), girth: 1 + FAR_THICK * k }); }
     }
   }
-  /** The catcher crouches between the broadcast camera and the zone: see-through there while you aim. `rect` as in `ghostRig`. */
-  ghostCatcher(rect) { const c = this.fielders.C; if (c.isRig) ghostRig(c, rect); }
   _hand(f, left) { if (f.mirrored === left) return; f.mirrored = left; if (f.isRig) f.rig.setMirror(left); else f.root.scale.x = Math.abs(f.root.scale.x) * (left ? -1 : 1); }
   _show(f, on) { if (f.isRig) f.show(on); else f.root.visible = on; }
   runnerFor(id) { let f = this.runnerOf.get(id); if (!f) { f = this.runnerPool.find((r) => !r.used) || this.runnerPool[0]; f.used = true; f.id = id; this.runnerOf.set(id, f); f.phase = 0; f.px = null; if (f.isRig) reuseRig(f); } this._show(f, true); return f; }
@@ -263,10 +261,10 @@ export class Stage {
       this.inGlove = u >= 1; this.ballPos.set(x, y, z); bl.set(x, y, z, 0.03); bl.group.visible = true;
       if (u > 0 && u < 1) bl.pushTrail(x, y, z); else bl.clearTrail();
     } else if (this.ballKind === 'pitch' && m.pitch && (m.phase === 'flight')) {
-      const tg = m.pitch.tAtZ(1.05), t = Math.min(m.tFlight, tg), [x, y, z] = m.pitch.at(t);
+      const tg = m.pitch.tAtZ(CATCH_Z), t = Math.min(m.tFlight, tg), [x, y, z] = m.pitch.at(t);
       this.ballPos.set(x, y, z); bl.set(x, y, z, 0.03); bl.pushTrail(x, y, z); bl.group.visible = true;
     } else if (this.ballKind === 'glove' && m.pitch) {
-      const [x, y, z] = m.pitch.at(m.pitch.tAtZ(1.05)); this.ballPos.set(x, y, z); bl.set(x, y, z, 0.03); bl.group.visible = true; bl.clearTrail();
+      const [x, y, z] = m.pitch.at(m.pitch.tAtZ(CATCH_Z)); this.ballPos.set(x, y, z); bl.set(x, y, z, 0.03); bl.group.visible = true; bl.clearTrail();
     } else if (this.ballKind === 'play' && live) {
       const q = snap.ball; this.ballPos.set(q.x, q.y, q.z); bl.set(q.x, q.y, q.z, 0.03); bl.pushTrail(q.x, q.y, q.z); bl.group.visible = true;
     } else if (this.warm) {
