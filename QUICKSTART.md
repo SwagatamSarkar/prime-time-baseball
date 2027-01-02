@@ -19,7 +19,7 @@ The browser checks need Playwright: set `PLAYWRIGHT` to its folder, or see `tool
 - `node tools/determinism.mjs`, `tools/fingerprints.mjs`, `tools/balance.mjs --check`: the sim's guards
 - `node tools/difficulty.mjs 200`: what a person meets at each level
 - `node tools/bunts.mjs`, `pinch.mjs`, `bullpen.mjs`, `steals.mjs`: what the computer does
-- `node tools/smoke.cjs`, `tools/mobile.cjs`: browser and phone-layout checks
+- `node tools/smoke.cjs`, `tools/mobile.cjs`, `tools/lessons.cjs`: browser, phone-layout and lesson checks
 - `node tools/logo.mjs`: the logo and tab icon
 - `node tools/make_art.cjs`: the banner, screenshots, link preview and touch icon (build first)
 

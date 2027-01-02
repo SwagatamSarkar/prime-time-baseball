@@ -157,9 +157,43 @@ jobs:
           path: test-output/mobile
           if-no-files-found: ignore
 
+  lessons:
+    name: Lessons
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
+      - id: browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
+      - if: steps.browser.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.browser.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npm run build
+      - run: mkdir -p test-output/lessons && node tools/lessons.cjs 2>&1 | tee test-output/lessons/run.log
+        shell: bash   # with pipefail, so tee does not hide a failure
+        env: { SLOW: 90000 }
+      - if: failure()
+        run: echo 'A lesson step failed or is covered. Reproduce with `npm run build && node tools/lessons.cjs`. Screenshots and logs are in the phone artifact.' >> "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lessons
+          path: test-output/lessons
+          if-no-files-found: ignore
+
   gate:
     name: gate
-    needs: [changes, unit, build, sim, balance, smoke, phone]
+    needs: [changes, unit, build, sim, balance, smoke, phone, lessons]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 3

@@ -263,6 +263,12 @@
       #meter{bottom:228px}#coach{bottom:252px;max-width:calc(100vw - 24px)}#lower{bottom:306px}
       #why{left:8px;top:calc(max(12px,env(safe-area-inset-top)) + 232px);max-width:calc(100vw - 132px)}
       #rtag{top:auto;left:10px;transform:none;bottom:366px}
+      /* a lesson's card sits just above the buttons, clear of the ballpark's board and the pitch speed at the top */
+      body.lesson #lesson{top:auto;bottom:calc(182px + env(safe-area-inset-bottom));width:calc(100vw - 16px);padding:6px 10px}body.lesson #lesson p{margin:2px 0}
+      /* and nothing else reaches up into it: pitches on one row, the meter under them, the pinch hitter beside SWING */
+      body.lesson #picker{flex-wrap:nowrap}body.lesson #picker button{padding:9px 6px;font-size:13px;white-space:nowrap}
+      body.lesson #meter{bottom:calc(102px + env(safe-area-inset-bottom))}
+      body.lesson #pinch{right:calc(max(10px,env(safe-area-inset-right)) + 116px);bottom:max(20px,env(safe-area-inset-bottom));min-height:56px}
     }
     /* ---- new players, challenges and the record */
     #welcome{border:2px solid var(--gold);border-radius:10px;background:#121b2cf2;padding:12px;display:grid;gap:6px}#welcome[hidden]{display:none}#welcome b{font-size:22px}#welcome div{display:flex;flex-wrap:wrap;gap:8px}

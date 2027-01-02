@@ -1,6 +1,6 @@
 # Project state: Prime Time Baseball
 
-Jan 1, 2027, version 0.42.0, engine v0.26.0 (on `feature/polish-pass`; the live site is still 0.41.0). Live: https://swagatamsarkar.github.io/prime-time-baseball/
+Jan 2, 2027, version 0.44.0, engine v0.27.0. Live: https://swagatamsarkar.github.io/prime-time-baseball/
 
 ## Code
 The layout is in `QUICKSTART.md`. The sim is pure and seeded; `src/rules/` alone decides outs, runs and the count; a park built to its own plan is in `src/parks/`.

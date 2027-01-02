@@ -104,7 +104,8 @@ const BUNT = pose_({ hipsY: 0.76, pitch: 0.34, yaw: 0.1, hipYaw: 1.05, frx: -0.2
 // ------------------------------------------------------------------ the catcher
 // A deep squat facing the mound, the mitt held out as the target and the bare hand tucked away behind the right leg.
 const CROUCH = pose_({ hipsY: 0.45, hipsZ: -0.14, pitch: 0.3, rx: -0.34, ry: 0.42, rz: -0.12, lx: 0.1, ly: 0.8, lz: 0.42, frx: -0.34, flx: 0.34, frz: 0.02, flz: 0.02, erx: -0.8, ery: -0.5, erz: -0.4, elx: 0.8, ely: -0.6, elz: 0.1, krx: -0.75, kry: 0.1, krz: 0.65, klx: 0.75, kly: 0.1, klz: 0.65 });
-const CATCH_Z = 1.05;          // where the stage stops a pitch, and so where the mitt has to be
+const SIT_BACK = 0.38;
+export const CATCH_Z = 1.05 + SIT_BACK;   // where the stage stops a pitch, and so where the mitt has to be
 
 // ------------------------------------------------------------------ building one
 const V = () => new THREE.Vector3();
@@ -185,43 +186,6 @@ export function buildRigFigure(group, { role, build = 'smooth', skin = 0, scale 
   return f;
 }
 
-// The catcher crouches in front of the strike zone. Only what of him covers the zone is seen through; the rest of him stays solid.
-// `zoneRect` is that window in screen pixels (left, bottom, right, top, from the bottom left), empty when nothing is to be faded.
-const EMPTY = [1e9, 1e9, -1e9, -1e9];
-export const zoneRect = { value: new THREE.Vector4(...EMPTY) };
-const THROUGH = 0.25, SOFT = 20;   // how much of him is left inside the window, and over how many pixels it comes back
-/** Let a material's alpha fall away inside the window. The material must be the catcher's alone: others draw without blending. */
-function windowed(mat) {
-  if (mat.userData.windowed) return;
-  mat.userData.windowed = true;
-  const compile = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-  mat.onBeforeCompile = (shader, renderer) => {
-    compile.call(mat, shader, renderer);
-    shader.uniforms.uZoneRect = zoneRect;
-    shader.fragmentShader = 'uniform vec4 uZoneRect;\n' + shader.fragmentShader.replace(/}\s*$/, `  vec2 zoneOut = max(max(uZoneRect.xy - gl_FragCoord.xy, gl_FragCoord.xy - uZoneRect.zw), 0.0);
-  gl_FragColor.a *= mix(${THROUGH.toFixed(2)}, 1.0, smoothstep(0.0, ${SOFT.toFixed(1)}, length(zoneOut)));
-}`);
-  };
-  mat.customProgramCacheKey = () => key + '|window';
-  mat.needsUpdate = true;
-}
-// He is drawn after the solid figures and blended over them, and only then: the blending is switched at the draw.
-const fadeIn = (r, s, c, g, mat) => { mat.blending = THREE.CustomBlending; mat.blendSrc = THREE.SrcAlphaFactor; mat.blendDst = THREE.OneMinusSrcAlphaFactor; mat.blendSrcAlpha = THREE.OneFactor; mat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; };
-const fadeOut = (r, s, c, g, mat) => { mat.blending = THREE.NormalBlending; };
-const asIs = () => {};
-/** `rect` is [left, bottom, right, top] in screen pixels, or null to draw him solid. */
-export function ghostRig(f, rect) {
-  zoneRect.value.set(...(rect || EMPTY));
-  const on = !!rect;
-  if (!!f.ghost === on) return;
-  f.ghost = on;
-  for (const top of [f.rig.root, f.rig.body]) top.traverse((o) => {
-    if (!o.isMesh || o.userData.contact) return;
-    if (on) for (const mat of [].concat(o.material)) windowed(mat);
-    o.renderOrder = on ? 2 : 0; o.onBeforeRender = on ? fadeIn : asIs; o.onAfterRender = on ? fadeOut : asIs;
-  });
-}
-
 /** A pooled figure taking on a new player: nothing of the last one's movement carries over. */
 export function reuseRig(f, { skin } = {}) {
   f.carry.reset(); f.mode = ''; f.prevAt = null; f.vs = 0; f.px = null; f.go = 0; f.lay = 0; f.diveT = 0; f.thrown = 0; f.low = 0; f.hopT = undefined;
@@ -233,7 +197,7 @@ export function dressRig(f, team, { away = false } = {}) {
   const c = team.colors;
   f.rig.setKit({ shirt: away ? c.primary : 0xf2f2f2, trim: away ? c.secondary : c.primary, pants: 0xe8e8ec });
   f.rig.setKit({ capColor: c.primary });
-  // the catcher's helmet is a material of his own: his is drawn see-through over the zone, and the other helmets must not be
+  // the catcher's helmet is a material of his own
   if (f.helmet) for (const m of f.helmet.children) m.material = f.role === 'catcher' ? (f.helmetPaint ||= new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })) : helmetMat(c.primary);
   f.helmetPaint?.color.set(c.primary);
   if (f.paint) { f.paint.color.set(c.primary); f.pad.color.set(c.primary).offsetHSL(0, 0, 0.07); }
@@ -279,11 +243,24 @@ function apply(f, p, dt, { lookAt = null, holdBat = false } = {}) {
 
 /** Where the feet are now, in the world, handed to the gait so a standing pose steps from there instead of sliding. */
 function seedGait(f, p) {
+  for (const s of f.soft || []) s.on = false;
   [['frx', 'frz'], ['flx', 'flz']].forEach(([x, z], i) => {
     f.root.localToWorld(_a.set(p[x], 0, p[z]));
     const s = f.gait.feet[i]; s.x = _a.x; s.z = _a.z; s.air = false; s.lift = 0; s.yaw = f.root.rotation.y;
   });
   f.gait.at = [f.root.position.x, f.root.position.z]; f.gait.moving = false;
+}
+// A foot may change speed only so sharply (as in Prime Time Tennis): a landing spot that moves while the foot is in the air, or the start
+// and end of a stride, is taken over two or three frames instead of one. Below the limit the foot follows exactly.
+const FOOT_DV = 5.5;   // m/s of change in one 60th of a second
+function follow(s, x, y, z, dt) {
+  if (!s.on || Math.hypot(x - s.x, y - s.y, z - s.z) > 1.2) { s.on = true; s.x = x; s.y = y; s.z = z; s.vx = s.vy = s.vz = 0; return s; }
+  if (!(dt > 0)) return s;
+  let dx = (x - s.x) / dt - s.vx, dy = (y - s.y) / dt - s.vy, dz = (z - s.z) / dt - s.vz;
+  const d = Math.hypot(dx, dy, dz), lim = FOOT_DV * dt * 60;
+  if (d > lim) { const k = lim / d; dx *= k; dy *= k; dz *= k; }
+  s.vx += dx; s.vy += dy; s.vz += dz; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+  return s;
 }
 /** Standing and running: the feet stay planted, and step or stride when the body leaves them. */
 function plant(f, p, dt) {
@@ -292,9 +269,9 @@ function plant(f, p, dt) {
   const feet = stepGait(f.gait, { dt, body: [f.root.position.x, f.root.position.z], vel: f.vel, want, yaw: f.root.rotation.y });
   const h = Math.abs(f.root.scale.y) || 1;
   [['frx', 'fry', 'frz', 'shrp'], ['flx', 'fly', 'flz', 'shlp']].forEach(([x, y, z, sh], i) => {
-    const s = feet[i];
-    f.root.worldToLocal(_b.set(s.x, f.root.position.y, s.z));
-    p[x] = _b.x; p[z] = _b.z; p[y] += s.lift / h; p[sh] += s.pitch;
+    const s = feet[i], soft = follow((f.soft ||= [{}, {}])[i], s.x, s.lift, s.z, dt);
+    f.root.worldToLocal(_b.set(soft.x, f.root.position.y, soft.z));
+    p[x] = _b.x; p[z] = _b.z; p[y] += soft.y / h; p[sh] += s.pitch;
   });
 }
 
@@ -478,7 +455,13 @@ export function driveRunner(f, m, { mode, p = 0, dt, ball }) {
  */
 export function driveCatcher(f, m, state) {
   const { mode, dt, t, ball } = state;
-  if (mode !== 'crouch' || f.vs > 0.9) { driveFielder(f, m, state); return; }
+  // in the crouch he is drawn a little behind his spot: seen from the high camera behind, that brings his head under the strike zone
+  const sit = mode === 'crouch' && f.vs <= 0.9;
+  f.back = (f.back ?? SIT_BACK) + ((sit ? SIT_BACK : 0) - (f.back ?? SIT_BACK)) * Math.min(1, dt * 8);
+  // from where he was last put, so it never adds up (the stage puts him on his spot each frame; a still one keeps what is here)
+  if (f.root.position.z !== f.satZ) f.spotZ = f.root.position.z;
+  f.satZ = f.root.position.z = f.spotZ + f.back;
+  if (!sit) { driveFielder(f, m, state); return; }
   f.root.position.y = 0; f.root.rotation.x = 0;
   // the mitt: a target in the middle of the zone, then the spot the pitch will come to
   let x = 0, y = ZONE.cy, rate = 9;
@@ -488,10 +471,10 @@ export function driveCatcher(f, m, state) {
   // across the body or down low, he shifts and bends toward it, as the arm alone does not reach
   const across = clamp(0.1 - c.x, 0, 0.6), low = clamp(0.6 - c.y, 0, 0.4);
   // the body shifts over to a new target, it does not jump there
-  const ease = Math.min(1, dt * 12), hx = clamp(c.x - 0.05, -0.28, 0.14), hy = 0.45 - 0.2 * low;
+  const ease = Math.min(1, dt * 12), hx = clamp(c.x - 0.05, -0.28, 0.14), hy = 0.26 - 0.06 * low;
   if (f.mode !== 'crouch') { f.hx = hx; f.hy = hy; }
   f.hx += (hx - f.hx) * ease; f.hy += (hy - f.hy) * ease;
-  draw(f, 'crouch', pose_({ lx: clamp(c.x, -0.45, 0.6), ly: clamp(c.y, 0.2, 1.25), lz: clamp(c.z, 0.25, 0.55), hipsX: f.hx, hipsY: f.hy, yaw: -0.5 * across, pitch: 0.3 + 0.35 * low + Math.sin(t * 1.3) * 0.01 }, CROUCH), dt, { stand: true, rate, lookAt: ball });
+  draw(f, 'crouch', pose_({ lx: clamp(c.x, -0.45, 0.6), ly: clamp(c.y, 0.2, 1.25), lz: clamp(c.z, 0.25, 0.55), hipsX: f.hx, hipsY: f.hy, yaw: -0.5 * across, pitch: 0.68 + 0.2 * low + Math.sin(t * 1.3) * 0.01 }, CROUCH), dt, { stand: true, rate, lookAt: ball });
 }
 
 /**

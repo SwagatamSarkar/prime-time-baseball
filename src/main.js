@@ -818,15 +818,6 @@ function drawPlayMarks(dpr) {
   ring(x, y, 11 * dpr, '#fff', 2.5);
   octx.beginPath(); octx.arc(x, y, 4 * dpr, 0, 7); octx.fillStyle = '#fff'; octx.fill();
 }
-/** The strike zone on the screen with a little room round it, in drawing-buffer pixels from the bottom left. */
-function zoneWindow() {
-  camera.updateMatrixWorld();
-  const size = renderer.getDrawingBufferSize(bufferSize), pad = 8 * (size.x / innerWidth);
-  const pts = [[ZONE.x0, ZONE.y0], [ZONE.x1, ZONE.y1]].map(([x, y]) => { const v = new THREE.Vector3(x, y, PLATE_Z).project(camera); return [(v.x * 0.5 + 0.5) * size.x, (v.y * 0.5 + 0.5) * size.y]; });
-  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-  return [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad];
-}
-const bufferSize = new THREE.Vector2();
 function zone(g, dpr, color) {
   const c = [[ZONE.x0, ZONE.y0], [ZONE.x1, ZONE.y0], [ZONE.x1, ZONE.y1], [ZONE.x0, ZONE.y1]].map(([x, y]) => proj(x, y, PLATE_Z));
   g.lineWidth = 2 * dpr; g.strokeStyle = color; g.beginPath(); c.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.stroke();
@@ -881,7 +872,9 @@ function settle() { drag = null; keys.clear(); scrollTo(0, 0); resize(); for (co
 addEventListener('resize', settle); addEventListener('orientationchange', settle);
 if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 
+let held = false;   // tools/lessons.cjs: only __baseball.step moves the game, so a slow machine plays it the same
 function simulate(dtSim) {
+  if (held) return;
   acc += dtSim; let n = 0;
   while (acc >= 1 / 120 && n++ < 24) {
     m.step(); simT += 1 / 120; acc -= 1 / 120; simAdvanced += 1 / 120;
@@ -952,12 +945,13 @@ function frame(now) {
   // the camera, with the effects clock's shake and punch-in
   const aspect = innerWidth / innerHeight;
   director.apply(camera, aspect);
+  // in a lesson on an upright phone the picture sits higher, so the card above the buttons covers neither the plate nor the players
+  if (game?.lesson && aspect < 1 && innerWidth <= 640) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.11, innerWidth, innerHeight);
+  else if (camera.view) camera.clearViewOffset();
   if (f.shake[0] || f.shake[1]) { camera.position.x += f.shake[0] * 0.08; camera.position.y += f.shake[1] * 0.08; }
   if (f.zoom) { camera.fov *= 1 - f.zoom; camera.updateProjectionMatrix(); }
   if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);
   else if (weather !== 'rain') $('flash').style.opacity = 0;
-  // the catcher is see-through over the strike zone: only from behind the plate, and only while a person is pitching or batting
-  stage.ghostCatcher(m && state === 'game' && (m.humanPitches || m.humanBats) && (director.name === 'home' || director.name === 'batter') && ['ready', 'meter', 'windup', 'flight'].includes(m.phase) ? zoneWindow() : null);
   renderer.render(scene, camera);
   if (!venueDrawn && parkView) { venueDrawn = true; document.body.classList.add('ptg-venue'); }   // the intro may now show the park behind its logo
   requestAnimationFrame(frame);
@@ -973,6 +967,7 @@ if (linked) {
 }
 window.__baseball = {
   get m() { return m; }, get state() { return state; }, stage, director, cfg, scenes: () => scenes, camera, scene, renderer,
+  hold(on) { held = !!on; }, get aim() { return { ...aim }; }, at(x, y, z) { camera.updateMatrixWorld(); const [sx, sy] = proj(x, y, z), k = ov.width / innerWidth; return [sx / k, sy / k]; },
   lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), skip: () => skipScene(), replay: startReplay, step(n = 1) { if (m) { for (let i = 0; i < n; i++) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); } } },
 };
 buildPreview(); toMenu();
