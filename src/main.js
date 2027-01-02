@@ -872,7 +872,9 @@ function settle() { drag = null; keys.clear(); scrollTo(0, 0); resize(); for (co
 addEventListener('resize', settle); addEventListener('orientationchange', settle);
 if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 
+let held = false;   // tools/lessons.cjs: only __baseball.step moves the game, so a slow machine plays it the same
 function simulate(dtSim) {
+  if (held) return;
   acc += dtSim; let n = 0;
   while (acc >= 1 / 120 && n++ < 24) {
     m.step(); simT += 1 / 120; acc -= 1 / 120; simAdvanced += 1 / 120;
@@ -943,6 +945,9 @@ function frame(now) {
   // the camera, with the effects clock's shake and punch-in
   const aspect = innerWidth / innerHeight;
   director.apply(camera, aspect);
+  // in a lesson on an upright phone the picture sits higher, so the card above the buttons covers neither the plate nor the players
+  if (game?.lesson && aspect < 1 && innerWidth <= 640) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.11, innerWidth, innerHeight);
+  else if (camera.view) camera.clearViewOffset();
   if (f.shake[0] || f.shake[1]) { camera.position.x += f.shake[0] * 0.08; camera.position.y += f.shake[1] * 0.08; }
   if (f.zoom) { camera.fov *= 1 - f.zoom; camera.updateProjectionMatrix(); }
   if (f.flash) $('flash').style.opacity = Math.max(+($('flash').style.opacity || 0), f.flash * 0.6);
@@ -962,6 +967,7 @@ if (linked) {
 }
 window.__baseball = {
   get m() { return m; }, get state() { return state; }, stage, director, cfg, scenes: () => scenes, camera, scene, renderer,
+  hold(on) { held = !!on; }, get aim() { return { ...aim }; }, at(x, y, z) { camera.updateMatrixWorld(); const [sx, sy] = proj(x, y, z), k = ov.width / innerWidth; return [sx / k, sy / k]; },
   lock(name, opts) { st.lock = !!name; if (name) director.cut(name, opts); }, start: (o) => begin(o), skip: () => skipScene(), replay: startReplay, step(n = 1) { if (m) { for (let i = 0; i < n; i++) { m.step(); simT += 1 / 120; for (const e of m.drain()) onEvent(e); } } },
 };
 buildPreview(); toMenu();
